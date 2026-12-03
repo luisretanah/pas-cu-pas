@@ -22,7 +22,9 @@ The earlier versions spoke everything, so he could play by listening. Now the te
 - The voice never reads a word, a part name or a sentence before he has answered. It says it after, as confirmation.
 - Help is there when he asks: a tap on a syllable, a word or the readout says it. A task solved with help, or on a second try, counts as not yet known and comes back sooner; alone and first try earns the gold piece.
 - Listening tasks stay spoken, because the voice is the task there: find the letter you hear, clap the syllables, dictation.
-- Instructions are spoken until he reads sentences (reading level 7). From then on he reads them too, and the speaker button says them if he is stuck. A silent task is repeated by voice after 15 seconds without a tap.
+- An instruction is spoken only the first three times he meets it (`firstTimes` in `app.js`, counted per instruction in `capSeen`). After that he reads it, at every level, and the speaker button says it if he is stuck. A silent task is repeated by voice after 15 seconds without a tap. Numbers keep the spoken instruction at the early levels.
+- Tightened the same day (4.1), after Luis said he will take the listening route because he is ashamed of reading: the workshop has no "listen and pick the photo" task any more, at any level. He reads the part's name (in coloured syllables, a tap on a syllable is the help) and picks the photo. A new part's card is silent until he presses "Am citit"; then the voice confirms the name and says what the part does. "What goes on next?" is answered with written names once he reads words, and "what does it do?" is a written question once he reads sentences. The missing-syllable task shows the picture and no longer says the word. Letter and syllable levels ask the reading way round three times out of four.
+- `tools/e2e.py` fails if any workshop task is a listening task answered with photos, so this cannot come back unnoticed.
 - The crates no longer say a syllable when he picks it up: he reads the crates.
 - Reading and writing get four of every six rides from the Start button; numbers and the workshop one each, and the workshop is itself reading and writing.
 

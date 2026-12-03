@@ -140,6 +140,12 @@ async def main():
         noclip = sorted(set(await pg.evaluate('window.__noClip || []')))
         if noclip: print(f'NO CLIP ({len(noclip)}):', noclip[:12])
         assert (await pg.evaluate('window.__helpTest')) == 'ok', 'a tap for help on a reading task did not count as help'
+        # he reads first: no workshop task may be answered by listening and picking a photo
+        bad = await pg.evaluate("""() => { const out = []; const lv0 = JSON.parse(JSON.stringify(S.lv));
+          for (let c = 0; c <= 10; c++) for (let w = 0; w <= 5; w++) { S.lv.citire = c; S.lv.scriere = w;
+            for (let k = 0; k < PARTS.length; k++) for (let n = 0; n < 6; n++) { const it = workTask(k, n); if (it.kind === 'choice' && it.hear && !it.signs) out.push(c + ':' + k + ':' + n); } }
+          S.lv = lv0; return out; }""")
+        assert not bad, f'workshop has listen-and-pick-photo tasks: {bad[:5]}'
         print('KINDS:', sorted(kinds))
         print('ERRORS:', 'none' if not errs else errs)
         await b.close()

@@ -2,7 +2,7 @@
 // Shared plumbing: state, words on screen, voice, sounds, small helpers.
 // DEMO_EN shows an RO/EN switch for adults reviewing the demo. Set it to false to remove English.
 const DEMO_EN = true;
-const APP_VERSION = '4.0';
+const APP_VERSION = '4.1';
 const KEY = 'turbo:';
 
 /* ---------- state ---------- */
@@ -12,7 +12,7 @@ const store = {
 };
 const FRESH = () => ({
   lv: { citire: 0, matematica: 0, scriere: 0 }, units: {}, hist: {}, seenLevel: {}, rate: 'slow', lang: 'ro', mute: false,
-  rides: 0, paint: '#E1261C', cars: ['f458'], carRides: 0, build: { parts: [], done: 0, k: 0 }, seenWork: false, partSeen: {}, v: 4,
+  rides: 0, paint: '#E1261C', cars: ['f458'], carRides: 0, build: { parts: [], done: 0, k: 0 }, seenWork: false, partSeen: {}, capSeen: {}, v: 4,
 });
 let S = (() => {
   const f = FRESH(), s = store.get('state', {}); delete s.owned; delete s.look; delete s.project; delete s.raceVeh;

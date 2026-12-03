@@ -1,7 +1,7 @@
 // Offline support. App files: network first, so an update shows on the next open; the cache is
 // only the fallback when there is no connection. Voice clips, fonts and the 3D model (three.js on
 // jsDelivr) are cached the first time they are used and served from the cache after that.
-const VERSION = 'pas-cu-pas-v5';
+const VERSION = 'pas-cu-pas-v6';
 const KEEP = ['pas-cu-pas-font', 'pas-cu-pas-3d', 'pas-cu-pas-voice'];
 const SHELL = ['./', 'index.html', 'app.css', 'app.js', 'data.js', 'pics.js', 'art.js', 'core.js', 'levels.js', 'garage3d.js', 'manifest.webmanifest', 'voice/index.json',
   'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png'];

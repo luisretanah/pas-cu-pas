@@ -18,7 +18,7 @@ const STR = {
     newLevel: 'Nivel nou', pause: 'Pauză', longBreak: 'Ai condus mult azi. Acum fă o pauză mai lungă.',
     newLetter: 'Literă nouă', learn: 'Învățăm ceva nou', workshop: 'Atelierul', whatRead: 'Ce ai citit?', where: 'Unde a ajuns?',
     noVoice: 'Nu găsesc o voce în limba română pe acest aparat.', loading: 'Se încarcă garajul',
-    go: 'Start', newPart: 'Piesă nouă', perfect: 'Cursă perfectă', stationDone: 'Etapă terminată', tapCar: 'Atinge mașina', garage: 'Garaj', next: 'Mai departe', yours: 'E a ta',
+    go: 'Start', newPart: 'Piesă nouă', perfect: 'Cursă perfectă', stationDone: 'Etapă terminată', tapCar: 'Atinge mașina', garage: 'Garaj', next: 'Mai departe', iRead: 'Am citit', yours: 'E a ta',
   },
   en: {
     citire: 'Reading', matematica: 'Numbers', scriere: 'Writing', atelier: 'The workshop',
@@ -29,7 +29,7 @@ const STR = {
     newLevel: 'New level', pause: 'Break', longBreak: 'You drove a lot today. Time for a longer break.',
     newLetter: 'New letter', learn: 'Something new', workshop: 'The workshop', whatRead: 'What did you read?', where: 'Where did it stop?',
     noVoice: 'No Romanian voice found on this device.', loading: 'Loading the garage',
-    go: 'Start', newPart: 'New part', perfect: 'Perfect ride', stationDone: 'Stage finished', tapCar: 'Tap the car', garage: 'Garage', next: 'Next', yours: 'It is yours',
+    go: 'Start', newPart: 'New part', perfect: 'Perfect ride', stationDone: 'Stage finished', tapCar: 'Tap the car', garage: 'Garage', next: 'Next', iRead: 'I read it', yours: 'It is yours',
   },
 };
 const t = k => STR[L()][k] ?? STR.ro[k];
@@ -41,7 +41,14 @@ const HOME_ORDER = ['citire', 'scriere', 'atelier', 'matematica']; // reading an
 // The Start button picks the ride: reading and writing twice as often as the workshop and numbers.
 const nextRide = () => ['citire', 'scriere', 'atelier', 'citire', 'scriere', 'matematica'][S.rides % 6];
 // He reads the instruction himself once he reads sentences; before that, and whenever the voice is the task, it is spoken.
-const autoSay = it => !!it.hear || S.lv.citire < 7;
+// He reads first. The voice reads a written instruction only the first three times he meets it;
+// after that the instruction is his to read and the speaker button is the help. Listening tasks
+// (it.hear) always speak, because there the voice is the task. Math keeps its voice at the early
+// levels: there the push is on the numbers, not on the sentence.
+const AUTO_TIMES = 3;
+function firstTimes(key) { const seen = S.capSeen || (S.capSeen = {}), n = seen[key] || 0; if (n >= AUTO_TIMES) return false; seen[key] = n + 1; save(); return true; }
+function autoFor(it) { return it.hear ? true : R && R.sub === 'matematica' ? S.lv.citire < 7 : firstTimes(it.say); }
+const autoSay = it => (R && R.autoIt === it ? R.auto : !!it.hear);
 const nm2 = pair => pair[L() === 'en' ? 1 : 0];
 const carOf = id => CARS.find(c => c.id === id);
 const de = n => (n % 100 >= 1 && n % 100 <= 19 ? '' : 'de '); // "570 de cai putere", "110 cai putere"
@@ -289,6 +296,7 @@ function renderCard() {
   if (R.i >= R.items.length) return finishRide();
   const it = cur(); R.tries = 0; R.locked = false; R.idleUsed = false; R.autoTrace = null; R.helped = false;
   const task = $('#task'); task.className = `task k-${it.kind}${it.stage || it.kind !== 'choice' ? '' : ' bare'}`;
+  if (it.kind !== 'teach' && it.kind !== 'meet') { R.auto = autoFor(it); R.autoIt = it; }
   ({ teach: renderTeach, meet: renderMeet, choice: renderChoice, road: renderRoad, line: renderLine, build: renderBuild, trace: renderTrace })[it.kind](it);
   if (it.kind === 'teach' || it.kind === 'meet') return;
   if (R.work && it.part) G3.call('focus', it.part);
@@ -337,7 +345,7 @@ function renderMeet(it) {
     <div class="m-photo">${partPic(x.id, true)}</div>
     <div class="m-word" id="mword">${it.segs.map((sg, k) => `<span class="sy${k % 2 ? ' alt' : ''}">${esc(sg)}</span>`).join('')}</div>
     <p class="m-does">${esc(x.does)}${L() === 'en' ? ` <span class="muted">(${esc(x.en)})</span>` : ''}</p>
-    <div class="t-actions"><button type="button" class="say small" id="replay" aria-label="${t('listenAgain')}">${I.speaker}</button><button type="button" class="btn primary" id="ok">${I.gas}<span data-t="next">${t('next')}</span></button></div></div>`;
+    <div class="t-actions"><button type="button" class="say small" id="replay" aria-label="${t('listenAgain')}" hidden>${I.speaker}</button><button type="button" class="btn primary" id="ok">${I.gas}<span data-t="iRead">${t('iRead')}</span></button></div></div>`;
   G3.call('focus', x.id);
   const play = async () => {
     const run = R.teachRun = (R.teachRun || 0) + 1, sy = $$('#mword .sy');
@@ -346,8 +354,13 @@ function renderMeet(it) {
     await speakSeq(it.lines);
   };
   $('#replay').onclick = play;
-  $('#ok').onclick = () => { hush(); S.partSeen[x.id] = (S.partSeen[x.id] || 0) + 1; save(); next(it); };
-  setTimeout(() => { if (cur() === it) play(); }, 1500); // a moment to read it himself first
+  // silent at first: he reads the name. "Am citit" brings the voice as the confirmation, then the button moves on.
+  let heard = false;
+  $('#ok').onclick = () => {
+    if (!heard) { heard = true; hush(); const sp = $('#ok span'); sp.dataset.t = 'next'; sp.textContent = t('next'); $('#replay').hidden = false; play(); return; }
+    hush(); S.partSeen[x.id] = (S.partSeen[x.id] || 0) + 1; save(); next(it);
+  };
+  if (firstTimes('meet')) setTimeout(() => { if (cur() === it && !heard) speak('Citește numele piesei. Apoi apasă pe buton.'); }, 600);
 }
 
 /* teach cards */

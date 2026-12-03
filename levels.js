@@ -76,7 +76,7 @@ function letterTeach(x) {
 }
 function letterTask(u, known) {
   const x = LT[u], N = LETTER_NAME_SAY(u), pool = known.filter(y => y.l !== u);
-  if (!x.mid && Math.random() < 0.5) { // read the letter, no voice names it
+  if (!x.mid && Math.random() < 0.75) { // read the letter, no voice names it
     const others = sample(pool.filter(y => !y.mid && y.w[0] !== x.w[0]), 2);
     return { kind: 'choice', say: 'Care cuvânt începe cu litera aceasta?', help: `${cap1(N)}.`, cap: say('Care cuvânt începe cu litera aceasta?', 'Which word starts with this letter?'),
       stage: glyph(u), opts: shuffle([x, ...others]).map(y => ({ id: y.l, html: pic(y.e) })), ans: u, reveal: `${cap1(N)}, ca în ${x.w}.` };
@@ -113,7 +113,7 @@ function gapTask(x, pool) {
   const k = rnd(x.s.length), miss = x.s[k];
   const wrong = shuffle([...new Set(pool.flatMap(y => y.s).filter(s => s !== miss && s.length <= miss.length + 1))]).slice(0, 2);
   const shown = x.s.map((s, i) => i === k ? '<span class="syl gap">?</span>' : `<span class="syl">${esc(s)}</span>`).join('<span class="dash">-</span>');
-  return { kind: 'choice', signs: true, hear: true, say: `${cap1(x.w)}. Ce silabă lipsește?`, cap: say('Ce silabă lipsește?', `Which syllable is missing? (${x.en})`),
+  return { kind: 'choice', signs: true, say: 'Ce silabă lipsește?', help: `${cap1(x.w)}.`, cap: say('Ce silabă lipsește?', `Which syllable is missing? (${x.en})`),
     stage: `${pic(x.e)}<span class="word-big">${shown}</span>`, opts: shuffle([miss, ...wrong]).map(s => ({ id: s, html: `<span class="wd">${esc(s)}</span>` })), ans: miss, reveal: `${x.s.join(', ')}. ${x.w}.` };
 }
 function readPicTask(x, pool) {
@@ -156,7 +156,7 @@ function syllableLevel(id, ro, en, filter) {
     id, ro, en, units: pool,
     teach: () => ({ kind: 'teach', kicker: 'learn', visual: '<div class="t-eq"><span>M</span><span class="op">+</span><span>A</span><span class="op">=</span><span class="hl">MA</span></div>',
       lines: [say('Când spunem m și a împreună, iese ma.', 'When we say M and A together, we get MA.'), say('Ma este o silabă. Citim silaba dintr-o dată: ma.', 'MA is a syllable. We read it in one go: ma.')] }),
-    make: u => (Math.random() < 0.5 && sylPicTask(u)) || syllableTask(u, pool),
+    make: u => (Math.random() < 0.75 && sylPicTask(u)) || syllableTask(u, pool),
   };
 }
 
@@ -408,9 +408,8 @@ function meetCard(x) {
   return { kind: 'meet', part0: x.id, sub: 'atelier', word: x.w, segs: x.s, lines: [`${cap1(x.w)}.`, x.does], en: x.en };
 }
 function workTypes() {
-  const r = S.lv.citire, w = S.lv.scriere, t = [];
-  if (r < 2) t.push('find');
-  if (r >= 1 && r < 5) t.push('letter');
+  const r = S.lv.citire, w = S.lv.scriere, t = ['label']; // reading the name is there at every level
+  if (r < 5) t.push('letter');
   if (r >= 2) t.push('label', 'syl');
   if (r >= 4) t.push('road', 'name', 'label');
   if (w >= 3) t.push('crates');
@@ -425,8 +424,12 @@ function workTask(k, n) {
   const types = workTypes();
   let type = n % 3 === 2 && later.length >= 2 ? 'order' : types[(k + n + S.build.done) % types.length];
   if ((type === 'crates' || type === 'syl' || type === 'road') && x.s.length < 2) type = S.lv.citire >= 2 ? 'label' : types[0];
-  if (type === 'order') return Object.assign(base, { kind: 'choice', hear: true, say: 'Ce montăm acum?', cap: say('Ce montăm acum?', 'What goes on next?'),
-    stage: '', opts: partOpts(x, later), ans: x.id, help: ORDER_RULE, reveal: `Acum montăm ${x.the}.` });
+  if (type === 'order') {
+    const txt = S.lv.citire >= 4; // once he reads words, the answers are the written names
+    return Object.assign(base, { kind: 'choice', signs: txt, say: 'Ce montăm acum?', cap: say('Ce montăm acum?', 'What goes on next?'),
+      stage: '', opts: txt ? shuffle([x, ...sample(later, 2)]).map(y => ({ id: y.id, html: `<span class="wd">${esc(y.w)}</span>` })) : partOpts(x, later),
+      ans: x.id, help: ORDER_RULE, reveal: `Acum montăm ${x.the}.` });
+  }
   if (type === 'letter') {
     const first = x.w[0], known = LETTERS.slice(0, S.lv.citire >= 5 ? LETTERS.length : 17);
     const wrong = sample(known.filter(y => y.l !== first), 2);
@@ -438,8 +441,6 @@ function workTask(k, n) {
     return Object.assign(base, { kind: 'choice', signs: true, hear: true, say: `${cap1(x.w)}. Cu ce silabă începe?`, cap: say('Cu ce silabă începe?', `Which syllable does it start with? (${x.en})`),
       stage: partPic(x.id, true), opts: shuffle([x.s[0], ...wrong]).map(q => ({ id: q, html: `<span class="wd">${esc(q)}</span>` })), ans: x.s[0], reveal: `${cap1(x.w)} începe cu ${x.s[0]}.` });
   }
-  if (type === 'label') return Object.assign(base, { kind: 'choice', say: 'Citește numele și alege piesa.', cap: say('Citește numele și alege piesa.', `Read the name and pick the part. (${x.en})`),
-    stage: sylls(x.s), opts: partOpts(x, pool), ans: x.id, help: `${x.s.join(', ')}.`, before: `${cap1(x.w)}.`, reveal: `Scrie ${x.w}.` });
   if (type === 'name') return Object.assign(base, { kind: 'choice', signs: true, say: 'Cum se numește piesa? Citește și alege.', cap: say('Cum se numește piesa? Citește și alege.', `What is the part called? Read and pick. (${x.en})`),
     stage: partPic(x.id, true), opts: shuffle([x, ...sample(pool, 2)]).map(y => ({ id: y.id, html: `<span class="wd">${esc(y.w)}</span>` })), ans: x.id, before: `${cap1(x.w)}.`, reveal: `Aceasta este piesa: ${x.w}.` });
   if (type === 'road') return Object.assign(base, { kind: 'road', segs: x.s, join: '', model: false, word: x.w, pic: '',
@@ -449,11 +450,14 @@ function workTask(k, n) {
     return Object.assign(base, { kind: 'build', hear: true, say: `Scrie numele piesei: ${x.w}.`, cap: say('Citește silabele și pune-le în ordine.', `Read the syllables and put them in order. (${x.en})`),
       stage: partPic(x.id, true), target: x.s, groups: x.s.map(() => 1), tiles: shuffle([...x.s, extra]), speakTiles: false, help: `${x.s.join(', ')}.`, reveal: `${x.s.join(', ')}. ${x.w}.` });
   }
-  return Object.assign(base, { kind: 'choice', hear: true, say: `Găsește piesa: ${x.w}.`, cap: say('Ascultă și găsește piesa.', `Listen and find the part. (${x.en})`),
-    stage: '', opts: partOpts(x, pool), ans: x.id, reveal: `Aceasta este piesa: ${x.w}.` });
+  return Object.assign(base, { kind: 'choice', say: 'Citește numele și alege piesa.', cap: say('Citește numele și alege piesa.', `Read the name and pick the part. (${x.en})`),
+    stage: sylls(x.s), opts: partOpts(x, pool), ans: x.id, help: `${x.s.join(', ')}.`, before: `${cap1(x.w)}.`, reveal: `Scrie ${x.w}.` });
 }
 // What does it do? Asked about parts that are already on the car.
 function funcTask(x, pool) {
+  if (S.lv.citire >= 7) return { kind: 'choice', key: `workq:${x.id}`, lv: 'work', sub: 'atelier', say: 'Citește întrebarea și alege piesa.',
+    cap: say('Citește întrebarea și alege piesa.', `Read the question and pick the part. (${x.en})`),
+    stage: sentence(x.q), opts: partOpts(x, pool), ans: x.id, help: x.q, after: x.does, reveal: x.does };
   return { kind: 'choice', hear: true, key: `workq:${x.id}`, lv: 'work', sub: 'atelier', say: x.q, cap: say(x.q, `What does it do? (${x.en})`),
     stage: '', opts: partOpts(x, pool), ans: x.id, after: x.does, reveal: x.does };
 }
