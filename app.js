@@ -271,7 +271,7 @@ function renderShowroom() {
   const draw = () => {
     const y = window.scrollY;
     view.innerHTML = `
-    <header class="rtop"><a class="icon-btn" href="#/" aria-label="${t('home')}">${I.back}</a><span class="r-title" data-t="collection">${t('collection')}</span>${langPill()}</header>
+    <header class="rtop pin"><a class="icon-btn" href="#/" aria-label="${t('home')}">${I.back}</a><span class="r-title" data-t="collection">${t('collection')}</span>${langPill()}</header>
     <section class="showcase" id="showcase"></section>
     ${CAR_GROUPS.map(([g, ro, en]) => { const cs = CARS.filter(c => c.g === g); return cs.length ? `<h2 class="g-title">${esc(L() === 'en' ? en || ro : ro)}</h2><div class="grid">${cs.map(c => carCard(c)).join('')}</div>` : ''; }).join('')}
     <a class="go-btn small" href="#/pornim"><span class="go-ring" aria-hidden="true">${I.gas}</span><b data-t="go">${t('go')}</b></a>`;
