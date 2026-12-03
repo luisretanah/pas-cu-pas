@@ -9,13 +9,21 @@ const WT = Object.fromEntries(WORDS.map(x => [x.w, x]));
 const sylOf = l => SYLLABLES.filter(s => s[0] === l).slice(0, 5);
 
 /* ---------- small renderers used inside tasks ---------- */
-const pic = (e, big) => `<span class="pic${big ? ' big' : ''}">${e}</span>`;
+// Pictures are real photos cut out on a clear background (pics/*.webp, PICS in pics.js); an emoji
+// without a photo is drawn as it is. A sentence picture shows its photos side by side.
+const photo = e => { const f = (typeof PICS !== 'undefined') && PICS[e]; return f ? `<img src="pics/${f}.webp" alt="" draggable="false">` : ''; };
+const photos = e => (e.match(/\p{Extended_Pictographic}/gu) || []).map(photo).filter(Boolean);
+// His vehicles as photos where one exists (the drawing stays as the fallback).
+const VEH = { car: '🚗', moto: '🏍', atv: '🏍', truck: '🚚', bus: '🚌', tractor: '🚜' };
+const veh = (kind, col) => photo(VEH[kind] || '') || ART.draw(kind, { col: col || S.paint });
+const pic = (e, big) => { const p = photos(e);
+  return `<span class="pic${big ? ' big' : ''}${p.length ? ' photo' + (p.length > 1 ? ' duo' : '') : ''}">${p.length ? p.join('') : e}</span>`; };
 const glyph = l => `<span class="glyph">${esc(up(l))}<span class="lo">${esc(l)}</span></span>`;
 const num = n => `<span class="num">${n}</span>`;
 const sylls = s => `<span class="word-big">${s.map(x => `<span class="syl">${esc(x)}</span>`).join('<span class="dash">-</span>')}</span>`;
 function objs(n, e, opts = {}) {
   let h = '';
-  for (let i = 0; i < n; i++) h += `<button type="button" class="obj${opts.gone && i >= n - opts.gone ? ' gone' : ''}" aria-label="${i + 1}">${e}</button>`;
+  for (let i = 0; i < n; i++) h += `<button type="button" class="obj${opts.gone && i >= n - opts.gone ? ' gone' : ''}" aria-label="${i + 1}">${photo(e.replace(/\uFE0F/g, '')) || e}</button>`;
   return `<div class="objs${n > 8 ? ' small' : ''}">${h}</div>`;
 }
 function dice(n) { // dot patterns he can see at a glance (subitizing), like a die
@@ -29,7 +37,7 @@ function parking(cars, extra = 0, gone = 0) {
     h += '<div class="lot">';
     for (let i = f * 10; i < f * 10 + 10; i++) {
       const cls = i < cars ? 'p a' : i < cars + extra ? 'p b' : '';
-      h += `<span class="spot">${cls ? `<span class="${cls}${i >= cars + extra - gone && i < cars + extra ? ' gone' : ''}">🚗</span>` : ''}</span>`;
+      h += `<span class="spot">${cls ? `<span class="${cls}${i >= cars + extra - gone && i < cars + extra ? ' gone' : ''}">${photo('🚗') || '🚗'}</span>` : ''}</span>`;
     }
     h += '</div>';
   }
@@ -151,7 +159,7 @@ function lineTask(mode, a, b, max = 10) {
     reveal: mode === 'find' ? `Aici este ${a}.` : `${a} ${mode === 'fwd' ? 'plus' : 'minus'} ${b} fac ${target}.` };
 }
 // A vehicle with one tire per wheel under it: a car shows two wheels from the side but has four.
-const wheelsPic = (kind, n) => `<span class="vr">${ART.draw(kind, S.look[kind])}<span class="tires">${'<i></i>'.repeat(n)}</span></span>`;
+const wheelsPic = (kind, n) => `<span class="vr">${veh(kind)}<span class="tires">${'<i></i>'.repeat(n)}</span></span>`;
 function wheelsTask(k, n) {
   const what = n === 2 ? { one: 'o motocicletă', many: 'motociclete', k: 'moto', en: 'motorcycles' } : { one: 'o mașină', many: 'mașini', k: 'car', en: 'cars' };
   const r = k * n, cnt = k === 1 ? what.one : `${FEM[k] || k} ${what.many}`;
@@ -169,8 +177,8 @@ function timesTask(u) {
 /* ---------- writing tasks ---------- */
 function traceTask(g, l, big) {
   const x = LT[l], size = big ? 'mare' : 'mică';
-  return { kind: 'trace', glyph: g, say: `Condu ATV-ul pe litera ${LETTER_NAME_SAY(l)} ${size}. ${cap1(LETTER_NAME_SAY(l))}, ca în ${x.w}.`,
-    cap: big ? say('Condu ATV-ul pe literă.', 'Drive the ATV along the letter.') : say('Condu ATV-ul pe litera mică.', 'Drive the ATV along the small letter.'), reveal: '' };
+  return { kind: 'trace', glyph: g, say: `Condu motocicleta pe litera ${LETTER_NAME_SAY(l)} ${size}. ${cap1(LETTER_NAME_SAY(l))}, ca în ${x.w}.`,
+    cap: big ? say('Condu motocicleta pe literă.', 'Ride the motorcycle along the letter.') : say('Condu motocicleta pe litera mică.', 'Ride the motorcycle along the small letter.'), reveal: '' };
 }
 function clapTask(x) {
   const n = x.s.length;
@@ -328,7 +336,7 @@ const LEVELS = {
     {
       id: 's2', ro: 'Litere mari', en: 'Capital letters', units: LETTERS.map(x => x.l), maxNew: 3, need: 16,
       teach: () => ({ kind: 'teach', kicker: 'learn', visual: `<div class="t-letter"><span class="glyph trail">A</span></div>`,
-        lines: [say('Litera este un traseu de noroi.', 'The letter is a mud trail.'), say('Pune degetul pe ATV și condu-l pe tot traseul, încet.', 'Put your finger on the ATV and drive it along the whole trail, slowly.')] }),
+        lines: [say('Litera este un traseu de noroi.', 'The letter is a mud trail.'), say('Pune degetul pe motocicletă și condu-o pe tot traseul, încet.', 'Put your finger on the motorcycle and ride it along the whole trail, slowly.')] }),
       make: u => traceTask(up(u), u, true),
     },
     { id: 's3', ro: 'Litere mici', en: 'Small letters', units: LETTERS.map(x => x.l), maxNew: 3, need: 16, make: u => traceTask(u, u, false) },
@@ -363,4 +371,51 @@ const LEVELS = {
   ],
 };
 const SUBS = ['citire', 'matematica', 'scriere'];
+
+/* ---------- the workshop: build a real car part by part ---------- */
+// Each task puts one part on the 3D car. What he is asked depends on where he stands:
+// choosing the part that goes next (the order rule), finding a part by its name (listening),
+// its first letter, reading its name on the syllable road, or loading its syllables.
+const PT = Object.fromEntries(PARTS.map(x => [x.id, x]));
+const partPic = id => `<span class="pic part">${ART.partIcon(id)}</span>`;
+const ORDER_RULE = 'Întâi ce e jos, apoi roțile, apoi ce e înăuntru, apoi caroseria, geamurile, luminile și ștergătoarele.';
+function workTeach() {
+  return { kind: 'teach', kicker: 'workshop', visual: '', // the lift and its parts row are the picture
+    lines: [say('Construim o mașină adevărată, piesă cu piesă.', 'We build a real car, part by part.'),
+      say('Întâi ce e jos: șasiul. Apoi roțile.', 'First what is at the bottom: the chassis. Then the wheels.'),
+      say('Apoi ce e înăuntru: scaunele și volanul.', 'Then what is inside: the seats and the steering wheel.'),
+      say('La sfârșit caroseria, geamurile, luminile și ștergătoarele.', 'Last the body, the windows, the lights and the wipers.')] };
+}
+function workTypes() {
+  const r = S.lv.citire, w = S.lv.scriere, t = ['find'];
+  if (r >= 2) t.push('letter');
+  if (r >= 4) t.push('road', 'road');
+  if (w >= 3) t.push('crates');
+  return t;
+}
+function workTask(k, n) {
+  const x = PARTS[k], later = PARTS.slice(k + 1), others = PARTS.filter(y => y.id !== x.id);
+  const base = { part: x.id, key: `work:${x.id}`, lv: 'work', sub: 'atelier', after: `Am montat ${x.the}.` };
+  const opts3 = pool => shuffle([x, ...sample(pool, 2)]).map(y => ({ id: y.id, html: partPic(y.id) }));
+  const types = workTypes();
+  let type = n % 2 === 1 && later.length >= 2 ? 'order' : types[(k + S.build.done) % types.length];
+  if (type === 'order') return Object.assign(base, { kind: 'choice', say: 'Ce montăm acum?', cap: say('Ce montăm acum?', 'What goes on next?'),
+    stage: '', opts: opts3(later), ans: x.id, help: ORDER_RULE, reveal: `Acum montăm ${x.the}. ${ORDER_RULE}` });
+  if (type === 'letter') {
+    const first = x.w[0], known = LETTERS.slice(0, S.lv.citire >= 5 ? LETTERS.length : 17);
+    const wrong = sample(known.filter(y => y.l !== first), 2);
+    return Object.assign(base, { kind: 'choice', signs: true, say: `${cap1(x.w)}. Cu ce literă începe?`, cap: say('Cu ce literă începe?', `Which letter does it start with? (${x.en})`),
+      stage: partPic(x.id), opts: shuffle([first, ...wrong.map(y => y.l)]).map(l => ({ id: l, html: glyph(l) })), ans: first, reveal: `${cap1(x.w)} începe cu litera ${LETTER_NAME_SAY(first)}.` });
+  }
+  if (type === 'road') return Object.assign(base, { kind: 'road', segs: x.s, join: '', model: S.lv.citire < 7, word: x.w, pic: '',
+    say: S.lv.citire < 7 ? 'Citim numele piesei. Apasă pe accelerație.' : 'Citește numele piesei, apoi apasă pe accelerație.',
+    cap: say('Citește numele piesei.', `Read the name of the part. (${x.en})`), opts: opts3(others), ans: x.id, reveal: `Ai citit ${x.w}.` });
+  if (type === 'crates' && x.s.length > 1) {
+    const extra = pick(PARTS.filter(y => y.id !== x.id).flatMap(y => y.s).filter(s => !x.s.includes(s)));
+    return Object.assign(base, { kind: 'build', say: `Scrie numele piesei: ${x.w}. ${x.s.join(', ')}.`, cap: say('Pune silabele în ordine.', `Put the syllables in order. (${x.en})`),
+      stage: partPic(x.id), target: x.s, groups: x.s.map(() => 1), tiles: shuffle([...x.s, extra]), speakTiles: true, reveal: `${x.s.join(', ')}. ${x.w}.` });
+  }
+  return Object.assign(base, { kind: 'choice', say: `Găsește piesa: ${x.w}.`, cap: say('Ascultă și găsește piesa.', `Listen and find the part. (${x.en})`),
+    stage: '', opts: opts3(others), ans: x.id, reveal: `Aceasta este piesa: ${x.w}.` });
+}
 const levelOf = sub => LEVELS[sub][Math.min(S.lv[sub], LEVELS[sub].length - 1)];

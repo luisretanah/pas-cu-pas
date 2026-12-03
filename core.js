@@ -2,7 +2,7 @@
 // Shared plumbing: state, words on screen, voice, sounds, small helpers.
 // DEMO_EN shows an RO/EN switch for adults reviewing the demo. Set it to false to remove English.
 const DEMO_EN = true;
-const APP_VERSION = '2.0';
+const APP_VERSION = '3.0';
 const KEY = 'turbo:';
 
 /* ---------- state ---------- */
@@ -12,14 +12,9 @@ const store = {
 };
 const FRESH = () => ({
   lv: { citire: 0, matematica: 0, scriere: 0 }, units: {}, hist: {}, seenLevel: {}, rate: 'slow', lang: 'ro', mute: false,
-  rides: 0, gifts: 0, trophies: [],
-  owned: { paint: ['#E0483D', '#2C6BE0', '#F2A93B', '#2E9B5A', '#111827'], deco: ['none', 'stripe', 'flame'], rim: ['#B8C0CC', '#FFD33D'], veh: ['car', 'moto', 'atv'] },
-  look: { car: { col: '#E0483D', deco: 'none', rim: '#B8C0CC' }, moto: { col: '#2C6BE0', deco: 'none', rim: '#B8C0CC' }, atv: { col: '#F2A93B', deco: 'none', rim: '#B8C0CC' },
-    truck: { col: '#2E9B5A', deco: 'none', rim: '#B8C0CC' }, buggy: { col: '#8E5BD9', deco: 'none', rim: '#B8C0CC' },
-    tractor: { col: '#2E9B5A', deco: 'none', rim: '#F2A93B' }, police: { col: '#F2F4F7', deco: 'none', rim: '#B8C0CC' }, racer: { col: '#E0483D', deco: 'number', rim: '#22262E' } },
-  raceVeh: 'car', project: { id: 'truck', parts: 0 },
+  rides: 0, paint: '#E1261C', cars: ['f458'], carRides: 0, build: { parts: [], done: 0, k: 0 }, seenWork: false,
 });
-let S = (() => { const f = FRESH(), s = store.get('state', {}); return Object.assign(f, s, { owned: Object.assign(f.owned, s.owned || {}), look: Object.assign(f.look, s.look || {}) }); })();
+let S = (() => { const f = FRESH(), s = store.get('state', {}); delete s.owned; delete s.look; delete s.project; delete s.raceVeh; return Object.assign(f, s, { build: Object.assign(f.build, s.build || {}) }); })();
 const save = () => store.set('state', S);
 const today = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 864e5);
 const L = () => (DEMO_EN && S.lang === 'en' ? 'en' : 'ro');
@@ -63,28 +58,63 @@ function pickVoice() {
 }
 if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.addEventListener?.('voiceschanged', pickVoice); }
 let speakToken = 0;
+// Recorded Romanian voice (tools/make_voice.py). Every phrase the app can say is a short clip,
+// found by a hash of its text. A phrase without a clip falls back to the device voice.
+const Clips = { map: null, au: null, url: null };
+const vnorm = t => String(t).replace(/\s+/g, ' ').trim();
+function vkey(t) { let h = 0x811c9dc5; for (const c of vnorm(t)) { h ^= c.codePointAt(0); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, '0'); }
+fetch('voice/index.json').then(r => (r.ok ? r.json() : null)).then(m => { Clips.map = m; }).catch(() => {});
+try { Clips.au = new Audio(); Clips.au.preload = 'auto'; } catch (e) { Clips.au = null; }
 // Speaks Romanian. Resolves true when it finished, false when something else interrupted it.
 function speak(text, rate = 1) {
   return new Promise(res => {
-    if (!text || !('speechSynthesis' in window)) return res(true);
+    if (!text) return res(true);
     const my = ++speakToken;
+    const file = Clips.map && Clips.map[vkey(text)];
+    if (window.__fastVoice) { window.__said = (window.__said || []).concat(vnorm(text)); if (!file) window.__noClip = (window.__noClip || []).concat(vnorm(text)); return setTimeout(() => res(my === speakToken), 20); }
     let done = false;
     const fin = () => { if (done) return; done = true; clearTimeout(tm); document.body.classList.remove('speaking'); res(my === speakToken); };
-    const tm = setTimeout(fin, 1500 + text.length * 110);
-    try {
-      speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = 'ro-RO'; if (Voice.v) u.voice = Voice.v;
-      u.rate = (S.rate === 'slow' ? 0.82 : 0.97) * rate;
-      u.onend = fin; u.onerror = fin;
-      document.body.classList.add('speaking');
-      speechSynthesis.speak(u);
-    } catch (e) { fin(); }
+    const tm = setTimeout(fin, 2500 + text.length * 120);
+    try { speechSynthesis.cancel(); } catch (e) { /* none */ }
+    document.body.classList.add('speaking');
+    if (file && Clips.au) {
+      // fetched as a blob: Safari will not play media a service worker serves without range support
+      fetch('voice/' + file).then(r => (r.ok ? r.blob() : null)).then(bl => {
+        if (my !== speakToken) return fin();
+        if (!bl) return device();
+        const a = Clips.au;
+        if (Clips.url) URL.revokeObjectURL(Clips.url);
+        Clips.url = URL.createObjectURL(bl);
+        a.onended = fin; a.onerror = () => { if (!done && my === speakToken) device(); else fin(); };
+        a.src = Clips.url; a.playbackRate = (S.rate === 'slow' ? 0.9 : 1) * rate;
+        const pr = a.play(); if (pr && pr.catch) pr.catch(() => { if (my === speakToken) device(); });
+      }).catch(() => { if (my === speakToken) device(); else fin(); });
+      return;
+    }
+    device();
+    function device() {
+      if (!('speechSynthesis' in window)) return fin();
+      try {
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'ro-RO'; if (Voice.v) u.voice = Voice.v;
+        u.rate = (S.rate === 'slow' ? 0.82 : 0.97) * rate;
+        u.onend = fin; u.onerror = fin;
+        speechSynthesis.speak(u);
+      } catch (e) { fin(); }
+    }
   });
 }
-function hush() { speakToken++; document.body.classList.remove('speaking'); try { speechSynthesis.cancel(); } catch (e) { /* none */ } }
-// iOS only allows speech after a touch: say nothing on the first touch to unlock it.
-document.addEventListener('pointerdown', () => { try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) { /* none */ } }, { once: true });
+// Several recorded pieces one after the other; stops when something else starts speaking.
+async function speakSeq(parts, rate = 1) {
+  for (const x of parts.filter(Boolean)) { if (!(await speak(x, rate))) return false; }
+  return true;
+}
+function hush() { speakToken++; document.body.classList.remove('speaking'); try { speechSynthesis.cancel(); } catch (e) { /* none */ } try { Clips.au && Clips.au.pause(); } catch (e) { /* none */ } }
+// iOS only allows sound after a touch: play silence on the first touch to unlock voice and clips.
+document.addEventListener('pointerdown', () => {
+  try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) { /* none */ }
+  try { if (Clips.au && !Clips.au.src) { Clips.au.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA='; Clips.au.play().catch(() => {}); } } catch (e) { /* none */ }
+}, { once: true });
 
 /* ---------- sounds, made in the browser ---------- */
 let AC = null;
@@ -97,8 +127,23 @@ function tone(freq, dur, type = 'sine', vol = .1, when = 0, slide) {
   o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + .05);
 }
 const SFX = {
-  // engine rev: a low growl that climbs, for every step forward
-  rev() { tone(70, .7, 'sawtooth', .05, 0, 190); tone(35, .7, 'square', .03, 0, 95); },
+  // engine: a low growl through a filter that climbs and settles. big = the full start-up.
+  rev(big) {
+    const a = ac(); if (!a || S.mute) return;
+    const t = a.currentTime, len = big ? 2.8 : 1.1, top = big ? 1.1 : .45;
+    const o = a.createOscillator(), o2 = a.createOscillator(), g = a.createGain(), f = a.createBiquadFilter();
+    o.type = 'sawtooth'; o2.type = 'square'; f.type = 'lowpass'; f.frequency.value = 900;
+    o.frequency.setValueAtTime(55, t); o.frequency.exponentialRampToValueAtTime(big ? 210 : 150, t + top); o.frequency.exponentialRampToValueAtTime(big ? 120 : 90, t + len - .3);
+    o2.frequency.setValueAtTime(27, t); o2.frequency.exponentialRampToValueAtTime(big ? 105 : 75, t + top); o2.frequency.exponentialRampToValueAtTime(big ? 60 : 45, t + len - .3);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(big ? .09 : .07, t + .1); g.gain.setValueAtTime(big ? .09 : .07, t + len - .6); g.gain.exponentialRampToValueAtTime(.001, t + len);
+    o.connect(f); o2.connect(f); f.connect(g).connect(a.destination); o.start(t); o2.start(t); o.stop(t + len + .1); o2.stop(t + len + .1);
+  },
+  // a part going on: impact-wrench rattle, then a solid clunk
+  clunk() {
+    const a = ac(); if (!a || S.mute) return;
+    for (let k = 0; k < 6; k++) tone(1800 + rnd(400), .03, 'square', .03, k * .045);
+    tone(140, .25, 'sine', .14, .3, 60); tone(900, .08, 'triangle', .05, .3);
+  },
   good() { tone(660, .16, 'triangle', .09); tone(990, .22, 'triangle', .09, .11); },
   soft() { tone(230, .22, 'triangle', .07, 0, 170); },
   beep(hi) { tone(hi ? 880 : 440, hi ? .45 : .16, 'square', .05); },
@@ -113,6 +158,16 @@ const SFX = {
     f.type = 'bandpass'; f.frequency.value = 1400; g.gain.value = .5; s.buffer = buf; s.connect(f).connect(g).connect(a.destination); s.start();
   },
 };
+
+// The 3D view loads as a module after this script. G3 remembers where it should be shown
+// and hands over once it is ready; until then each place shows its drawn car.
+const G3 = {
+  api: null, want: null, failed: false,
+  show(el, mode, opts) { this.want = { el, mode, opts }; if (this.api && el) this.api.show(el, mode, opts); },
+  call(fn, ...a) { return this.api && this.api[fn] ? this.api[fn](...a) : undefined; },
+};
+window.addEventListener('g3d-ready', () => { G3.api = window.G3D; const w = G3.want; if (w && document.body.contains(w.el)) G3.api.show(w.el, w.mode, w.opts); });
+window.addEventListener('g3d-fail', () => { G3.failed = true; document.body.classList.add('no3d'); });
 
 let toastT;
 function toast(msg) { const el = $('#toast'); if (!el) return; el.textContent = msg; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 1600); }

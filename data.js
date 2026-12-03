@@ -194,36 +194,48 @@ const THINGS = [
   { e: '🛞', pl: 'roți', q: 'Câte', cl: 'le', en: 'wheels' },
 ];
 
-const STICKERS = ['🦁', '🐯', '🐼', '🦊', '🐨', '🐸', '🦉', '🐙', '🦄', '🐳', '🦖', '🚀', '🌈', '⚽', '🏆', '🎸', '🛸', '🐬', '🦜', '🐢', '🌻', '🍉', '🚂', '🏰', '🎨', '🦋', '🐝', '🌟', '🧩', '🐧'];
-
-// Movement breaks between rounds: short, physical, doable in a room.
-const BREAKS_OLD = [
-  { e: '🐱', ro: 'Ridică-te și întinde-te ca o pisică.', en: 'Stand up and stretch like a cat.' },
-  { e: '🐸', ro: 'Sari de cinci ori ca o broscuță.', en: 'Jump five times like a little frog.' },
-  { e: '🎈', ro: 'Umflă burtica încet, ca un balon, de trei ori.', en: 'Fill your tummy slowly like a balloon, three times.' },
-  { e: '👏', ro: 'Bate din palme de zece ori.', en: 'Clap your hands ten times.' },
-  { e: '💧', ro: 'Bea o gură de apă.', en: 'Have a sip of water.' },
-  { e: '🌀', ro: 'Rotește umerii de cinci ori.', en: 'Roll your shoulders five times.' },
-];
-
-// Movement breaks between rides, in his world.
+// Movement breaks between rides: pilot and mechanic training, short and doable in a room.
 const BREAKS = [
-  { e: '🏍️', ro: 'Fă pe motociclistul: ține ghidonul și fă brrrm de trei ori!', en: 'Be a biker: hold the handlebars and go brrrm three times!' },
-  { e: '🚗', ro: 'Ridică-te și fă un tur prin cameră, ca o mașină, încet.', en: 'Stand up and drive slowly around the room like a car.' },
-  { e: '🛞', ro: 'Învârte brațele ca niște roți, de cinci ori.', en: 'Spin your arms like wheels, five times.' },
-  { e: '🚦', ro: 'Semaforul: roșu, stai pe loc. Verde, sari de trei ori!', en: 'Traffic light: red, freeze. Green, jump three times!' },
-  { e: '⛽', ro: 'Alimentăm: bea o gură de apă.', en: 'Refuel: have a sip of water.' },
-  { e: '🚜', ro: 'Tractorul e greu: mergi pe loc cu genunchii sus, de zece ori.', en: 'The tractor is heavy: march on the spot, knees high, ten times.' },
+  { e: '🏎️', ro: 'Antrenament de pilot: întoarce capul încet la stânga, apoi la dreapta, de trei ori.', en: 'Driver training: turn your head slowly left, then right, three times.' },
+  { e: '🔧', ro: 'Mecanicii stau mult pe vine: fă cinci genuflexiuni.', en: 'Mechanics squat a lot: do five squats.' },
+  { e: '🛞', ro: 'Ține un volan mare în mâini și învârte-l de cinci ori.', en: 'Hold a big steering wheel and turn it five times.' },
+  { e: '🚦', ro: 'Start de cursă: stai nemișcat ca la semafor, apoi sari de trei ori.', en: 'Race start: freeze like at a red light, then jump three times.' },
+  { e: '⛽', ro: 'Alimentare la boxe: bea o gură de apă.', en: 'Pit stop: have a sip of water.' },
+  { e: '💪', ro: 'Pilotul are brațe puternice: împinge peretele de cinci ori.', en: 'A driver has strong arms: push against the wall five times.' },
 ];
-// Vehicles he can build in the garage. Each finished ride adds one part.
-const PROJECTS = [
-  { id: 'truck', ro: 'Monster truck', en: 'Monster truck' },
-  { id: 'buggy', ro: 'Buggy de nisip', en: 'Dune buggy' },
-  { id: 'tractor', ro: 'Tractor', en: 'Tractor' },
-  { id: 'police', ro: 'Mașină de poliție', en: 'Police car' },
-  { id: 'racer', ro: 'Mașină de curse', en: 'Race car' },
+
+// The workshop: the parts of a real car, in the order they go on.
+// The order has a rule he can learn: the bottom first, then the wheels, then the inside,
+// then the body over it, then the glass and the lights. `the` is the word with its article.
+const PARTS = [
+  { id: 'sasiu', w: 'șasiu', s: ['șa', 'siu'], the: 'șasiul', en: 'chassis' },
+  { id: 'roata', w: 'roată', s: ['roa', 'tă'], the: 'roțile', en: 'wheel' },
+  { id: 'scaun', w: 'scaun', s: ['sca', 'un'], the: 'scaunele', en: 'seat' },
+  { id: 'volan', w: 'volan', s: ['vo', 'lan'], the: 'volanul', en: 'steering wheel' },
+  { id: 'caroserie', w: 'caroserie', s: ['ca', 'ro', 'se', 'ri', 'e'], the: 'caroseria', en: 'car body' },
+  { id: 'geam', w: 'geam', s: ['geam'], the: 'geamurile', en: 'window' },
+  { id: 'far', w: 'far', s: ['far'], the: 'farurile', en: 'headlight' },
+  { id: 'stop', w: 'stop', s: ['stop'], the: 'stopurile', en: 'tail light' },
+  { id: 'stergator', w: 'ștergător', s: ['șter', 'gă', 'tor'], the: 'ștergătoarele', en: 'wiper' },
 ];
-const PARTS = [['Șasiul', 'The frame'], ['Motorul', 'The engine'], ['Vopseaua', 'The paint'], ['Ultimele piese', 'The last parts']];
-const PAINTS = ['#E0483D', '#2C6BE0', '#F2A93B', '#2E9B5A', '#8E5BD9', '#111827', '#FF6FB5', '#F2F4F7', '#14B8C4'];
-const DECOS = ['none', 'stripe', 'flame', 'star', 'number'];
-const RIMS = ['#B8C0CC', '#FFD33D', '#E0483D', '#2C6BE0', '#22262E'];
+
+// His collection: real cars, earned by riding. The first is the 3D car he starts with.
+// `body` picks the drawn silhouette (art.js). Facts: first year of the model, engine, power in CP (PS).
+const CARS = [
+  { id: 'f458', name: 'Ferrari 458 Italia', year: 2009, eng: 'V8', cp: 570, body: 'wedge', col: '#E1261C' },
+  { id: 'dacia1300', name: 'Dacia 1300', year: 1969, eng: '4 cil.', cp: 54, body: 'sedan', col: '#E8E2D0' },
+  { id: 'bmw2002', name: 'BMW 2002 Turbo', year: 1973, eng: '4 cil. turbo', cp: 170, body: 'sedan', col: '#F2F4F7' },
+  { id: 'bmwm3', name: 'BMW M3 E30', year: 1986, eng: '4 cil.', cp: 195, body: 'sedan', col: '#1E4FB5' },
+  { id: 'aro', name: 'ARO 240', year: 1972, eng: '4 cil.', cp: 83, body: 'offroad', col: '#4B5D3A' },
+  { id: 'quattro', name: 'Audi Quattro', year: 1980, eng: '5 cil. turbo', cp: 200, body: 'sedan', col: '#C9CED6' },
+  { id: 'countach', name: 'Lamborghini Countach', year: 1974, eng: 'V12', cp: 375, body: 'wedge', col: '#F2B705' },
+  { id: 'golf', name: 'Volkswagen Golf GTI', year: 1976, eng: '4 cil.', cp: 110, body: 'hatch', col: '#E1261C' },
+  { id: 'p911', name: 'Porsche 911', year: 1964, eng: '6 cil.', cp: 130, body: 'round', col: '#F2F4F7' },
+  { id: 'mini', name: 'Mini Cooper', year: 1961, eng: '4 cil.', cp: 55, body: 'hatch', col: '#1E6B47' },
+  { id: 'bmwm1', name: 'BMW M1', year: 1978, eng: '6 cil.', cp: 277, body: 'wedge', col: '#F2F4F7' },
+  { id: 'sl300', name: 'Mercedes-Benz 300 SL', year: 1954, eng: '6 cil.', cp: 215, body: 'round', col: '#C9CED6' },
+  { id: 'f40', name: 'Ferrari F40', year: 1987, eng: 'V8 turbo', cp: 478, body: 'wedge', col: '#E1261C' },
+];
+const RIDES_PER_CAR = 3;
+// Paint for the 3D car in the garage. Names are said aloud when he picks one.
+const PAINTS = [['#E1261C', 'roșu', 'red'], ['#1E4FB5', 'albastru', 'blue'], ['#111318', 'negru', 'black'], ['#C9CED6', 'argintiu', 'silver'], ['#F2B705', 'galben', 'yellow'], ['#1E6B47', 'verde', 'green'], ['#F2F4F7', 'alb', 'white']];

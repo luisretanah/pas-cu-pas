@@ -136,5 +136,34 @@ const ART = (() => {
   }
   // a road sign on a post, used for answer choices on the road
   const sign = inner => `<span class="sign"><span class="sign-face">${inner}</span><span class="post"></span></span>`;
-  return { draw, sign, KINDS: Object.keys(KINDS) };
+
+  // Workshop part icons: line drawings in the style of a service manual. viewBox 0 0 64 64.
+  const PART_IC = {
+    sasiu: '<path d="M8 22h48M8 42h48" stroke-width="5"/><path d="M14 22v20M26 22v20M38 22v20M50 22v20" stroke-width="3"/><circle cx="16" cy="32" r="0"/><path d="M4 32h8M52 32h8" stroke-width="3"/>',
+    roata: '<circle cx="32" cy="32" r="24" stroke-width="7"/><circle cx="32" cy="32" r="11" stroke-width="3"/><path d="M32 21v-6M32 43v6M21 32h-6M43 32h6M24.2 24.2l-4.2-4.2M39.8 39.8l4.2 4.2M39.8 24.2l4.2-4.2M24.2 39.8l-4.2 4.2" stroke-width="3"/><circle cx="32" cy="32" r="3" fill="currentColor"/>',
+    scaun: '<path d="M22 8c-4 0-6 3-5.5 7l3.5 25h18l-6-30c-.6-1.7-2-2-3.5-2z" stroke-width="4" stroke-linejoin="round"/><path d="M20 40h24c3 0 5 2 5 5v3H18" stroke-width="4" stroke-linejoin="round"/><path d="M26 48v8M42 48v8" stroke-width="4"/>',
+    volan: '<circle cx="32" cy="32" r="24" stroke-width="5"/><circle cx="32" cy="34" r="6" stroke-width="3"/><path d="M9 28c8-2 15-2 17 4M55 28c-8-2-15-2-17 4M32 40v15" stroke-width="5"/>',
+    caroserie: '<path d="M4 40c0-5 3-8 8-8l10-1 8-9c1.5-1.5 3-2 5-2h10c2 0 3.5.7 5 2.2l7 8.3c4 .6 7 3 7 7v3H4z" stroke-width="4" stroke-linejoin="round"/><circle cx="17" cy="43" r="5" stroke-width="3"/><circle cx="48" cy="43" r="5" stroke-width="3"/><path d="M30 31h22" stroke-width="2"/>',
+    geam: '<path d="M10 46 24 18h22l8 28z" stroke-width="4" stroke-linejoin="round"/><path d="M26 40l10-16M34 42l8-12" stroke-width="3" opacity=".6"/>',
+    far: '<path d="M28 14c-10 0-18 8-18 18s8 18 18 18z" stroke-width="4" stroke-linejoin="round"/><path d="M36 20l20-4M36 32h22M36 44l20 4" stroke-width="4"/>',
+    stop: '<rect x="10" y="18" width="34" height="28" rx="6" stroke-width="4"/><rect x="17" y="25" width="20" height="14" rx="3" fill="currentColor" stroke="none" opacity=".85"/><path d="M50 22l8-4M50 32h9M50 42l8 4" stroke-width="4"/>',
+    stergator: '<path d="M6 50 18 14h28l12 36z" stroke-width="3" stroke-linejoin="round" opacity=".5"/><path d="M32 50 16 22" stroke-width="5"/><circle cx="32" cy="50" r="4" fill="currentColor"/><path d="M14 30c8-10 28-10 36 0" stroke-width="2" stroke-dasharray="3 4"/>',
+  };
+  const partIcon = id => `<svg class="part-ic ic-${id}" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true">${PART_IC[id]}</svg>`;
+
+  // Collection silhouettes, side view, nose to the right. viewBox 0 0 240 96, ground at y=84.
+  const BODY = {
+    sedan: { b: 'M14 66c0-6 3-9 9-10l30-3 22-17c3-2 6-3 10-3h56c4 0 7 1 10 4l18 16 33 3c5 .5 8 4 8 9v9c0 3-2 5-5 5H19c-3 0-5-2-5-5z', w: 'M82 39h28v15H64zM116 39h26c3 0 5 1 7 3l12 12h-45z', wh: [[58, 74, 13], [182, 74, 13]] },
+    wedge: { b: 'M10 70c0-5 2-8 7-9l66-11 34-15c4-2 8-3 13-3h22c6 0 10 2 14 5l20 15 39 5c4 .6 6 3 6 7v9c0 3-2 5-5 5H15c-3 0-5-2-5-5z', w: 'M120 38h24c4 0 7 1 10 4l11 10h-61z', wh: [[60, 74, 14], [186, 74, 14]] },
+    hatch: { b: 'M24 70c0-7 3-11 9-12l28-4 22-19c3-2 6-3 10-3h62c5 0 8 2 10 6l7 15 22 3c5 1 8 4 8 9v8c0 3-2 5-5 5H29c-3 0-5-2-5-5z', w: 'M90 38h30v15H70zM126 38h28c3 0 5 2 6 4l5 11h-39z', wh: [[64, 74, 14], [178, 74, 14]] },
+    round: { b: 'M14 72c0-8 4-13 12-14l42-6c10-14 26-20 46-20h18c18 0 34 8 44 20l36 6c6 1 10 5 10 11v6c0 3-2 5-5 5H19c-3 0-5-2-5-5z', w: 'M82 50c8-9 19-13 32-13h4v14zM124 37h10c13 0 24 5 32 14h-42z', wh: [[60, 74, 14], [184, 74, 14]] },
+    offroad: { b: 'M22 70V48c0-4 3-7 7-7h26l10-16c2-3 4-4 8-4h92c4 0 6 2 7 5l4 15h30c5 0 8 3 8 8v21c0 3-2 5-5 5H27c-3 0-5-2-5-5z', w: 'M74 26h34v16H64zM114 26h40l4 16h-44z', wh: [[64, 72, 17], [180, 72, 17]] },
+  };
+  function silhouette(kind, col, locked) {
+    const B = BODY[kind] || BODY.sedan, c = locked ? '#232936' : col;
+    const wheels = B.wh.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${locked ? '#1A1F29' : '#0E1015'}"/>${locked ? '' : `<circle cx="${x}" cy="${y}" r="${r * .55}" fill="#8C95A6"/><circle cx="${x}" cy="${y}" r="${r * .18}" fill="#2A3140"/>`}`).join('');
+    return `<svg class="sil${locked ? ' locked' : ''}" viewBox="0 0 240 96" aria-hidden="true"><ellipse cx="120" cy="86" rx="104" ry="4" fill="#000" opacity=".35"/>
+      <path d="${B.b}" fill="${c}"/>${locked ? '' : `<path d="${B.w}" fill="#10141B" opacity=".85"/><path d="${B.b}" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="1.5"/>`}${wheels}</svg>`;
+  }
+  return { draw, sign, partIcon, silhouette, KINDS: Object.keys(KINDS) };
 })();

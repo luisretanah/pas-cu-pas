@@ -1,13 +1,15 @@
 # Turbo
 
-A free Romanian learning game for a child who is catching up on reading, numbers and writing. Every instruction is spoken, so the child does not need to read to play. Lessons are rides: a car, motorcycle or ATV drives forward between tasks, and every finished ride adds a part to a vehicle the child builds in the garage.
+A free Romanian learning game for a child who is catching up on reading, numbers and writing. Every instruction is spoken, so the child does not need to read to play. The home screen is a 3D garage with a real car; lessons are rides; the workshop teaches reading and writing through the parts of a car, installed one by one on a lift; finished rides add real classic cars to a collection.
 
 Live: https://luisretanah.github.io/pas-cu-pas/ (the repo keeps its first name).
 
-- Static files only: `index.html`, `app.css`, `data.js`, `art.js`, `core.js`, `levels.js`, `app.js`, `sw.js`. No build step, no framework, no account and no tracking. Progress stays in the browser's `localStorage`; the adults page can export and import it.
-- Speech uses the device's Romanian voice (`speechSynthesis`, `ro-RO`). Sound effects are generated in the browser.
+- Static files only: `index.html`, `app.css`, `data.js`, `art.js`, `core.js`, `levels.js`, `app.js`, `garage3d.js`, `sw.js`, `voice/`. No build step, no account and no tracking. Progress stays in the browser's `localStorage`; the adults page can export and import it.
+- 3D: three.js 0.160 from jsDelivr. Car model: "Ferrari 458 Italia" by vicent091036, loaded from the three.js examples (r160), credited as three.js credits it; three.js names no license for it and the original Sketchfab page is no longer online. For a private family app this is fine; replace the model before any public or paid use. Without WebGL the app shows drawn cars.
+- Voice: recorded ahead of time with Azure's Romanian neural voice (ro-RO-EmilNeural) into `voice/` with `tools/harvest.py` and `tools/make_voice.py`; the device voice is the fallback. Sound effects are generated in the browser.
 - To install: on iPhone or iPad, open it in Safari, then Share, then "Add to Home Screen". Android Chrome offers "Install".
-- Font: Andika (SIL Open Font License), a typeface designed for beginning readers. Vehicle drawings are original SVG in `art.js`.
+- Pictures: photos from Wikimedia Commons (Wikipedia lead images), cut out or cropped and resized, each under its original license (CC BY, CC BY-SA, public domain, CC0); credits in `pics/credits.html`, pipeline in `tools/pics/`.
+- Fonts: Andika (SIL Open Font License), designed for beginning readers, for everything the child reads; Barlow Condensed (OFL) for the game interface.
 - `DEMO_EN` in `core.js` turns on the English demo switch (screen text only).
-- Method and sources: `RESEARCH.md`. Design and levels: `PLAN.md`.
-- Tests: run `python3 -m http.server 8771 --bind 127.0.0.1`, then `python3 tools/e2e.py <out_dir>`. It rides every level of every track to the finish and must end with `ERRORS: none`.
+- Method and sources: `RESEARCH.md`. Design, levels and the voice pipeline: `PLAN.md`.
+- Tests: run `python3 -m http.server 8771 --bind 127.0.0.1`, then `python3 tools/e2e.py <out_dir>`. It rides every level of every track and the workshop to the finish and must end with `ERRORS: none`; it lists any spoken phrase that has no recorded clip.

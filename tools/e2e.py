@@ -1,10 +1,13 @@
 # End-to-end walk through Turbo in headless Chromium at phone size.
-# Speech is stubbed (headless has no voices) and motion reduced, so the walk runs fast.
+# Speech is stubbed (__fastVoice: every phrase is logged instead of played, and phrases with no
+# recorded clip are listed) and motion reduced, so the walk runs fast. WebGL runs on SwiftShader,
+# so the 3D garage, ride strip and workshop are exercised too.
 # Usage: python3 tools/e2e.py <out_dir>   (server: python3 -m http.server 8771 --bind 127.0.0.1)
 import asyncio, sys, json
 from playwright.async_api import async_playwright
 OUT = sys.argv[1]; BASE = 'http://127.0.0.1:8771/'
 STUB = """
+window.__fastVoice = true;
 (() => { const s = window.speechSynthesis; if (!s) return;
   s.speak = u => setTimeout(() => { window.__said = (window.__said || []).concat(u.text); u.onend && u.onend(); }, 20);
   s.cancel = () => {}; })();
@@ -42,7 +45,7 @@ SET_LEVEL = """([sub, i]) => { const S = window.PCP.S; S.lv[sub] = i; localStora
 
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch()
+        b = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
         ctx = await b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, is_mobile=True, has_touch=True, locale='ro-RO', reduced_motion='reduce')
         await ctx.add_init_script(STUB)
         pg = await ctx.new_page()
@@ -52,31 +55,46 @@ async def main():
         async def shot(n): await pg.screenshot(path=f'{OUT}/{n}.png')
         async def ride(tag, shots=False, limit=40):
             await pg.wait_for_function('window.PCP.R && window.PCP.cur() && document.querySelector("#task").children.length', timeout=8000)
+            n, seen = 0, []
             for k in range(limit):
-                if await pg.locator('.end').count(): return True
+                if await pg.locator('.end').count():
+                    if tag.startswith('work'): print(f'  {tag}: {seen}')
+                    return True
                 r = await pg.evaluate(ANSWER)
                 if r == 'busy': await pg.wait_for_timeout(120); continue
                 if r.startswith('MISSING') or r.startswith('?'): errs.append(f'{tag}: {r}'); return False
                 kinds.add(r.split(':')[0] + (':' + r.split(':')[1] if r.startswith('line') else ''))
-                if shots and k in (1, 2): await shot(f'{tag}-{k}')
+                n += 1; seen.append(r)
+                if shots and n in (2, 3): await shot(f'{tag}-{n}')
                 await pg.wait_for_timeout(260)
+            print(f'  ride {tag} unfinished: {seen}')
             return bool(await pg.locator('.end').count())
 
-        await pg.goto(BASE); await pg.wait_for_timeout(700); await shot('01-home')
-        # a first ride on each track, from a fresh start
+        await pg.goto(BASE); await pg.wait_for_selector('.stage3d.live', timeout=40000); await pg.wait_for_timeout(1200); await shot('01-home')
+        # a first ride on each track, from a fresh start: three rides earn the next car
         for sub in ['citire', 'matematica', 'scriere']:
             await pg.goto(BASE + f'#/cursa/{sub}')
             if not await ride(f'first-{sub}', shots=True): errs.append(f'first ride did not finish: {sub}')
             await shot(f'02-end-{sub}')
-        pj = await pg.evaluate('window.PCP.S.project')
-        assert pj and pj['parts'] == 3, f'three rides should give three parts: {pj}'
-        await pg.goto(BASE + '#/cursa/citire'); await ride('fourth')
         S = await pg.evaluate('window.PCP.S')
-        assert 'truck' in S['owned']['veh'] and S['project'] is None, 'the fourth part should finish the monster truck'
-        await shot('03-truck-done')
-        await pg.goto(BASE + '#/'); await pg.wait_for_timeout(300); await shot('04-home-choose-next')
-        await pg.click('.pj-opt >> nth=0'); await pg.wait_for_timeout(200)
-        assert (await pg.evaluate('window.PCP.S.project'))['parts'] == 0, 'next project not chosen'
+        assert S['cars'] == ['f458', 'dacia1300'] and S['carRides'] == 0, f"three rides should earn the Dacia: {S['cars']} {S['carRides']}"
+        # the workshop: two rides build the whole car, then a new build starts
+        for k in range(2):
+            await pg.goto(BASE + '#/'); await pg.goto(BASE + '#/atelier')
+            if not await ride(f'work-{k}', shots=(k == 0)): errs.append(f'workshop ride {k} did not finish')
+            await shot(f'03-work-end-{k}')
+        S = await pg.evaluate('window.PCP.S')
+        assert S['build']['done'] == 1 and S['build']['parts'] == [], f"the workshop car should be finished: {S['build']}"
+        # a reader and writer gets reading, letter and crate tasks in the workshop
+        await pg.evaluate(SET_LEVEL, ['citire', 8]); await pg.evaluate(SET_LEVEL, ['scriere', 4])
+        await pg.goto(BASE + '#/'); await pg.goto(BASE + '#/atelier')
+        if not await ride('work-reader', shots=True): errs.append('workshop reader ride did not finish')
+        await pg.evaluate(SET_LEVEL, ['citire', 0]); await pg.evaluate(SET_LEVEL, ['scriere', 0])
+        # paint in the garage
+        await pg.goto(BASE + '#/'); await pg.wait_for_timeout(300)
+        await pg.click('[data-paint="#1E4FB5"]'); await pg.wait_for_timeout(200)
+        assert (await pg.evaluate('window.PCP.S.paint')) == '#1E4FB5', 'paint did not apply'
+        await shot('04-home-blue')
 
         # wrong answers: two misses reveal the answer and bring the task back later in the ride
         await pg.evaluate(SET_LEVEL, ['matematica', 2]); await pg.evaluate("() => { const S = window.PCP.S; S.seenLevel.m3 = true; localStorage.setItem('turbo:state', JSON.stringify(S)); }")
@@ -100,19 +118,15 @@ async def main():
                 await pg.evaluate(SET_LEVEL, [sub, i])
                 await pg.goto(BASE + '#/'); await pg.goto(BASE + f'#/cursa/{sub}')
                 if not await ride(f'L-{sub}-{i+1}', shots=(i % 3 == 0)): errs.append(f'ride did not finish: {sub} {i+1}')
-        # paint shop: a free color applies, a locked one does not
-        await pg.goto(BASE + '#/vopsea'); await pg.wait_for_timeout(300)
-        await pg.click('.p-cell[data-k="col"][data-v="#2C6BE0"]'); await pg.wait_for_timeout(200)
-        veh = await pg.evaluate('window.PCP.S.raceVeh')
-        assert (await pg.evaluate(f'window.PCP.S.look["{veh}"].col')) == '#2C6BE0', 'paint did not apply'
-        await shot('07-paint')
         # English demo switch, then back
         await pg.click('.lang [data-lang="en"]'); await pg.goto(BASE + '#/cursa/citire'); await pg.wait_for_timeout(2500); await shot('08-en-ride')
         await pg.goto(BASE + '#/'); await pg.wait_for_timeout(300); await shot('09-home-en')
         await pg.goto(BASE + '#/adulti'); await pg.wait_for_timeout(300); await pg.screenshot(path=f'{OUT}/10-adults-en.png', full_page=True)
         await pg.click('.lang [data-lang="ro"]'); await pg.wait_for_timeout(300)
         said = await pg.evaluate('window.__said || []')
-        json.dump(said, open(f'{OUT}/said.json', 'w'), ensure_ascii=False, indent=0)
+        json.dump(sorted(set(said)), open(f'{OUT}/said.json', 'w'), ensure_ascii=False, indent=0)
+        noclip = sorted(set(await pg.evaluate('window.__noClip || []')))
+        if noclip: print(f'NO CLIP ({len(noclip)}):', noclip[:12])
         print('KINDS:', sorted(kinds))
         print('ERRORS:', 'none' if not errs else errs)
         await b.close()
