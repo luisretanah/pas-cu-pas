@@ -115,17 +115,17 @@ body.no3d .hint { display: none; }
 .tile-nav b { font: italic 800 17px/1 var(--cond); text-transform: uppercase; letter-spacing: .03em; }
 .tile-nav[data-s="citire"] { --c: var(--read); } .tile-nav[data-s="matematica"] { --c: var(--math); } .tile-nav[data-s="scriere"] { --c: var(--write); } .tile-nav[data-s="atelier"] { --c: var(--work); }
 .coll-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; padding: 10px 14px; border-radius: var(--r); border: 1px solid var(--line); background: linear-gradient(90deg, var(--panel), #11141B); }
-.cc-txt { display: flex; flex-direction: column; gap: 8px; flex: none; }
+.cc-txt { display: flex; flex-direction: column; gap: 8px; flex: 0 1 auto; min-width: 0; }
 .cc-txt b { font: italic 800 22px/1 var(--cond); text-transform: uppercase; letter-spacing: .03em; }
-.cc-cars { display: flex; gap: 6px; flex: 1; justify-content: flex-end; min-width: 0; }
-.cc-cars .carpic { width: 84px; flex: none; }
+.cc-cars { display: flex; gap: 8px; flex: none; justify-content: flex-end; }
+.cc-cars .carpic { width: 92px; flex: none; }
 .pips { display: flex; gap: 4px; width: 100%; min-width: 90px; }
 .pips i { flex: 1; height: 5px; border-radius: 3px; background: var(--line2); transform: skewX(-20deg); }
 .pips i.on { background: var(--gold); }
 /* a car photo: his in colour, the next one uncovered ride by ride, the rest as dark outlines */
 .carpic { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; }
 .carpic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; -webkit-user-drag: none; user-select: none; }
-.carpic .sil { filter: brightness(0) invert(1); opacity: .16; }
+.carpic .sil { filter: grayscale(1) brightness(.58) contrast(1.1); opacity: .8; }
 .carpic.own .sil { filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .5)); opacity: 1; }
 .carpic .col { filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .5)); }
 .card { border-radius: 12px; border: 1px solid var(--line); background: linear-gradient(160deg, var(--panel2), #10131A); padding: 8px 10px 10px; display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: 4px; color: var(--ink); }
@@ -138,7 +138,7 @@ body.no3d .hint { display: none; }
 .card.big .spec { margin-top: 2px; }
 /* showroom */
 .showcase { margin: 6px -16px 0; padding: 14px 20px 16px; background: radial-gradient(80% 90% at 50% 30%, #2A3140 0%, #12151C 70%, var(--bg) 100%); display: flex; flex-direction: column; gap: 8px; }
-.showcase .carpic { max-height: 34vh; aspect-ratio: 16 / 8; }
+.showcase .carpic { max-height: 24vh; aspect-ratio: 16 / 8; }
 .showcase .name { font: italic 800 30px/1 var(--cond); text-transform: uppercase; letter-spacing: .02em; }
 .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 12px; }
 .foot { margin-top: auto; padding-top: 18px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
@@ -447,3 +447,26 @@ body.speaking .say { animation: pulse 1s ease-in-out infinite; }
 [hidden] { display: none !important; }
 /* quiet mode: the speaker shows that it can be tapped */
 .say.need { animation: pulse 1.4s ease-in-out infinite; }
+/* ---- version 5 ---- */
+/* letter plates fit three in a row on a phone */
+.opt { min-width: 0; }
+.opts.signs:not(.stack) .sign-face { padding: 4px 6px 4px 22px; }
+.sign-face .glyph { font-size: min(50px, 10vw); }
+/* few things to count: draw them large */
+.objs.few .obj img { width: 112px; height: 112px; } .objs.two .obj img { width: 140px; height: 140px; }
+.obj { position: relative; }
+.obj.lit[data-n]::after { content: attr(data-n); position: absolute; top: -2px; right: -2px; min-width: 28px; height: 28px; padding: 0 6px; border-radius: 14px; background: var(--try); color: #10131A; font: 700 17px/28px var(--learn); text-align: center; }
+/* the showroom: the chosen car stays in view while the makes scroll under it */
+.showcase { position: sticky; top: 0; z-index: 5; box-shadow: 0 14px 22px -14px rgba(0, 0, 0, .9); }
+.showcase .sc-txt { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.showcase .pips { max-width: 220px; }
+.btn.want { min-height: 50px; padding: 0 20px; background: var(--gold); color: #10131A; border-color: transparent; }
+.g-title { margin: 22px 0 0; font: italic 800 22px/1 var(--cond); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); display: flex; align-items: center; gap: 12px; }
+.g-title::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.g-title + .grid { margin-top: 10px; }
+.card:not(.own) .carpic .sil { transition: filter .2s; }
+.card.sel:not(.own) .carpic .sil { filter: grayscale(1) brightness(.75) contrast(1.1); }
+/* the end of a ride: the way on is always in view, also when a new car makes the screen long */
+.k-end .actions { position: sticky; bottom: 0; z-index: 3; padding: 14px 0 12px; background: linear-gradient(to bottom, transparent, var(--bg) 34%); }
+/* picture answers a little larger */
+.opts.cards .pic.photo:not(.part) { width: 84px; height: 84px; }

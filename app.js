@@ -18,7 +18,7 @@ const STR = {
     newLevel: 'Nivel nou', pause: 'Pauză', longBreak: 'Ai condus mult azi. Acum fă o pauză mai lungă.',
     newLetter: 'Literă nouă', learn: 'Învățăm ceva nou', workshop: 'Atelierul', whatRead: 'Ce ai citit?', where: 'Unde a ajuns?',
     noVoice: 'Nu găsesc o voce în limba română pe acest aparat.', loading: 'Se încarcă garajul',
-    go: 'Start', newPart: 'Piesă nouă', perfect: 'Cursă perfectă', stationDone: 'Etapă terminată', tapCar: 'Atinge mașina', garage: 'Garaj', next: 'Mai departe', iRead: 'Am citit', yours: 'E a ta',
+    go: 'Start', newPart: 'Piesă nouă', perfect: 'Cursă perfectă', stationDone: 'Etapă terminată', tapCar: 'Atinge mașina', garage: 'Garaj', next: 'Mai departe', iRead: 'Am citit', yours: 'E a ta', want: 'Pe aceasta o vreau', target: 'Următoarea ta mașină',
   },
   en: {
     citire: 'Reading', matematica: 'Numbers', scriere: 'Writing', atelier: 'The workshop',
@@ -29,7 +29,7 @@ const STR = {
     newLevel: 'New level', pause: 'Break', longBreak: 'You drove a lot today. Time for a longer break.',
     newLetter: 'New letter', learn: 'Something new', workshop: 'The workshop', whatRead: 'What did you read?', where: 'Where did it stop?',
     noVoice: 'No Romanian voice found on this device.', loading: 'Loading the garage',
-    go: 'Start', newPart: 'New part', perfect: 'Perfect ride', stationDone: 'Stage finished', tapCar: 'Tap the car', garage: 'Garage', next: 'Next', iRead: 'I read it', yours: 'It is yours',
+    go: 'Start', newPart: 'New part', perfect: 'Perfect ride', stationDone: 'Stage finished', tapCar: 'Tap the car', garage: 'Garage', next: 'Next', iRead: 'I read it', yours: 'It is yours', want: 'I want this one', target: 'Your next car',
   },
 };
 const t = k => STR[L()][k] ?? STR.ro[k];
@@ -52,7 +52,8 @@ const autoSay = it => (R && R.autoIt === it ? R.auto : !!it.hear);
 const nm2 = pair => pair[L() === 'en' ? 1 : 0];
 const carOf = id => CARS.find(c => c.id === id);
 const de = n => (n % 100 >= 1 && n % 100 <= 19 ? '' : 'de '); // "570 de cai putere", "110 cai putere"
-const carSay = c => [`${c.name}, din ${c.year}.`, `${c.cp} ${de(c.cp)}cai putere.`];
+const carName = c => c.say || c.name; // say: how the voice reads a name it would otherwise spell out wrongly
+const carSay = c => [`${carName(c)}, din ${c.year}.`, `${c.cp} ${de(c.cp)}cai putere.`];
 const fallbackCar = () => `<div class="fallback" aria-hidden="true">${ART.draw('car', { col: S.paint })}</div>`;
 I.back = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 I.next = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -73,21 +74,54 @@ function pickRound(sub) {
   const nReview = Math.min(due.length, Math.random() < 0.5 ? 1 : 2);
   shuffle(due).sort((a, b) => a[2] - b[2]).slice(0, nReview).forEach(([L2, u]) => body.push(mk(L2, u, 1, sub)));
   const seen = lv.units.filter(u => S.units[ukey(lv, u)]), unseen = lv.units.filter(u => !S.units[ukey(lv, u)]);
-  const maxNew = lv.maxNew || (seen.length >= 3 ? 1 : 2);
-  const fresh = unseen.slice(0, maxNew);
-  let left = ROUND - nReview - fresh.length * 3;
+  const rep = lv.rep || 3; // how often a new unit comes up in its first ride; 1 = a practice level, every task a different item
+  const maxNew = lv.maxNew || (rep === 1 ? ROUND : rep === 2 ? 3 : seen.length >= 3 ? 1 : 2);
+  const fresh = (rep === 1 ? shuffle(unseen.slice(0, ROUND + 2)) : unseen).slice(0, Math.max(1, Math.min(maxNew, Math.floor((ROUND - nReview) / rep))));
+  let left = ROUND - nReview - fresh.length * rep;
   const score = u => { const st = S.units[ukey(lv, u)]; return st.b + (st.d > d ? 3 : 0) + Math.random(); };
   for (const u of seen.map(u => [u, score(u)]).sort((a, b) => a[1] - b[1]).map(x => x[0])) { if (left <= 0) break; body.push(mk(lv, u, 2, sub)); left--; }
   while (left > 0 && lv.units.length) { body.push(mk(lv, pick(seen.length ? seen : lv.units), 2, sub)); left--; }
   const seq = [...head];
   fresh.forEach(u => { if (lv.teachUnit) seq.push(Object.assign(lv.teachUnit(u), { sub })); seq.push(mk(lv, u, 0, sub)); });
   const rest = shuffle(body);
-  fresh.forEach((u, j) => rest.splice(Math.min(rest.length, 1 + j), 0, mk(lv, u, 1, sub)));
-  fresh.forEach(u => rest.push(mk(lv, u, 2, sub)));
+  if (rep > 1) fresh.forEach((u, j) => rest.splice(Math.min(rest.length, 1 + j), 0, mk(lv, u, 1, sub)));
+  if (rep > 2) fresh.forEach(u => rest.push(mk(lv, u, 2, sub)));
   // warm-up lap: the ride opens with the task he knows best, so it starts with a success
   const box = x => (S.units[x.key] || { b: 0 }).b, warm = rest.filter(x => box(x) >= 1).sort((a, b) => box(b) - box(a))[0];
   if (warm) { rest.splice(rest.indexOf(warm), 1); return [warm, ...seq, ...rest]; }
   return [...seq, ...rest];
+}
+
+/* ---------- qualifying: the first ride on a track finds his level ---------- */
+// Two tasks from each level, in the form with the least help, up to PROBE_LEVELS levels in one ride. The first
+// task he misses or asks help for sets his level and the ride goes on there as a normal ride; nothing tells him
+// he was tested. All solved alone: he starts above those levels and the next ride goes on looking.
+const PROBE_LEVELS = 4;
+function probeRound(sub) {
+  const P = S.placed || (S.placed = {}), top = LEVELS[sub].length - 1, out = [];
+  if (P[sub] || S.lv[sub] >= top) return null;
+  for (let j = S.lv[sub], n = 0; j < top && n < PROBE_LEVELS; j++) {
+    const lv = LEVELS[sub][j];
+    if (lv.skipIf && lv.skipIf()) continue; // letter tracing cannot be failed: a reader passes it, anyone else starts there
+    if (lv.noProbe) break;
+    sample(lv.probe || lv.units, 2).forEach(u => out.push(Object.assign(mk(lv, u, 2, sub), { probe: j })));
+    n++;
+  }
+  if (!out.length) { P[sub] = true; if (LEVELS[sub][S.lv[sub]].skipIf && LEVELS[sub][S.lv[sub]].skipIf()) { while (S.lv[sub] < top && LEVELS[sub][S.lv[sub]].skipIf && LEVELS[sub][S.lv[sub]].skipIf()) S.lv[sub]++; } save(); return null; }
+  return out;
+}
+function probed(it, alone) {
+  const sub = it.sub, top = LEVELS[sub].length - 1;
+  if (!alone) { // this is his level: the ride continues here as a normal ride
+    S.lv[sub] = it.probe; S.placed[sub] = true; S.hist[it.lv] = []; save();
+    R.items = R.items.slice(0, R.i + 1).concat(pickRound(sub)); return;
+  }
+  if (R.items.slice(R.i + 1).some(x => x.probe === it.probe)) return; // the level's second task is still to come
+  const nxt = R.items.slice(R.i + 1).find(x => x.probe != null);
+  S.lv[sub] = Math.min(top, nxt ? nxt.probe : it.probe + 1);
+  while (!nxt && S.lv[sub] < top && LEVELS[sub][S.lv[sub]].skipIf && LEVELS[sub][S.lv[sub]].skipIf()) S.lv[sub]++;
+  if (S.lv[sub] >= top || (!nxt && LEVELS[sub][S.lv[sub]].noProbe)) S.placed[sub] = true;
+  save();
 }
 
 /* ---------- recording ---------- */
@@ -112,23 +146,26 @@ function adjustLevel(sub) {
 
 /* ---------- rewards: the collection and the workshop car ---------- */
 // Every finished ride brings the next real car closer; RIDES_PER_CAR rides earn it.
+// The car he rides for: the one he chose in the showroom, or else the next in the list.
+const nextCarOf = () => (S.want && !S.cars.includes(S.want) && carOf(S.want)) || CARS.find(c => !S.cars.includes(c.id));
 function advanceCollection() {
-  const nextCar = CARS.find(c => !S.cars.includes(c.id));
+  const nextCar = nextCarOf();
   if (!nextCar) return { all: true };
   S.carRides = (S.carRides || 0) + 1;
-  if (S.carRides >= RIDES_PER_CAR) { S.carRides = 0; S.cars.push(nextCar.id); return { won: nextCar }; }
+  if (S.carRides >= RIDES_PER_CAR) { S.carRides = 0; S.cars.push(nextCar.id); S.want = null; return { won: nextCar }; }
   return { next: nextCar, k: S.carRides };
 }
 // A car photo. frac = how much of it is uncovered: 1 = his, 0 = a dark outline, between = the next one.
-function carPic(c, frac) {
-  const src = `pics/cars/${c.id}.webp`;
-  return `<span class="carpic${frac >= 1 ? ' own' : ''}"><img class="sil" src="${src}" alt="" draggable="false">${frac > 0 && frac < 1 ? `<img class="col" src="${src}" alt="" draggable="false" style="clip-path:inset(0 ${Math.round((1 - frac) * 100)}% 0 0)">` : ''}</span>`;
+// small = the light picture for the shelves (pics/cars/s), loaded only when it scrolls near the screen.
+function carPic(c, frac, small) {
+  const src = `pics/cars/${small ? 's/' : ''}${c.id}.webp`, lazy = small ? ' loading="lazy" decoding="async"' : '';
+  return `<span class="carpic${frac >= 1 ? ' own' : ''}"><img class="sil" src="${src}" alt="" draggable="false"${lazy}>${frac > 0 && frac < 1 ? `<img class="col" src="${src}" alt="" draggable="false"${lazy} style="clip-path:inset(0 ${Math.round((1 - frac) * 100)}% 0 0)">` : ''}</span>`;
 }
-const carFrac = c => (S.cars.includes(c.id) ? 1 : c === CARS.find(x => !S.cars.includes(x.id)) ? (S.carRides || 0) / RIDES_PER_CAR : 0);
+const carFrac = c => (S.cars.includes(c.id) ? 1 : c === nextCarOf() ? (S.carRides || 0) / RIDES_PER_CAR : 0);
 function carCard(c, opts = {}) {
   const own = S.cars.includes(c.id);
   return `<button type="button" class="card${own ? ' own' : ''}${opts.big ? ' big' : ''}" data-car="${c.id}">
-    ${carPic(c, carFrac(c))}<span class="n">${esc(c.name)}</span>
+    ${carPic(c, carFrac(c), !opts.big)}<span class="n">${esc(c.name)}</span>
     ${opts.big && own ? `<span class="spec"><span>${c.year}</span><span>${esc(c.eng)}</span><span>${c.cp} CP</span></span>` : ''}
     ${opts.pips != null ? `<span class="pips" aria-hidden="true">${Array.from({ length: RIDES_PER_CAR }, (_, k) => `<i class="${k < opts.pips ? 'on' : ''}"></i>`).join('')}</span>` : ''}</button>`;
 }
@@ -137,7 +174,7 @@ function bindCards(onPick) {
     const c = carOf(b.dataset.car), own = S.cars.includes(c.id);
     if (own) SFX.rev(); else SFX.pop();
     if (onPick) onPick(c, own);
-    asked(() => speakSeq(own ? carSay(c) : [`${c.name}.`, 'O câștigi dacă mai faci curse.']));
+    asked(() => speakSeq(own ? carSay(c) : [`${carName(c)}.`, 'O câștigi dacă mai faci curse.']));
   });
 }
 // The station on the lift: its parts as photos, lit once they are on the car.
@@ -179,7 +216,7 @@ function holdToOpen(btn, fn) {
 let greeted = false;
 function renderHome() {
   R = null; document.body.dataset.sub = '';
-  const f = carOf('f458'), nextCar = CARS.find(c => !S.cars.includes(c.id));
+  const f = carOf('f458'), nextCar = nextCarOf();
   view.innerHTML = `
     <header class="top">${mark()}${langPill()}</header>
     <section class="stage3d show" id="st3">${fallbackCar()}
@@ -191,7 +228,7 @@ function renderHome() {
     <a class="go-btn" id="go" href="#/pornim"><span class="go-ring" aria-hidden="true">${I.gas}</span><b data-t="go">${t('go')}</b></a>
     <nav class="home-tiles">${HOME_ORDER.map(s => `<a class="tile-nav" data-s="${s}" href="${s === 'atelier' ? '#/atelier' : '#/cursa/' + s}"><span class="ic" aria-hidden="true">${TRACK_IC[s]}</span><b data-t="${s}">${t(s)}</b></a>`).join('')}</nav>
     <a class="coll-card" href="#/colectie"><span class="cc-txt"><b data-t="collection">${t('collection')}</b>${nextCar ? `<span class="pips" aria-hidden="true">${Array.from({ length: RIDES_PER_CAR }, (_, k) => `<i class="${k < S.carRides ? 'on' : ''}"></i>`).join('')}</span>` : ''}</span>
-      <span class="cc-cars" aria-hidden="true">${S.cars.slice(-2).map(id => carPic(carOf(id), 1)).join('')}${nextCar ? carPic(nextCar, carFrac(nextCar)) : ''}</span></a>
+      <span class="cc-cars" aria-hidden="true">${S.cars.slice(nextCar ? -1 : -2).map(id => carPic(carOf(id), 1, true)).join('')}${nextCar ? carPic(nextCar, carFrac(nextCar), true) : ''}</span></a>
     <footer class="foot"><button type="button" id="adults" class="adults">${I.gear}<span data-t="adults">${t('adults')}</span></button>
       <p class="credit">3D: Ferrari 458 Italia, model by vicent091036 (Sketchfab), from the three.js examples. Photos: Wikimedia Commons, <a href="pics/credits.html">credits</a>. Sounds: <a href="sfx/credits.html">credits</a>.</p></footer>`;
   G3.show($('#st3'), 'show', { paint: S.paint });
@@ -221,18 +258,28 @@ function renderHome() {
 function renderShowroom() {
   R = null; document.body.dataset.sub = '';
   let sel = carOf(S.cars[S.cars.length - 1]);
+  const pips = () => `<span class="pips" aria-hidden="true">${Array.from({ length: RIDES_PER_CAR }, (_, k) => `<i class="${k < (S.carRides || 0) ? 'on' : ''}"></i>`).join('')}</span>`;
   const show = () => {
-    const own = S.cars.includes(sel.id);
-    $('#showcase').innerHTML = `${carPic(sel, carFrac(sel))}<div class="sc-txt"><div class="name">${esc(sel.name)}</div>${own ? `<div class="spec"><span>${sel.year}</span><span>${esc(sel.eng)}</span><span>${sel.cp} CP</span></div>` : ''}</div>`;
+    const own = S.cars.includes(sel.id), nx = nextCarOf(), isNext = !!nx && nx.id === sel.id;
+    $('#showcase').innerHTML = `${carPic(sel, carFrac(sel))}<div class="sc-txt"><div class="name">${esc(sel.name)}</div>${own ? `<div class="spec"><span>${sel.year}</span><span>${esc(sel.eng)}</span><span>${sel.cp} CP</span></div>`
+      : isNext ? `<p class="kicker gold" data-t="target">${t('target')}</p>${pips()}`
+      : `<button type="button" class="btn want" id="want">${I.gas}<span data-t="want">${t('want')}</span></button>`}</div>`;
     $$('.card[data-car]').forEach(b => b.classList.toggle('sel', b.dataset.car === sel.id));
+    // he picks the car he rides for; the rides already done count for it
+    const w = $('#want'); if (w) w.onclick = () => { S.want = sel.id; save(); SFX.good(); draw(); };
   };
-  view.innerHTML = `
+  const draw = () => {
+    const y = window.scrollY;
+    view.innerHTML = `
     <header class="rtop"><a class="icon-btn" href="#/" aria-label="${t('home')}">${I.back}</a><span class="r-title" data-t="collection">${t('collection')}</span>${langPill()}</header>
     <section class="showcase" id="showcase"></section>
-    <div class="grid">${CARS.map(c => carCard(c)).join('')}</div>
+    ${CAR_GROUPS.map(([g, ro, en]) => { const cs = CARS.filter(c => c.g === g); return cs.length ? `<h2 class="g-title">${esc(L() === 'en' ? en || ro : ro)}</h2><div class="grid">${cs.map(c => carCard(c)).join('')}</div>` : ''; }).join('')}
     <a class="go-btn small" href="#/pornim"><span class="go-ring" aria-hidden="true">${I.gas}</span><b data-t="go">${t('go')}</b></a>`;
-  show();
-  bindCards(c => { sel = c; show(); });
+    show();
+    bindCards(c => { sel = c; show(); });
+    window.scrollTo(0, y);
+  };
+  draw();
 }
 function bounce(el) { if (reduceMotion || !el) return; el.classList.remove('bounce'); void el.offsetWidth; el.classList.add('bounce'); }
 window.addEventListener('g3d-model', () => { $$('.stage3d').forEach(el => el.classList.add('live')); });
@@ -244,7 +291,7 @@ const cur = () => (R && R.items ? R.items[R.i] : null);
 function startRide(sub) {
   hush(); clearIdle();
   const work = sub === 'atelier';
-  R = { sub, work, items: work ? workRound() : pickRound(sub), i: 0, requeued: new Set(), done: [], res: {} };
+  R = { sub, work, items: work ? workRound() : probeRound(sub) || pickRound(sub), i: 0, requeued: new Set(), done: [], res: {} };
   if (work) R.station = PARTS[Math.min(S.build.parts.length, PARTS.length - 1)].st;
   const my = R;
   document.body.dataset.sub = sub;
@@ -322,6 +369,7 @@ async function success(it, before) {
   const p = pick(PRAISE); fb(p, 'good');
   const alone = R.tries === 0 && !R.helped; if (before == null) before = it.before;
   record(it, alone); R.done.push(alone); if (alone) R.res[R.i] = 1;
+  if (it.probe != null) probed(it, alone);
   if (it.claps) await playClaps(it.claps);
   const inst = it.part ? installPart(it.part) : null;
   if (quiet()) await sleep(1100);
@@ -333,7 +381,8 @@ async function success(it, before) {
 async function reveal(it) {
   clearIdle(); R.locked = true; fb(['Uite răspunsul.', 'Here is the answer.'], 'show');
   record(it, false); R.done.push(false);
-  if (!R.requeued.has(it.key) && it.level) { R.requeued.add(it.key); R.items.push(mk(it.level, it.unit, 0, it.sub)); }
+  if (it.probe != null) probed(it, false);
+  else if (!R.requeued.has(it.key) && it.level) { R.requeued.add(it.key); R.items.push(mk(it.level, it.unit, 0, it.sub)); }
   if (it.claps) await playClaps(it.claps);
   if (it.part) installPart(it.part);
   await speakSeq(['Uite răspunsul.', it.reveal]); await sleep(600);
@@ -401,8 +450,8 @@ function renderChoice(it) {
     ${it.claps ? `<button type="button" class="btn ghost clap-btn" id="clapBtn"><span class="beats" aria-hidden="true"><i></i><i></i></span><span data-t="clapWithMe">${t('clapWithMe')}</span></button>` : ''}
     <div class="opts${signs ? ' signs' : ' cards'}${stack ? ' stack' : ''}">${it.opts.map(o => `<button type="button" class="opt" data-id="${esc(o.id)}">${signs ? ART.sign(o.html) : o.html}</button>`).join('')}</div>`;
   $$('.opt').forEach(b => b.onclick = () => choose(b, it));
-  if (it.claps) $('#clapBtn').onclick = () => { kick(); playClaps(it.claps); };
-  if (it.count) { let k = 0; $$('.stage .obj:not(.gone)').forEach(o => o.onclick = () => { kick(); if (o.classList.contains('lit')) return; o.classList.add('lit'); k++; speak(String(k)); }); }
+  if (it.claps) $('#clapBtn').onclick = () => { kick(); playClaps(it.claps, true); };
+  if (it.count) { let k = 0; $$('.stage .obj:not(.gone)').forEach(o => o.onclick = () => { kick(); if (o.classList.contains('lit')) return; o.classList.add('lit'); k++; o.dataset.n = k; speak(String(k)); }); }
 }
 function choose(btn, it, before) {
   if (R.locked || btn.disabled) return; kick();
@@ -411,8 +460,8 @@ function choose(btn, it, before) {
   if (R.tries >= 1) { R.tries++; const ok = $$('.opt').find(b => b.dataset.id === String(it.ans)); if (ok) ok.classList.add('show'); SFX.soft(); return reveal(it); }
   tryAgain(it);
 }
-async function playClaps(sylls) {
-  for (const s of sylls) { if (!R) return; SFX.clap(); bounce($('.stage .pic')); await speak(s, 0.9); await sleep(180); }
+async function playClaps(sylls, loud) {
+  for (const s of sylls) { if (!R) return; SFX.clap(); bounce($('.stage .pic')); await (loud ? asked(() => speak(s, 0.9)) : speak(s, 0.9)); await sleep(180); }
 }
 
 /* road: read the word piece by piece; what has been read stays lit (cumulative blending) */
@@ -621,24 +670,24 @@ function renderAdults() {
   R = null; document.body.dataset.sub = '';
   const en = L() === 'en';
   const T = en
-    ? { title: 'For adults', where: 'Where he is', whereHelp: 'The app moves up by itself at 80% right answers and steps back quietly below 60%. Change it here to start higher or to look at a level.', speed: 'Voice speed', slow: 'Slow', normal: 'Normal', sound: 'Sound effects', on: 'On', off: 'Off', talk: 'When it talks', talkHelp: 'Quiet is the default: the voice plays only when he taps the speaker, a syllable or a word. With headphones nobody else hears even that.', talkAsk: 'Only on a tap', talkAuto: 'By itself', voice: 'Voice', test: 'Test the voice', how: 'How it works', backup: 'Backup', exp: 'Save progress', imp: 'Load progress', reset: 'Start from the beginning', resetQ: 'Delete all progress and cars on this device?' }
-    : { title: 'Pentru adulți', where: 'Unde a ajuns', whereHelp: 'Aplicația trece singură la nivelul următor la 80% răspunsuri corecte și coboară discret un nivel sub 60%. Aici puteți alege alt nivel, ca să începeți mai sus sau ca să vedeți un nivel.', speed: 'Viteza vocii', slow: 'Încet', normal: 'Normal', sound: 'Efecte sonore', on: 'Pornite', off: 'Oprite', talk: 'Când vorbește', talkHelp: 'În mod normal aplicația tace: vocea se aude doar când copilul atinge difuzorul, o silabă sau un cuvânt. Cu căști nu o aude nimeni altcineva.', talkAsk: 'Doar la atingere', talkAuto: 'Singură', voice: 'Vocea', test: 'Ascultă vocea', how: 'Cum funcționează', backup: 'Copie de siguranță', exp: 'Salvează progresul', imp: 'Încarcă progresul', reset: 'Începe de la zero', resetQ: 'Ștergeți tot progresul și mașinile de pe acest aparat?' };
+    ? { title: 'For adults', where: 'Where he is', whereHelp: 'The first ride on each track looks for his level: it climbs for as long as he answers alone, first try. After that the app moves up by itself at 80% right answers and steps back quietly below 60%. You can choose another level here.', speed: 'Voice speed', slow: 'Slow', normal: 'Normal', sound: 'Sound effects', on: 'On', off: 'Off', talk: 'When it talks', talkHelp: 'Quiet is the default: the voice plays only when he taps the speaker, a syllable or a word. With headphones nobody else hears even that.', talkAsk: 'Only on a tap', talkAuto: 'By itself', voice: 'Voice', test: 'Test the voice', how: 'How it works', backup: 'Backup', exp: 'Save progress', imp: 'Load progress', reset: 'Start from the beginning', resetQ: 'Delete all progress and cars on this device?' }
+    : { title: 'Pentru adulți', where: 'Unde a ajuns', whereHelp: 'Prima cursă de pe fiecare pistă îi caută nivelul: urcă atât timp cât răspunde singur, din prima încercare. După aceea aplicația trece singură la nivelul următor la 80% răspunsuri corecte și coboară discret un nivel sub 60%. Aici puteți alege alt nivel.', speed: 'Viteza vocii', slow: 'Încet', normal: 'Normal', sound: 'Efecte sonore', on: 'Pornite', off: 'Oprite', talk: 'Când vorbește', talkHelp: 'În mod normal aplicația tace: vocea se aude doar când copilul atinge difuzorul, o silabă sau un cuvânt. Cu căști nu o aude nimeni altcineva.', talkAsk: 'Doar la atingere', talkAuto: 'Singură', voice: 'Vocea', test: 'Ascultă vocea', how: 'Cum funcționează', backup: 'Copie de siguranță', exp: 'Salvează progresul', imp: 'Încarcă progresul', reset: 'Începe de la zero', resetQ: 'Ștergeți tot progresul și mașinile de pe acest aparat?' };
   const how = en
     ? ['The app is quiet. The voice plays only when he taps the speaker, a syllable or a word; everything else is on screen to read. The points below about the voice describe the setting "By itself".', 'He reads first. The voice never reads a word or sentence before he has answered; it says it after, as confirmation. Only listening tasks (find the letter you hear, dictation) are spoken straight away.',
       'Help is there when he asks: a tap on a syllable or word says it. A task solved with help or on a second try comes back sooner; a task read alone turns its piece of the lap gold.',
-      'Until he reads sentences, the instructions are spoken. From the sentence level on he reads those too, and the speaker button says them if he is stuck.',
+      'A new instruction is spoken at most three times (in the setting "By itself"); after that he reads it, and the speaker button says it if he is stuck.',
       'Reading goes piece by piece: each syllable he reads stays lit and the word grows (ma, mași, mașină), so he does not lose the first part. Every word ends with "what did you read?" and a picture.',
-      'The Start button picks the ride: reading and writing come twice as often as the workshop and numbers. A ride is about six short tasks, then a movement break. Three rides uncover the next real car.',
+      'The Start button picks the ride: reading and writing come twice as often as the workshop and numbers. A ride is about six short tasks, then a movement break. Three rides uncover the next real car, and in the collection he picks the car he rides for.',
       'In the workshop he builds the 3D car in six stages, eighteen parts, in the order a real car is built. Each new part shows its photo, its name to read, and what it does.',
-      'A new letter or word comes up three times in its first ride, with less help each time. Mistakes come back in the same ride and on the next days.',
+      'A new letter or word comes up three times in its first ride, with less help each time. Practice tasks (counting, clapping syllables) show a different item every time. Mistakes come back in the same ride and on the next days.',
       'No timers, no lives, no scores against others, no ads, no account. Everything stays on this device.']
     : ['Aplicația tace. Vocea se aude doar când el atinge difuzorul, o silabă sau un cuvânt; restul este scris pe ecran, de citit. Ce urmează despre voce descrie setarea „Singură”.', 'Citește întâi el. Vocea nu citește niciodată un cuvânt sau o propoziție înaintea lui; o spune după răspuns, ca întărire. Doar sarcinile de ascultare (găsește litera pe care o auzi, dictare) sunt spuse de la început.',
       'Ajutorul vine când îl cere: o atingere pe o silabă sau pe un cuvânt o spune cu voce tare. O sarcină rezolvată cu ajutor sau din a doua încercare revine mai repede; una citită singur colorează bucata de tur în auriu.',
-      'Până citește propoziții, instrucțiunile sunt spuse cu voce tare. De la nivelul cu propoziții le citește și pe acestea, iar butonul cu difuzor le spune dacă se blochează.',
+      'O instrucțiune nouă este spusă cel mult de trei ori (în setarea „Singură”); apoi o citește el, iar butonul cu difuzor o spune dacă se blochează.',
       'Cititul merge bucată cu bucată: fiecare silabă citită rămâne aprinsă și cuvântul crește (ma, mași, mașină), ca să nu uite începutul. Fiecare cuvânt se încheie cu „ce ai citit?” și o imagine.',
-      'Butonul Start alege cursa: cititul și scrisul vin de două ori mai des decât atelierul și numerele. O cursă are cam șase sarcini scurte, apoi o pauză de mișcare. Trei curse descoperă următoarea mașină adevărată.',
+      'Butonul Start alege cursa: cititul și scrisul vin de două ori mai des decât atelierul și numerele. O cursă are cam șase sarcini scurte, apoi o pauză de mișcare. Trei curse descoperă următoarea mașină adevărată, iar în colecție își alege singur mașina pentru care merge.',
       'În atelier construiește mașina 3D în șase etape, optsprezece piese, în ordinea în care se construiește o mașină adevărată. Fiecare piesă nouă își arată fotografia, numele de citit și la ce folosește.',
-      'O literă sau un cuvânt nou apare de trei ori în prima cursă, de fiecare dată cu mai puțin ajutor. Greșelile revin în aceeași cursă și în zilele următoare.',
+      'O literă sau un cuvânt nou apare de trei ori în prima cursă, de fiecare dată cu mai puțin ajutor. La exerciții (numărat, bătut silabele) fiecare sarcină are alt cuvânt sau alt număr. Greșelile revin în aceeași cursă și în zilele următoare.',
       'Fără cronometru, fără vieți, fără clasamente, fără reclame, fără cont. Totul rămâne pe acest aparat.'];
   const voiceLine = Clips.map ? (en ? 'Recorded Romanian voice (Azure, Emil). The device voice is only a fallback.' : 'Voce românească înregistrată (Azure, Emil). Vocea aparatului e doar de rezervă.') : Voice.v ? `${esc(Voice.v.name)} (${esc(Voice.v.lang)})` : `<span class="warn">${t('noVoice')}</span> ${en ? 'On Android: Settings, Google text-to-speech, install Romanian. On iPhone or iPad: Settings, Accessibility, Spoken Content, Voices, Romanian.' : 'Pe Android: Setări, Google Text-to-speech, instalați limba română. Pe iPhone sau iPad: Setări, Accesibilitate, Conținut vorbit, Voci, Română.'}`;
   const SUBN = en ? { citire: 'Reading', matematica: 'Numbers', scriere: 'Writing' } : { citire: 'Citire', matematica: 'Numere', scriere: 'Scriere' };
@@ -656,7 +705,7 @@ function renderAdults() {
       <button type="button" class="btn danger" id="reset">${T.reset}</button>
       <p class="muted small">Turbo ${APP_VERSION}</p>
     </section>`;
-  $$('select[data-sub]').forEach(sel => sel.onchange = () => { const s = sel.dataset.sub; S.lv[s] = +sel.value; S.hist[levelOf(s).id] = []; save(); toast('✓'); });
+  $$('select[data-sub]').forEach(sel => sel.onchange = () => { const s = sel.dataset.sub; S.lv[s] = +sel.value; (S.placed || (S.placed = {}))[s] = true; S.hist[levelOf(s).id] = []; save(); toast('✓'); });
   $$('[data-rate]').forEach(b => b.onclick = () => { S.rate = b.dataset.rate; save(); renderAdults(); asked(() => speak('Așa vorbesc acum.')); });
   $$('[data-talk]').forEach(b => b.onclick = () => { S.talk = b.dataset.talk; save(); renderAdults(); });
   $$('[data-mute]').forEach(b => b.onclick = () => { S.mute = b.dataset.mute === '1'; save(); renderAdults(); SFX.horn(); });

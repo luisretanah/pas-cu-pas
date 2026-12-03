@@ -10,4 +10,5 @@ Run in a scratch folder, not in the repo (originals are downloaded there):
 
 Collector cars, car parts and single replaced word pictures (`pics/cars/<id>.webp`, `pics/parts/<id>.webp`, `pics/<word>.webp`) are listed in `extra.json`: Commons file, author, license, download address and the cut-out options (crop, trim, rotate, ellipse or poly outline, holes, mirrored).
 `python3 -I extra.py [id ...]` (in the scratch folder, with the compiled `lift` beside it) downloads, cuts out and writes them; `--sheet out.png` draws a contact sheet to look at, `--credits` puts their rows into `pics/credits.html`.
+`python3 tools/pics/thumbs.py` then writes the small shelf picture of every car into `pics/cars/s/`. A car photo must show exactly the named model, with no people in or around it.
 `final.py` reads `extra.json` too, so a rebuild keeps those credit rows and leaves a replaced word picture (set `words`) alone. Wikimedia throttles original files hard: the `src` in `extra.json` is a standard thumbnail size (960, 1280 or 1920 px) wherever the photo is wider than one.

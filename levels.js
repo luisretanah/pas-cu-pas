@@ -24,7 +24,7 @@ const sylls = s => `<span class="word-big${s.join('').length >= 8 ? ' long' : ''
 function objs(n, e, opts = {}) {
   let h = '';
   for (let i = 0; i < n; i++) h += `<button type="button" class="obj${opts.gone && i >= n - opts.gone ? ' gone' : ''}" aria-label="${i + 1}">${photo(e.replace(/\uFE0F/g, '')) || e}</button>`;
-  return `<div class="objs${n > 8 ? ' small' : ''}">${h}</div>`;
+  return `<div class="objs${n > 8 ? ' small' : n <= 2 ? ' two' : n <= 4 ? ' few' : ''}">${h}</div>`;
 }
 function dice(n) { // dot patterns he can see at a glance (subitizing), like a die
   const P = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8] };
@@ -144,6 +144,8 @@ const only = re => WORDS.filter(x => re.test(x.w));
 const firstWords = WORDS.filter(x => [...x.w].every(c => STRETCH.has(c)) && x.s.length >= 2 && x.s.length <= 3);
 const plainWords = WORDS.filter(x => x.s.length === 2 && !/ch|gh|ce|ci|ge|gi/.test(x.w) && !firstWords.includes(x));
 const longWords = WORDS.filter(x => x.s.length >= 3 && !/ch|gh/.test(x.w) && !firstWords.includes(x));
+// A fixed shuffle: the clapping words come mixed (one, two, three syllables), in the same order on every device.
+const shuffleSeed = (a, seed) => { const r = seeded(seed); a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const mathFacts = (gen, n, seed) => { const r = seeded(seed), out = new Set(); let guard = 0; while (out.size < n && guard++ < 5000) out.add(gen(r)); return [...out]; };
 
 function letterLevel(id, from, to, ro, en) {
@@ -240,7 +242,7 @@ const LEVELS = {
   ],
   matematica: [
     {
-      id: 'm1', ro: 'Câte sunt?', en: 'How many?', units: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'],
+      id: 'm1', ro: 'Câte sunt?', en: 'How many?', units: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'], rep: 1, probe: ['6', '7', '8', '9'],
       teach: () => ({ kind: 'teach', kicker: 'learn', visual: objs(5, '🚗'),
         lines: [say('Hai să numărăm mașinile. Atinge fiecare mașină.', "Let's count the cars. Touch each car."), ...[1, 2, 3, 4, 5].map(i => ({ ro: String(i), en: String(i), hl: i - 1, quiet: true })), say('Sunt cinci mașini.', 'There are five cars.')] }),
       make(u) {
@@ -250,19 +252,19 @@ const LEVELS = {
       },
     },
     {
-      id: 'm2', ro: 'Drumul cu numere', en: 'The number road', units: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'],
+      id: 'm2', ro: 'Drumul cu numere', en: 'The number road', units: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'], rep: 1, probe: ['6', '7', '8', '9'],
       teach: () => ({ kind: 'teach', kicker: 'learn', visual: `<div class="t-line">${[0, 1, 2, 3, 4, 5].map(i => `<span>${i}</span>`).join('')}</div>`,
         lines: [say('Pe drum sunt numere, ca la un joc.', 'The road has numbers on it, like a board game.'), say('Cu cât mergi mai departe, cu atât numărul e mai mare.', 'The further you drive, the bigger the number.')] }),
       make: u => lineTask('find', +u, 0),
     },
     {
-      id: 'm3', ro: 'Facem 10', en: 'Making 10', units: ['1', '2', '3', '4', '5', '6', '7', '8', '9'],
+      id: 'm3', ro: 'Facem 10', en: 'Making 10', units: ['1', '2', '3', '4', '5', '6', '7', '8', '9'], rep: 2,
       teach: () => ({ kind: 'teach', kicker: 'learn', visual: parking(7),
         lines: [say('Parcarea are zece locuri.', 'The car park has ten spaces.'), say('Sunt 7 mașini. Mai sunt 3 locuri libere.', 'There are 7 cars. 3 spaces are free.'), say('7 și 3 fac 10.', '7 and 3 make 10.')] }),
       make(u) { const k = +u; return { kind: 'choice', say: `În parcare sunt ${k === 1 ? 'o mașină' : `${FEM[k]} mașini`}. Câte locuri sunt libere?`, cap: say(`${k} + ? = 10`, `${k} cars are parked. How many spaces are free?`), stage: parking(k), opts: numOpts(10 - k, near(10 - k, 0, 10)), ans: String(10 - k), reveal: `${k} și ${10 - k} fac 10.` }; },
     },
     {
-      id: 'm4', ro: 'Adunăm până la 10', en: 'Adding to 10',
+      id: 'm4', ro: 'Adunăm până la 10', en: 'Adding to 10', rep: 2,
       units: (() => { const u = []; for (let s = 2; s <= 10; s++) for (let a = 1; a < s; a++) u.push(`${a}+${s - a}`); return u; })(),
       teach: () => ({ kind: 'teach', kicker: 'learn', visual: `<div class="t-line">${[0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => `<span${i === 5 ? ' class="hl"' : ''}>${i}</span>`).join('')}</div>`,
         lines: [say('Când adunăm, pornim de la numărul mare.', 'When we add, we start from the big number.'), say('5 plus 3: pornim de la 5 și mergem 3 pași: 6, 7, 8.', '5 plus 3: start at 5 and move 3 steps: 6, 7, 8.'), say('5 plus 3 fac 8.', '5 plus 3 make 8.')] }),
@@ -274,7 +276,7 @@ const LEVELS = {
       },
     },
     {
-      id: 'm5', ro: 'Scădem până la 10', en: 'Taking away to 10',
+      id: 'm5', ro: 'Scădem până la 10', en: 'Taking away to 10', rep: 2,
       units: (() => { const u = []; for (let a = 2; a <= 10; a++) for (let b = 1; b < a; b++) u.push(`${a}-${b}`); return u; })(),
       teach: () => ({ kind: 'teach', kicker: 'learn', visual: parking(5, 0, 2),
         lines: [say('Scăderea înseamnă că pleacă ceva.', 'Taking away means something leaves.'), say('Sunt cinci mașini. Pleacă două.', 'There are five cars. Two drive away.'), say('Au rămas trei. Cinci minus doi fac trei.', 'Three are left. Five minus two make three.')] }),
@@ -285,17 +287,17 @@ const LEVELS = {
       },
     },
     {
-      id: 'm6', ro: 'Numere până la 20', en: 'Numbers to 20', units: ['11', '12', '13', '14', '15', '16', '17', '18', '19', '20'],
+      id: 'm6', ro: 'Numere până la 20', en: 'Numbers to 20', units: ['11', '12', '13', '14', '15', '16', '17', '18', '19', '20'], rep: 1,
       teach: () => ({ kind: 'teach', kicker: 'learn', visual: parking(10, 3),
         lines: [say('O parcare plină are zece mașini.', 'A full car park has ten cars.'), say('Și încă trei în a doua parcare.', 'And three more in the second one.'), say('Zece și trei fac 13.', 'Ten and three make 13.')] }),
       make(u) {
         const n = +u;
-        if (Math.random() < 0.5) return { kind: 'choice', say: `Atinge numărul ${n}.`, cap: say('Ascultă și atinge numărul.', 'Listen and tap the number.'), stage: '', opts: numOpts(n, near(n, 1, 20, [n - 10])), ans: u, reveal: `Acesta este numărul ${n}.` };
+        if (Math.random() < 0.5) return { kind: 'choice', hear: true, say: `Atinge numărul ${n}.`, cap: say('Ascultă și atinge numărul.', 'Listen and tap the number.'), stage: '', opts: numOpts(n, near(n, 1, 20, [n - 10])), ans: u, reveal: `Acesta este numărul ${n}.` };
         return { kind: 'choice', say: 'Câte mașini sunt în parcări?', cap: say('Câte mașini sunt?', 'How many cars are there?'), stage: parking(10, n - 10), opts: numOpts(n, near(n, 1, 20)), ans: u, reveal: `Zece și ${n - 10} fac ${n}.` };
       },
     },
     {
-      id: 'm7', ro: 'Trecem peste 10', en: 'Crossing 10',
+      id: 'm7', ro: 'Trecem peste 10', en: 'Crossing 10', rep: 2,
       units: (() => { const u = []; for (let a = 9; a >= 5; a--) for (let b = 2; b <= 9; b++) if (a + b > 10 && b <= a) u.push(`${a}+${b}`); return u; })(),
       teach: () => ({ kind: 'teach', kicker: 'learn', visual: parking(8, 5),
         lines: [say('Când trecem peste zece, întâi completăm până la zece.', 'When we go past ten, we first fill up to ten.'), say('8 plus 2 fac 10.', '8 plus 2 make 10.'), say('Mai rămân 3. 10 plus 3 fac 13. Deci 8 plus 5 fac 13.', '3 are left. 10 plus 3 make 13. So 8 plus 5 make 13.')] }),
@@ -305,17 +307,17 @@ const LEVELS = {
       },
     },
     {
-      id: 'm8', ro: 'Numere până la 100', en: 'Numbers to 100', units: mathFacts(r => String(21 + Math.floor(r() * 79)), 30, 11),
+      id: 'm8', ro: 'Numere până la 100', en: 'Numbers to 100', rep: 1, units: mathFacts(r => String(21 + Math.floor(r() * 79)), 30, 11),
       teach: () => ({ kind: 'teach', kicker: 'learn', visual: blocks(34),
         lines: [say('Fiecare bară lungă înseamnă zece.', 'Each long bar means ten.'), say('Fiecare pătrățel mic înseamnă unu.', 'Each small square means one.'), say('Trei bare și patru pătrățele fac 34.', 'Three bars and four squares make 34.')] }),
       make(u) {
         const n = +u, sw = Number(String(n).split('').reverse().join('')), extra = sw !== n && sw > 9 ? [sw] : [];
         if (Math.random() < 0.5) return { kind: 'choice', say: 'Ce număr este acesta?', cap: say('Ce număr este acesta?', 'What number is this?'), stage: blocks(n), opts: numOpts(n, near(n, 10, 99, extra)), ans: u, reveal: `Răspunsul este ${n}.` };
-        return { kind: 'choice', say: `Atinge numărul ${n}.`, cap: say('Ascultă și atinge numărul.', 'Listen and tap the number.'), stage: '', opts: numOpts(n, near(n, 10, 99, extra)), ans: u, reveal: `Acesta este numărul ${n}.` };
+        return { kind: 'choice', hear: true, say: `Atinge numărul ${n}.`, cap: say('Ascultă și atinge numărul.', 'Listen and tap the number.'), stage: '', opts: numOpts(n, near(n, 10, 99, extra)), ans: u, reveal: `Acesta este numărul ${n}.` };
       },
     },
     {
-      id: 'm9', ro: 'Calcule până la 100', en: 'Sums to 100',
+      id: 'm9', ro: 'Calcule până la 100', en: 'Sums to 100', rep: 2,
       units: mathFacts(r => {
         const a = 11 + Math.floor(r() * 78), at = Math.floor(a / 10), ao = a % 10;
         if (r() < 0.55) { const b = Math.floor(r() * (10 - at)) * 10 + Math.floor(r() * (10 - ao)); return b > 0 ? `${a}+${b}` : `${a}+1`; }
@@ -329,34 +331,34 @@ const LEVELS = {
       },
     },
     {
-      id: 'm10', ro: 'Înmulțirea cu 2, 4, 10, 5 și 3', en: 'Times tables 2, 4, 10, 5 and 3',
+      id: 'm10', ro: 'Înmulțirea cu 2, 4, 10, 5 și 3', en: 'Times tables 2, 4, 10, 5 and 3', rep: 2,
       units: [2, 4, 10, 5, 3].flatMap(n => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(k => `${k}x${n}`)),
       teach: () => ({ kind: 'teach', kicker: 'learn', visual: `<div class="vehrow">${wheelsPic('moto', 2).repeat(3)}</div><div class="eq">3 × 2 = 6</div>`,
         lines: [say('O motocicletă are două roți.', 'A motorcycle has two wheels.'), say('Trei motociclete au 2, 4, 6 roți.', 'Three motorcycles have 2, 4, 6 wheels.'), say('3 ori 2 înseamnă de 3 ori câte 2. Fac 6.', '3 times 2 means 2, three times. That makes 6.')] }),
       make: u => timesTask(u),
     },
     {
-      id: 'm11', ro: 'Înmulțirea cu 6, 7, 8 și 9', en: 'Times tables 6 to 9',
+      id: 'm11', ro: 'Înmulțirea cu 6, 7, 8 și 9', en: 'Times tables 6 to 9', rep: 2,
       units: [6, 7, 8, 9].flatMap(n => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(k => `${k}x${n}`)),
       make: u => timesTask(u),
     },
   ],
   scriere: [
     {
-      id: 's1', ro: 'Bate din palme', en: 'Clap the syllables', units: WORDS.filter(x => x.s.length <= 4).map(x => x.w),
+      id: 's1', ro: 'Bate din palme', en: 'Clap the syllables', rep: 1, units: shuffleSeed(WORDS.filter(x => x.s.length <= 4).map(x => x.w), 7),
       teach: () => ({ kind: 'teach', kicker: 'learn', visual: `<div class="t-word">${pic('🚗')}<span class="word">ma-și-nă</span></div>${beats(3, true)}`,
         lines: [say('Bătem din palme la fiecare silabă.', 'We clap once for each syllable.'), say('Ma, și, nă. Trei bătăi. Mașina are trei silabe.', 'Ma, și, nă. Three claps. Mașină has three syllables.')] }),
       make: u => clapTask(WT[u]),
     },
     {
-      id: 's2', ro: 'Litere mari', en: 'Capital letters', units: LETTERS.map(x => x.l), maxNew: 3, need: 16,
+      id: 's2', ro: 'Litere mari', en: 'Capital letters', units: LETTERS.map(x => x.l), maxNew: 3, need: 16, noProbe: true, skipIf: () => S.lv.citire >= 4,
       teach: () => ({ kind: 'teach', kicker: 'learn', visual: `<div class="t-letter"><span class="glyph trail">A</span></div>`,
         lines: [say('Litera este un traseu de noroi.', 'The letter is a mud trail.'), say('Pune degetul pe motocicletă și condu-o pe tot traseul, încet.', 'Put your finger on the motorcycle and ride it along the whole trail, slowly.')] }),
       make: u => traceTask(up(u), u, true),
     },
-    { id: 's3', ro: 'Litere mici', en: 'Small letters', units: LETTERS.map(x => x.l), maxNew: 3, need: 16, make: u => traceTask(u, u, false) },
+    { id: 's3', ro: 'Litere mici', en: 'Small letters', units: LETTERS.map(x => x.l), maxNew: 3, need: 16, noProbe: true, skipIf: () => S.lv.citire >= 4, make: u => traceTask(u, u, false) },
     {
-      id: 's4', ro: 'Încarcă silabele', en: 'Load the syllables', units: WORDS.filter(x => x.s.length >= 2 && x.s.length <= 4).map(x => x.w),
+      id: 's4', ro: 'Încarcă silabele', en: 'Load the syllables', rep: 2, units: WORDS.filter(x => x.s.length >= 2 && x.s.length <= 4).map(x => x.w),
       teach: () => ({ kind: 'teach', kicker: 'learn', visual: `<div class="t-word">${pic('🚗')}</div><div class="slots demo"><span class="slot filled">ma</span><span class="slot filled">și</span><span class="slot filled">nă</span></div>`,
         lines: [say('Scriem cuvântul din silabe.', 'We write the word from its syllables.'), say('Ascultă cuvântul. Citește silabele și pune-le în ordine.', 'Listen to the word. Read the syllables and put them in order.')] }),
       make(u) {
@@ -366,7 +368,7 @@ const LEVELS = {
       },
     },
     {
-      id: 's5', ro: 'Cutii cu sunete', en: 'Sound boxes', units: WORDS.filter(x => x.w.length <= 6 && x.w.length >= 2 && !/ch|gh/.test(x.w)).map(x => x.w),
+      id: 's5', ro: 'Cutii cu sunete', en: 'Sound boxes', rep: 2, units: WORDS.filter(x => x.w.length <= 6 && x.w.length >= 2 && !/ch|gh/.test(x.w)).map(x => x.w),
       teach: () => ({ kind: 'teach', kicker: 'learn', visual: `<div class="t-word">${pic('🐴')}</div><div class="slots demo"><span class="slot filled">c</span><span class="slot filled">a</span><span class="slot filled">l</span></div>`,
         lines: [say('Fiecare sunet are cutia lui.', 'Each sound has its own box.'), say('Scriem silabă cu silabă. Eu îți spun silaba, tu pui literele.', 'We write syllable by syllable. I say the syllable, you put in the letters.')] }),
       make(u) {
@@ -376,7 +378,7 @@ const LEVELS = {
       },
     },
     {
-      id: 's6', ro: 'Propoziții', en: 'Sentences', units: SENTENCES.map((x, i) => [x, i]).filter(([x]) => x.t.split(' ').length <= 5).map(([, i]) => String(i)),
+      id: 's6', ro: 'Propoziții', en: 'Sentences', rep: 2, units: SENTENCES.map((x, i) => [x, i]).filter(([x]) => x.t.split(' ').length <= 5).map(([, i]) => String(i)),
       make(u) {
         const x = SENTENCES[+u], words = x.t.replace(/\.$/, '').split(' ');
         return { kind: 'build', hear: true, say: `Ascultă și pune cuvintele în ordine. ${x.t}`, cap: say('Citește cuvintele și pune-le în ordine.', `Read the words and put them in order. (${x.en})`),

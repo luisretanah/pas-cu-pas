@@ -8,6 +8,7 @@ A 9-year-old Romanian-speaking boy, behind in reading, writing and arithmetic, w
 - **2.0 (2026-12-03):** rebuilt as **Turbo**, a racing game, on the research in `RESEARCH.md`. The repo and URL keep the old name.
 - **3.0 (2026-12-03):** Luis: far too childish for a 9-year-old; he wants real cars, realistic 3D "like a videogame". Rebuilt as a dark 3D garage with a real car model, a collection of real classic cars instead of cartoon vehicles and paint, the workshop (Atelierul, Luis's idea: learn to read and write by learning the parts of a car and how it is assembled), and a recorded neural voice instead of the device voice.
 - **4.0 (2026-12-03):** a review from the boy's side found the garage silent and unreadable for him, the collection hidden at the bottom as flat drawings, and feedback banners covering the task. Luis: the workshop was "a fail" (icons, parts, intuitiveness), the sounds were bad, and, the decisive point, he must make the effort to read and write; if everything is spoken he listens and skips the text. Reading and writing come first, then numbers. Rebuilt: one Start button, a photo showroom, a workshop of eighteen real parts in six stations with a procedural chassis, engine and running gear in 3D, recorded sounds, and the read-first rules below.
+- **5.0 (2026-12-03):** Luis: he should start with a small selection of cars, not one, and the collection needs more and cooler cars (BMW, Audi, Mercedes, Porsche, street classics that enthusiasts love); then a full review. See "Version 5.0" below.
 
 ## What the app is
 A game that teaches, and that makes him read. The voice is help and confirmation, not a way around the text (see "He reads first").
@@ -37,6 +38,23 @@ The earlier versions spoke everything, so he could play by listening. Now the te
 - The adults page has the switch "Când vorbește": "Doar la atingere" (default) or "Singură" (the old behaviour, for use with headphones or alone).
 - Sound effects are separate (engine, tools) and have their own switch.
 - `tools/e2e.py` walks the app with the voice on (to check every clip) and then asserts that quiet mode says nothing unasked and that the speaker still works.
+
+## Version 5.0: his garage, his level (2026-12-03)
+**The collection.** 66 real cars on shelves by make and country (`CAR_GROUPS` in `data.js`): BMW 11, Porsche 8, Mercedes-Benz 6, Audi 6, Volkswagen 2, Italy 12, Japan 5, America 5, England 5, France 4, Romania 2.
+- He starts with four (`STARTERS`: Ferrari 458, BMW 2002 Turbo, Golf GTI, Dacia 1300) and the first ride already wins a fifth (`carRides` starts one ride short).
+- In the showroom the cars still to win are their real photo in the dark, not a grey shape. A tap shows any car large at the top (the top stays in place while he scrolls); on a car he does not have, "Pe aceasta o vreau" makes it the car he rides for next (`S.want`). The rides already done count for it.
+- A car goes in only with a clean photo of exactly that model, a usable license, and no people in it. Dropped for that reason: BMW Isetta (every clean photo had people in it; the Iso Isetta, the Italian original, is in instead) and the newer 911 GT3 RS (the 2003 one is in).
+- The shelves load small pictures (`pics/cars/s/`, made by `tools/pics/thumbs.py`), the large one only for the car on show. `tools/e2e.py` starts with a check that `CARS`, the offline list in `sw.js`, both picture folders and the credits list agree.
+- Two names carry a `say` field for the voice (Evo II, R/T).
+
+**The first ride finds his level.** A boy who knows his letters should not start at "A a". The first ride on each track asks two tasks from each of the next four levels (`probeRound` in `app.js`), without saying so. A miss or a tap on help sets his level there and the ride goes on as a normal ride; if he answers everything alone the level moves up and the next ride keeps looking. Letter tracing is skipped for a boy who reads syllables (`skipIf`). The adults page still sets the level by hand.
+
+**What the review of 77 screenshots of a first session changed.**
+- Practice levels (counting, clapping syllables, short dictation) no longer repeat the same two items six times: `rep` on a level says how often a new item returns in the ride (1 = six different items).
+- Counting pictures fill the stage when there are few, and each tapped object shows its number.
+- "Atinge numărul" and "Bate cu mine" gave no cue in quiet mode; the first is now a listening task with the pulsing speaker, the second speaks because he tapped it.
+- Letter plates were cut off at the right edge; the home collection card overlapped its own text; the workshop end screen pushed its buttons below the screen (they now stay at the bottom).
+- The adults page said things that were no longer true.
 
 ## How the method shows up in the app (RESEARCH.md)
 - **His exact problem, forgetting the first syllable:** the syllable road. A word is read piece by piece and what he has already read stays lit and grows on screen: ma, then mași, then mașină (cumulative blending, Gonzalez-Frey and Ehri 2021). He reads the pieces himself; the voice says a piece only when he taps it.
@@ -76,7 +94,7 @@ Every word picture, counting object and vehicle is a real photo (Luis, 2026-12-0
 
 ## Open questions
 1. Which device: Android tablet, iPad or phone? The 3D garage needs WebGL (any recent device); without it the app shows drawn cars.
-2. Where does he really stand? The adults page (hold the button for one second) sets the starting level per track.
+2. Where does he really stand? Since 5.0 the first ride on each track finds it; the adults page (hold the button for one second) can still set it per track.
 3. Does his school use cursive? Tracing uses print letters.
 4. Who sits with him? For the first rides an adult beside him helps.
 

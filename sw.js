@@ -1,16 +1,16 @@
 // Offline support. App files: network first, so an update shows on the next open; the cache is
 // only the fallback when there is no connection. Voice clips, fonts and the 3D model (three.js on
 // jsDelivr) are cached the first time they are used and served from the cache after that.
-const VERSION = 'pas-cu-pas-v7';
+const VERSION = 'pas-cu-pas-v8';
 const KEEP = ['pas-cu-pas-font', 'pas-cu-pas-3d', 'pas-cu-pas-voice'];
 const SHELL = ['./', 'index.html', 'app.css', 'app.js', 'data.js', 'pics.js', 'art.js', 'core.js', 'levels.js', 'garage3d.js', 'manifest.webmanifest', 'voice/index.json',
   'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 // Car and part photos and the recorded sounds: fetched in the background at install, so the showroom
 // and the workshop also work without a connection. A missing file does not stop the install.
-const CAR_IDS = 'f458 bmw2002 dacia1300 bmwm3 golf quattro bmwcsl aro p911 mini countach bmwm1 sl300 f40'.split(' ');
+const CAR_IDS = 'f458 bmw2002 golf dacia1300 bmwm3 beetle mustang quattro rx7 p911 mini delta bmwcsl gtr34 fiat500 evo2 countach aro auditt corvette p944 p205 nsx bmwm3e36 isetta charger rs2 testarossa ds supra pagoda bmwm1 escort p356 impreza delorean bmwm5e28 etype r5turbo sportquattro diablo giulia bmwm3e46 e500 cobra p930 stratos bmw850 sl300 audir8 db5 bmwm5e39 rs27 miura g63 bmw507 sls gt3rs bmwz8 p959 rs6 f40 gto250 cgt mclarenf1 veyron'.split(' ');
 const PART_IDS = 'sasiu suspensie frana roata motor cutie esapament radiator rezervor baterie bord volan scaun caroserie geam stergator far stop'.split(' ');
 const SOUNDS = 'engine_start rev accelerate wrench ratchet clunk air horn'.split(' ');
-const EXTRA = [...CAR_IDS.map(x => `pics/cars/${x}.webp`), ...PART_IDS.map(x => `pics/parts/${x}.webp`), ...SOUNDS.map(x => `sfx/${x}.m4a`)];
+const EXTRA = [...CAR_IDS.map(x => `pics/cars/s/${x}.webp`), ...CAR_IDS.map(x => `pics/cars/${x}.webp`), ...PART_IDS.map(x => `pics/parts/${x}.webp`), ...SOUNDS.map(x => `sfx/${x}.m4a`)];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL).then(() => { Promise.allSettled(EXTRA.map(u => c.add(u))); })).then(() => self.skipWaiting()));
 });

@@ -6,6 +6,26 @@
 import asyncio, sys, json
 from playwright.async_api import async_playwright
 OUT = sys.argv[1]; BASE = 'http://127.0.0.1:8771/'
+# The car list lives in four places that must agree: data.js (CARS), sw.js (CAR_IDS, the offline copy), the pictures
+# (pics/cars and the small ones in pics/cars/s) and the credits list (tools/pics/extra.json).
+def check_cars():
+    import os, re, pathlib
+    root = pathlib.Path(__file__).resolve().parent.parent
+    data = (root / 'data.js').read_text(); body = data[data.index('const CARS = ['):]; body = body[:body.index('];')]
+    cars = re.findall(r"\{ id: '(\w+)'", body)
+    sw = re.search(r"const CAR_IDS = '([^']*)'", (root / 'sw.js').read_text()).group(1).split(' ')
+    big = {f[:-5] for f in os.listdir(root / 'pics/cars') if f.endswith('.webp')}
+    small = {f[:-5] for f in os.listdir(root / 'pics/cars/s') if f.endswith('.webp')}
+    credit = {e['id'] for e in json.load(open(root / 'tools/pics/extra.json')) if e['set'] == 'cars'}
+    assert len(cars) == len(set(cars)), 'a car is listed twice in data.js'
+    for name, other in [('sw.js CAR_IDS', set(sw)), ('pics/cars', big), ('pics/cars/s (run tools/pics/thumbs.py)', small), ('tools/pics/extra.json', credit)]:
+        assert set(cars) == other, f'car list and {name} disagree: {sorted(set(cars) ^ other)}'
+    starters = re.search(r"const STARTERS = \[([^\]]*)\]", data).group(1)
+    assert all(x.strip().strip("'") in cars for x in starters.split(',')), 'a starter car is not in the car list'
+    groups = set(re.findall(r"\['(\w+)', '", data[data.index('const CAR_GROUPS'):data.index('const RIDES_PER_CAR')]))
+    assert set(re.findall(r", g: '(\w+)'", body)) <= groups, 'a car sits on a shelf that does not exist'
+    print('cars:', len(cars))
+check_cars()
 STUB = """
 window.__fastVoice = true;
 // the walk runs with the voice that speaks by itself, so every phrase is checked for a clip; quiet mode has its own check at the end
@@ -45,7 +65,7 @@ async () => {
   return '?' + it.kind;
 }
 """
-SET_LEVEL = """([sub, i]) => { const S = window.PCP.S; S.lv[sub] = i; localStorage.setItem('turbo:state', JSON.stringify(S)); }"""
+SET_LEVEL = """([sub, i]) => { const S = window.PCP.S; S.lv[sub] = i; (S.placed = S.placed || {})[sub] = true; localStorage.setItem('turbo:state', JSON.stringify(S)); }"""
 
 async def main():
     async with async_playwright() as p:
@@ -75,13 +95,18 @@ async def main():
             return bool(await pg.locator('.end').count())
 
         await pg.goto(BASE); await pg.wait_for_selector('.stage3d.live', timeout=40000); await pg.wait_for_timeout(1200); await shot('01-home')
-        # a first ride on each track, from a fresh start: three rides earn the next car
+        # a fresh start: a small garage of his own, and the first ride already wins a car
+        S = await pg.evaluate('window.PCP.S')
+        assert len(S['cars']) == 4 and S['carRides'] == 2, f"a fresh start should have four cars and a car one ride away: {S['cars']} {S['carRides']}"
+        # the first ride on each track finds his level: this walk answers everything alone, so it climbs
         for sub in ['citire', 'matematica', 'scriere']:
             await pg.goto(BASE + f'#/cursa/{sub}')
             if not await ride(f'first-{sub}', shots=True): errs.append(f'first ride did not finish: {sub}')
             await shot(f'02-end-{sub}')
         S = await pg.evaluate('window.PCP.S')
-        assert S['cars'] == ['f458', 'bmw2002'] and S['carRides'] == 0, f"three rides should earn the BMW: {S['cars']} {S['carRides']}"
+        assert len(S['cars']) == 5 and S['carRides'] == 2, f"the first ride should win a car, the next two bring the following one close: {S['cars']} {S['carRides']}"
+        assert S['lv']['citire'] == 4 and S['lv']['matematica'] == 4, f"a boy who answers alone should start four levels up: {S['lv']}"
+        assert S['lv']['scriere'] == 5 and S['placed'].get('scriere'), f"a reader skips letter tracing and is placed in writing: {S['lv']} {S['placed']}"
         # the Start button picks the ride: after three rides it is reading again
         await pg.goto(BASE + '#/'); await pg.wait_for_timeout(300); await pg.click('#go'); await pg.wait_for_function('window.PCP.R && window.PCP.R.sub')
         assert (await pg.evaluate('window.PCP.R.sub')) == 'citire', 'Start should pick reading after three rides'
@@ -91,6 +116,9 @@ async def main():
         assert 'BMW 2002' in await pg.inner_text('#showcase') and await pg.locator('#showcase .carpic.own').count() == 1, 'showroom did not show the BMW'
         await pg.click('.card[data-car="f40"]'); await pg.wait_for_timeout(200)
         assert await pg.locator('#showcase .carpic.own').count() == 0, 'a car still to win must stay an outline'
+        # he picks the car he rides for: it becomes the next one, and the ride after wins it
+        await pg.click('#want'); await pg.wait_for_timeout(300)
+        assert (await pg.evaluate('window.PCP.S.want')) == 'f40' and await pg.locator('#showcase .kicker.gold').count() == 1, 'choosing a car to ride for did not work'
         await shot('02-showroom')
         # the workshop: six stations build the whole car, then a new build starts
         for k in range(6):
@@ -148,6 +176,18 @@ async def main():
             for (let k = 0; k < PARTS.length; k++) for (let n = 0; n < 6; n++) { const it = workTask(k, n); if (it.kind === 'choice' && it.hear && !it.signs) out.push(c + ':' + k + ':' + n); } }
           S.lv = lv0; return out; }""")
         assert not bad, f'workshop has listen-and-pick-photo tasks: {bad[:5]}'
+        # the first ride finds his level: a miss on the first task keeps him there and the ride goes on as a normal one
+        pl = await pg.evaluate("""async () => { const S = window.PCP.S, w = ms => new Promise(r => setTimeout(r, ms)); S.placed = {}; S.lv.citire = 0; S.units = {}; S.hist = {}; S.seenLevel = {};
+          location.hash = '#/'; await w(300); location.hash = '#/cursa/citire'; await w(2500);
+          const R = window.PCP.R, it = window.PCP.cur(), probes = R.items.filter(x => x.probe != null).length;
+          const bad = [...document.querySelectorAll('.opt')].find(b => b.dataset.id !== String(it.ans)); bad.click(); await w(400);
+          [...document.querySelectorAll('.opt')].find(b => b.dataset.id === String(it.ans)).click(); await w(2500);
+          return [probes, S.lv.citire, !!S.placed.citire, window.PCP.R.items.slice(1).filter(x => x.probe != null).length, window.PCP.R.items.length]; }""")
+        assert pl[0] == 8 and pl[1] == 0 and pl[2] and pl[3] == 0 and pl[4] >= 6, f'level finding after a miss: {pl}'
+        await pg.evaluate("() => { const S = window.PCP.S; S.placed = { citire: true, matematica: true, scriere: true }; S.lv.citire = 10; }")
+        # practice levels never show the same item twice in a ride
+        rep = await pg.evaluate("() => { const S = window.PCP.S, keep = JSON.stringify(S); S.units = {}; S.seenLevel = { s1: true, m1: true }; const out = []; for (const sub of ['scriere', 'matematica']) { S.lv[sub] = 0; const u = window.PCP.pickRound(sub).map(x => x.unit); out.push(new Set(u).size === u.length && u.length === 6); } Object.assign(S, JSON.parse(keep)); return out; }")
+        assert rep == [True, True], f'a practice ride repeats an item: {rep}'
         # quiet is the default: nothing is said unasked, a tap on the speaker still speaks
         q = await pg.evaluate("""async () => { const S = window.PCP.S, w = ms => new Promise(r => setTimeout(r, ms)); S.talk = 'ask';
           location.hash = '#/'; await w(400); window.__said = []; location.hash = '#/cursa/citire'; await w(7000);

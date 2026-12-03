@@ -2,7 +2,7 @@
 // Shared plumbing: state, words on screen, voice, sounds, small helpers.
 // DEMO_EN shows an RO/EN switch for adults reviewing the demo. Set it to false to remove English.
 const DEMO_EN = true;
-const APP_VERSION = '4.2';
+const APP_VERSION = '5.0';
 const KEY = 'turbo:';
 
 /* ---------- state ---------- */
@@ -12,11 +12,14 @@ const store = {
 };
 const FRESH = () => ({
   lv: { citire: 0, matematica: 0, scriere: 0 }, units: {}, hist: {}, seenLevel: {}, rate: 'slow', lang: 'ro', mute: false,
-  rides: 0, paint: '#E1261C', cars: ['f458'], carRides: 0, build: { parts: [], done: 0, k: 0 }, seenWork: false, partSeen: {}, capSeen: {}, v: 4,
+  rides: 0, paint: '#E1261C', cars: STARTERS.slice(), carRides: RIDES_PER_CAR - 1, want: null, placed: {}, build: { parts: [], done: 0, k: 0 }, seenWork: false, partSeen: {}, capSeen: {}, v: 4,
 });
 let S = (() => {
   const f = FRESH(), s = store.get('state', {}); delete s.owned; delete s.look; delete s.project; delete s.raceVeh;
   if (s.v !== 4) { if (s.build) s.build.parts = []; s.seenWork = false; s.v = 4; } // version 4 builds the car from eighteen parts in a new order
+  // version 5: a starter garage of four cars, and the first ride on a track finds his level (not for someone already riding)
+  if (s.cars) s.cars = [...new Set([...STARTERS, ...s.cars])].filter(id => CARS.some(c => c.id === id));
+  if (s.rides && !s.placed) s.placed = { citire: true, matematica: true, scriere: true };
   return Object.assign(f, s, { build: Object.assign(f.build, s.build || {}) });
 })();
 const save = () => store.set('state', S);

@@ -42,7 +42,7 @@ HARVEST = r"""
   Object.values(TRACK_SAY).forEach(add);
   BREAKS.forEach(b => add(b.ro));
   PAINTS.forEach(p => add(p[1]));
-  CARS.forEach(c => { carSay(c).forEach(add); add(`${c.name}.`); });
+  CARS.forEach(c => { carSay(c).forEach(add); add(`${carName(c)}.`); });
   ['Bine ai venit în garajul tău!', 'Apasă pe butonul roșu și pornim.', 'Etapă terminată!', 'Cursă perfectă! Ai făcut totul singur.', 'Mașină nouă în colecție!',
    'O câștigi dacă mai faci curse.', 'Uite răspunsul.', 'Ce ai citit? Alege imaginea.', 'Unde a ajuns mașina? Atinge numărul.', 'Rămâi pe traseu. Mai încearcă.',
    'Mașina e gata! Ai construit-o tu.', 'Cursă terminată!', 'Încă puțin și primești o mașină nouă.', 'Ai trecut la un nivel nou.', 'Acum, o pauză.',
