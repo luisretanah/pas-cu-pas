@@ -165,5 +165,15 @@ const ART = (() => {
     return `<svg class="sil${locked ? ' locked' : ''}" viewBox="0 0 240 96" aria-hidden="true"><ellipse cx="120" cy="86" rx="104" ry="4" fill="#000" opacity=".35"/>
       <path d="${B.b}" fill="${c}"/>${locked ? '' : `<path d="${B.w}" fill="#10141B" opacity=".85"/><path d="${B.b}" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="1.5"/>`}${wheels}</svg>`;
   }
-  return { draw, sign, partIcon, silhouette, KINDS: Object.keys(KINDS) };
+  // Line icons for the breaks and the home tiles.
+  const IC = {
+    helmet: '<path d="M10 38a22 22 0 0 1 44 0v8a4 4 0 0 1-4 4H26l-8-6h-4a4 4 0 0 1-4-4z"/><path d="M30 34h24v6a4 4 0 0 1-4 4H34a4 4 0 0 1-4-4z" fill="currentColor" fill-opacity=".25"/>',
+    wrench: '<path d="M40 8a14 14 0 0 0-13 19L8 46a6 6 0 0 0 9 9l19-19a14 14 0 0 0 19-13l-8 8-8-2-2-8z"/>',
+    wheel: '<circle cx="32" cy="32" r="22"/><circle cx="32" cy="32" r="6"/><path d="M32 38v16M26 31 11 27M38 31l15-4"/>',
+    lights: '<rect x="22" y="6" width="20" height="52" rx="6"/><circle cx="32" cy="18" r="5" fill="currentColor"/><circle cx="32" cy="32" r="5"/><circle cx="32" cy="46" r="5"/>',
+    fuel: '<path d="M12 56V14a6 6 0 0 1 6-6h14a6 6 0 0 1 6 6v42M8 56h34M18 18h14v12H18z"/><path d="M38 26h6a4 4 0 0 1 4 4v14a4 4 0 0 0 8 0V22l-8-8"/>',
+    pencil: '<path d="M10 54l4-14L42 12l10 10-28 28zM36 18l10 10"/>',
+  };
+  const icon = n => `<svg class="ic" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n] || ''}</svg>`;
+  return { draw, sign, partIcon, silhouette, icon, KINDS: Object.keys(KINDS) };
 })();

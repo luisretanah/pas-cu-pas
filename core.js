@@ -2,7 +2,7 @@
 // Shared plumbing: state, words on screen, voice, sounds, small helpers.
 // DEMO_EN shows an RO/EN switch for adults reviewing the demo. Set it to false to remove English.
 const DEMO_EN = true;
-const APP_VERSION = '3.0';
+const APP_VERSION = '4.0';
 const KEY = 'turbo:';
 
 /* ---------- state ---------- */
@@ -12,9 +12,13 @@ const store = {
 };
 const FRESH = () => ({
   lv: { citire: 0, matematica: 0, scriere: 0 }, units: {}, hist: {}, seenLevel: {}, rate: 'slow', lang: 'ro', mute: false,
-  rides: 0, paint: '#E1261C', cars: ['f458'], carRides: 0, build: { parts: [], done: 0, k: 0 }, seenWork: false,
+  rides: 0, paint: '#E1261C', cars: ['f458'], carRides: 0, build: { parts: [], done: 0, k: 0 }, seenWork: false, partSeen: {}, v: 4,
 });
-let S = (() => { const f = FRESH(), s = store.get('state', {}); delete s.owned; delete s.look; delete s.project; delete s.raceVeh; return Object.assign(f, s, { build: Object.assign(f.build, s.build || {}) }); })();
+let S = (() => {
+  const f = FRESH(), s = store.get('state', {}); delete s.owned; delete s.look; delete s.project; delete s.raceVeh;
+  if (s.v !== 4) { if (s.build) s.build.parts = []; s.seenWork = false; s.v = 4; } // version 4 builds the car from eighteen parts in a new order
+  return Object.assign(f, s, { build: Object.assign(f.build, s.build || {}) });
+})();
 const save = () => store.set('state', S);
 const today = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 864e5);
 const L = () => (DEMO_EN && S.lang === 'en' ? 'en' : 'ro');
@@ -126,9 +130,25 @@ function tone(freq, dur, type = 'sine', vol = .1, when = 0, slide) {
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + dur);
   o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + .05);
 }
+// Recorded sounds (sfx/*.m4a, credits in sfx/credits.html): real engines and tools. Each is fetched
+// once and decoded; until it is there, or when a clip is missing, the synth below plays instead.
+const CLIPS = {};
+['engine_start', 'rev', 'accelerate', 'wrench', 'ratchet', 'clunk', 'air', 'horn'].forEach(n => { CLIPS[n] = { buf: null, tried: false }; });
+function loadClip(n) {
+  const c = CLIPS[n], a = ac(); if (!c || c.tried || !a) return; c.tried = true;
+  fetch(`sfx/${n}.m4a`).then(r => (r.ok ? r.arrayBuffer() : null)).then(b => b && new Promise((res, rej) => a.decodeAudioData(b, res, rej))).then(buf => { c.buf = buf || null; }).catch(() => {});
+}
+function clip(n, vol = 0.8, when = 0) {
+  const a = ac(), c = CLIPS[n]; if (!a || S.mute || !c) return true;
+  if (!c.buf) { loadClip(n); return false; }
+  const s = a.createBufferSource(), g = a.createGain(); g.gain.value = vol; s.buffer = c.buf; s.connect(g).connect(a.destination); s.start(a.currentTime + when); return true;
+}
+// decode them on the first touch, so the first engine start is already the real one
+document.addEventListener('pointerdown', () => Object.keys(CLIPS).forEach(loadClip), { once: true });
 const SFX = {
-  // engine: a low growl through a filter that climbs and settles. big = the full start-up.
+  // engine: the recorded start-up or a short blip; the synth growl is the fallback. big = the full start-up.
   rev(big) {
+    if (clip(big ? 'engine_start' : 'rev', big ? 0.9 : 0.55)) return;
     const a = ac(); if (!a || S.mute) return;
     const t = a.currentTime, len = big ? 2.8 : 1.1, top = big ? 1.1 : .45;
     const o = a.createOscillator(), o2 = a.createOscillator(), g = a.createGain(), f = a.createBiquadFilter();
@@ -138,18 +158,23 @@ const SFX = {
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(big ? .09 : .07, t + .1); g.gain.setValueAtTime(big ? .09 : .07, t + len - .6); g.gain.exponentialRampToValueAtTime(.001, t + len);
     o.connect(f); o2.connect(f); f.connect(g).connect(a.destination); o.start(t); o2.start(t); o.stop(t + len + .1); o2.stop(t + len + .1);
   },
-  // a part going on: impact-wrench rattle, then a solid clunk
-  clunk() {
+  // a part going on: the ratchet (the air tool for a wheel), then a solid clunk.
+  // The levels differ per clip because the recordings do: the quiet ones play at full level.
+  clunk(air) {
+    if (clip(air ? 'wrench' : 'ratchet', air ? 0.7 : 1)) { clip('clunk', 0.9, air ? 0.6 : 0.85); return; }
     const a = ac(); if (!a || S.mute) return;
     for (let k = 0; k < 6; k++) tone(1800 + rnd(400), .03, 'square', .03, k * .045);
     tone(140, .25, 'sine', .14, .3, 60); tone(900, .08, 'triangle', .05, .3);
   },
-  good() { tone(660, .16, 'triangle', .09); tone(990, .22, 'triangle', .09, .11); },
+  // a soft two-note bell
+  good() { [[784, 0], [1175, .09]].forEach(([f, w]) => { tone(f, .5, 'sine', .09, w); tone(f * 2, .3, 'sine', .025, w); }); },
+  air() { clip('air', 1); },
+  away() { if (!clip('accelerate', 0.7)) this.rev(); },
   soft() { tone(230, .22, 'triangle', .07, 0, 170); },
   beep(hi) { tone(hi ? 880 : 440, hi ? .45 : .16, 'square', .05); },
-  horn() { tone(392, .25, 'square', .05); tone(494, .25, 'square', .04); },
+  horn() { if (clip('horn', 0.35)) return; tone(392, .25, 'square', .05); tone(494, .25, 'square', .04); },
   fanfare() { [523, 659, 784, 1047].forEach((f, i) => tone(f, .32, 'triangle', .09, i * .13)); },
-  pop() { tone(500, .12, 'sine', .08, 0, 900); },
+  pop() { tone(620, .09, 'sine', .06, 0, 880); },
   clap() {
     const a = ac(); if (!a || S.mute) return;
     const len = a.sampleRate * .09, buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0);

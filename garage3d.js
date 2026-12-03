@@ -1,75 +1,226 @@
 // The 3D car: one WebGL view, moved between the garage, the ride strip and the workshop lift.
 // Model: Ferrari 458 Italia by vicent091036 (Sketchfab), as shipped in the three.js examples.
+// The model has no mechanical parts, so the chassis, engine, gearbox, exhaust, suspension, radiators,
+// battery and fuel tank are built here from simple shapes and sit where they do in the real car.
 // app.js talks to it through window.G3D once 'g3d-ready' fires; until then, and when WebGL
 // or the network is missing, each container keeps its drawn SVG car (the fallback).
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 const BASE = 'https://cdn.jsdelivr.net/gh/mrdoob/three.js@r160/examples/models/gltf/';
 const fail = why => window.dispatchEvent(new CustomEvent('g3d-fail', { detail: why }));
 
-// Which meshes make up each part he installs in the workshop, bottom to top (PARTS in data.js).
+// Which meshes of the model make up each part he installs in the workshop (PARTS in data.js).
+// Parts missing here are built in buildExtras().
 const PART_MESHES = {
-  sasiu: ['interior_dark', 'interior_light', 'carpet', 'plastic_gray', 'metal'],
-  roata: ['wheel_fl', 'wheel_fr', 'wheel_rl', 'wheel_rr'],
-  scaun: ['leather', 'trim', 'carbon_fibre_trim'],
-  volan: ['steering_wheel', 'carbon_fibre', 'blue'],
-  caroserie: ['body', 'chrome', 'grills', 'yellow_trim'],
+  scaun: ['leather', 'carpet', 'trim'],
+  bord: ['interior_light', 'carbon_fibre_trim', 'carbon_fibre', 'blue'],
+  volan: ['steering_wheel'],
+  caroserie: ['body', 'chrome', 'grills', 'yellow_trim', 'plastic_gray', 'interior_dark', 'metal'],
   geam: ['glass'],
   far: ['lights', 'leds'],
   stop: ['lights_red', 'brakes'],
   stergator: ['wipers'],
+};
+const WHEELS = ['wheel_fl', 'wheel_fr', 'wheel_rl', 'wheel_rr'];
+// Where each part comes from when it is installed (metres, car frame: y up, nose at -z), and
+// where the camera looks from (angle around the car, height angle, distance factor).
+const FROM = {
+  sasiu: [0, 0.9, 0], suspensie: [0, 0.7, 0], frana: 'side', roata: 'side', motor: [0, 1.2, 0], cutie: [0, 0, 1.0], esapament: [0, 0, 1.1],
+  radiator: [0, 0, -1.0], baterie: [0, 0.8, 0], rezervor: [0, 0.9, 0], bord: [0, 0.8, 0], volan: [0, 0.6, 0.2], scaun: [0, 0.9, 0],
+  caroserie: [0, 1.3, 0], geam: [0, 0.9, 0], far: [0, 0, -0.8], stop: [0, 0, 0.8], stergator: [0, 0.6, 0],
+};
+const VIEW = {
+  sasiu: [2.36, 1.12, 1], suspensie: [1.75, 1.2, 0.92], frana: [1.57, 1.3, 0.9], roata: [1.75, 1.3, 0.95], motor: [0.55, 0.95, 0.8], cutie: [0.3, 1.0, 0.8],
+  esapament: [0.25, 1.12, 0.8], radiator: [2.75, 1.0, 0.82], baterie: [2.6, 0.92, 0.8], rezervor: [1.0, 0.9, 0.82], bord: [2.2, 0.9, 0.8], volan: [2.1, 0.9, 0.78],
+  scaun: [1.7, 0.9, 0.8], caroserie: [2.36, 1.15, 1], geam: [2.5, 1.0, 0.92], far: [2.8, 1.25, 0.82], stop: [0.35, 1.25, 0.82], stergator: [2.6, 0.95, 0.82],
 };
 
 let renderer;
 try {
   const probe = document.createElement('canvas');
   if (!(probe.getContext('webgl2') || probe.getContext('webgl'))) throw new Error('no webgl');
-  renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
+  renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
 } catch (e) { fail('webgl'); throw e; }
-renderer.setPixelRatio(Math.min(1.75, devicePixelRatio || 1));
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.92;
+renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
 const canvas = renderer.domElement; canvas.className = 'g3d-canvas';
 
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0x0B0D11, 12, 24);
-scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(renderer), 0.04).texture;
+// A photo studio to reflect: long soft light strips overhead, darker walls. The strips are what
+// draw the bright lines along a car's body in a showroom.
+function studio() {
+  const s = new THREE.Scene(); s.background = new THREE.Color(0x06070A);
+  const light = (w, h, x, y, z, rx, ry, v) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(v, v, v * 1.03), side: THREE.DoubleSide })); m.position.set(x, y, z); m.rotation.set(rx, ry, 0); s.add(m); };
+  light(9, 1.5, 0, 6, 0, Math.PI / 2, 0, 16);            // the main strip over the car
+  light(9, 0.45, 0, 5.6, 3.4, Math.PI / 2, 0, 22);       // two thin ones beside it
+  light(9, 0.45, 0, 5.6, -3.4, Math.PI / 2, 0, 22);
+  light(12, 3, -10, 2.6, 0, 0, Math.PI / 2, 1.6);        // soft walls
+  light(12, 3, 10, 2.6, 0, 0, -Math.PI / 2, 1.6);
+  light(12, 2.4, 0, 2.2, 10, 0, Math.PI, 1.0);
+  light(12, 2.4, 0, 2.2, -10, 0, 0, 2.2);
+  light(30, 30, 0, -0.5, 0, -Math.PI / 2, 0, 0.12);      // a dim floor
+  return s;
+}
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(studio(), 0.035).texture;
 const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
 camera.position.set(4.6, 1.6, -4.6);
 const controls = new OrbitControls(camera, canvas);
 controls.target.set(0, 0.45, 0); controls.enableDamping = true; controls.enablePan = false; controls.enableZoom = false;
-controls.minPolarAngle = 0.9; controls.maxPolarAngle = 1.45; controls.autoRotateSpeed = 1.2;
+controls.minPolarAngle = 0.85; controls.maxPolarAngle = 1.45; controls.autoRotateSpeed = 1.2;
 
 const grid = new THREE.GridHelper(30, 60, 0x3A4252, 0x232936);
-grid.material.transparent = true; grid.material.opacity = 0.55; grid.material.depthWrite = false;
+grid.material.transparent = true; grid.material.opacity = 0.4; grid.material.depthWrite = false;
 scene.add(grid);
-const floor = new THREE.Mesh(new THREE.CircleGeometry(3.2, 64), new THREE.MeshStandardMaterial({ color: 0x10131A, roughness: 0.85, metalness: 0.1 }));
+// A polished dark turntable with a lit edge.
+const floor = new THREE.Mesh(new THREE.CircleGeometry(3.25, 96), new THREE.MeshStandardMaterial({ color: 0x0C0E13, roughness: 0.28, metalness: 0.75 }));
 floor.rotation.x = -Math.PI / 2; floor.position.y = -0.001; scene.add(floor);
-const spot = new THREE.SpotLight(0xffffff, 40, 12, 0.6, 0.6); spot.position.set(0, 6, 0); scene.add(spot);
-// The workshop lift: two arms under the sills and a post, only shown in the workshop.
-const lift = new THREE.Group();
-const liftMat = new THREE.MeshStandardMaterial({ color: 0xF5C542, roughness: 0.5, metalness: 0.3 });
-[-0.55, 0.55].forEach(x => { const arm = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.06, 3.4), liftMat); arm.position.set(x, 0.1, 0); lift.add(arm); });
-const post = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.1, 0.18), new THREE.MeshStandardMaterial({ color: 0x2A3140 })); post.position.set(0, 0.05, 0); lift.add(post);
-lift.visible = false; scene.add(lift);
+const rim = new THREE.Mesh(new THREE.RingGeometry(3.25, 3.3, 128), new THREE.MeshBasicMaterial({ color: 0x8FA3C4, transparent: true, opacity: 0.55 }));
+rim.rotation.x = -Math.PI / 2; rim.position.y = 0.001; scene.add(rim);
+const spot = new THREE.SpotLight(0xffffff, 30, 12, 0.6, 0.6); spot.position.set(0, 6, 0); scene.add(spot);
 
-const bodyMat = new THREE.MeshPhysicalMaterial({ color: 0xE1261C, metalness: 1, roughness: 0.45, clearcoat: 1, clearcoatRoughness: 0.03 });
-const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x0E1116, metalness: 0.6, roughness: 0.05, transparent: true, opacity: 0.55 });
+/* ---------- small builders ---------- */
+const mat = (color, roughness, metalness, more) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness, metalness }, more));
+const MAT = {
+  alu: mat(0xC4C9D0, 0.36, 1), darkAlu: mat(0x70757D, 0.48, 1), steel: mat(0xB4BAC2, 0.22, 1), chrome: mat(0xE8ECF0, 0.08, 1),
+  black: mat(0x15171B, 0.6, 0.3), rubber: mat(0x0D0E11, 0.92, 0), red: mat(0xB3121A, 0.5, 0.35), spring: mat(0xD3181F, 0.35, 0.7),
+  header: mat(0xA98C5E, 0.3, 1), tank: mat(0x3B4048, 0.42, 0.85), yellow: mat(0xF5C542, 0.5, 0.3), post: mat(0x2A3140, 0.6, 0.4),
+};
+const box = (w, h, d, m, x, y, z, r = 0.02) => { const o = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2.1, h / 2.1, d / 2.1)), m); o.position.set(x, y, z); return o; };
+function cyl(r1, r2, len, m, x, y, z, axis = 'y') {
+  const o = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, len, 28), m);
+  if (axis === 'z') o.rotation.x = Math.PI / 2; if (axis === 'x') o.rotation.z = -Math.PI / 2;
+  o.position.set(x, y, z); return o;
+}
+function capsule(r, len, m, x, y, z, axis = 'z') {
+  const o = new THREE.Mesh(new THREE.CapsuleGeometry(r, len, 8, 24), m);
+  if (axis === 'z') o.rotation.x = Math.PI / 2; if (axis === 'x') o.rotation.z = Math.PI / 2;
+  o.position.set(x, y, z); return o;
+}
+function rod(a, b, r, m) {
+  const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A);
+  const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d.length(), 14), m);
+  o.position.copy(A).add(B).multiplyScalar(0.5); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); return o;
+}
+const pipe = (pts, r, m) => new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), 40, r, 12), m);
+function finTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+  x.fillStyle = '#8D949D'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#2B2F36';
+  for (let i = 0; i < 128; i += 4) x.fillRect(0, i, 128, 2);
+  x.fillStyle = '#B9C0C9'; for (let i = 0; i < 128; i += 16) x.fillRect(i, 0, 3, 128);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 2); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+// The mechanical parts, in the car's own frame: y up, nose at -z, front axle z -1.155, rear axle z 1.495.
+function buildExtras() {
+  const g = {}, grp = id => (g[id] = new THREE.Group());
+  const AX = [-1.155, 1.495], WY = 0.358;
+
+  const C = grp('sasiu'), A = MAT.alu; // an aluminium frame: floor, sills, rails front and back, hoops
+  C.add(box(1.46, 0.025, 1.62, MAT.darkAlu, 0, 0.185, -0.08, 0.01), box(0.2, 0.13, 1.5, A, 0, 0.25, -0.1, 0.03));
+  [-1, 1].forEach(s => {
+    C.add(box(0.15, 0.2, 1.9, A, s * 0.76, 0.28, -0.05, 0.03), box(0.09, 0.12, 1.3, A, s * 0.36, 0.34, -1.5, 0.02), box(0.09, 0.12, 1.55, A, s * 0.58, 0.34, 1.45, 0.02));
+    C.add(rod([s * 0.76, 0.3, -0.86], [s * 0.7, 0.72, -0.86], 0.035, A), rod([s * 0.76, 0.3, 0.6], [s * 0.66, 0.98, 0.6], 0.035, A));
+    [AX[0], AX[1]].forEach(z => C.add(box(0.2, 0.05, 0.22, A, s * 0.43, 0.79, z, 0.015), rod([s * 0.4, 0.4, z + 0.1], [s * 0.43, 0.78, z + 0.06], 0.025, A), rod([s * 0.4, 0.4, z - 0.1], [s * 0.43, 0.78, z - 0.06], 0.025, A)));
+  });
+  C.add(box(1.36, 0.1, 0.07, A, 0, 0.4, -2.12, 0.02), box(1.3, 0.1, 0.07, A, 0, 0.4, 2.18, 0.02), box(1.55, 0.07, 0.07, A, 0, 0.3, -0.86, 0.02), box(1.45, 0.07, 0.07, A, 0, 0.7, -0.86, 0.02));
+  C.add(box(1.55, 0.07, 0.07, A, 0, 0.3, 0.6, 0.02), box(1.36, 0.07, 0.07, A, 0, 0.98, 0.6, 0.02), box(1.2, 0.07, 0.07, A, 0, 0.34, 0.86, 0.02), box(1.2, 0.07, 0.07, A, 0, 0.34, 1.9, 0.02));
+
+  const S = grp('suspensie');
+  AX.forEach(z => [-1, 1].forEach(sx => {
+    const lo = new THREE.Vector3(sx * 0.6, 0.3, z), hi = new THREE.Vector3(sx * 0.43, 0.76, z), d = hi.clone().sub(lo), len = d.length();
+    const strut = new THREE.Group(); strut.position.copy(lo).add(hi).multiplyScalar(0.5); strut.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+    const pts = [], turns = 6.5, R = 0.056;
+    for (let i = 0; i <= turns * 14; i++) { const a = i / 14 * Math.PI * 2, t = i / (turns * 14); pts.push(new THREE.Vector3(Math.cos(a) * R, (t - 0.5) * len * 0.66 + len * 0.1, Math.sin(a) * R)); }
+    strut.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 200, 0.0125, 8), MAT.spring));
+    strut.add(cyl(0.032, 0.032, len * 0.5, MAT.black, 0, -len * 0.22, 0), cyl(0.012, 0.012, len * 0.5, MAT.chrome, 0, len * 0.2, 0));
+    strut.add(cyl(0.07, 0.07, 0.014, MAT.black, 0, len * 0.44, 0), cyl(0.07, 0.07, 0.014, MAT.black, 0, -len * 0.235, 0));
+    S.add(strut);
+    [[0.25, 0.17], [0.25, -0.17], [0.5, 0.15], [0.5, -0.15]].forEach(([y, dz]) => S.add(rod([sx * 0.7, y, z], [sx * 0.3, y + 0.02, z + dz], 0.017, MAT.black)));
+    S.add(cyl(0.06, 0.06, 0.07, MAT.darkAlu, sx * 0.7, WY, z, 'x')); // the hub the wheel bolts to
+  }));
+
+  const E = grp('motor'), ez = 1.13; // a V8: two banks in a V, red valve covers, the intake in the middle
+  E.add(box(0.34, 0.22, 0.54, MAT.darkAlu, 0, 0.42, ez, 0.03), box(0.28, 0.07, 0.5, MAT.black, 0, 0.29, ez, 0.02));
+  [-1, 1].forEach(s => {
+    const bank = new THREE.Group(); bank.position.set(s * 0.165, 0.57, ez); bank.rotation.z = -s * Math.PI / 4;
+    bank.add(box(0.17, 0.2, 0.52, MAT.alu, 0, 0, 0, 0.02), box(0.155, 0.055, 0.5, MAT.red, 0, 0.125, 0, 0.022));
+    for (let i = 0; i < 4; i++) bank.add(cyl(0.02, 0.02, 0.02, MAT.black, 0, 0.16, -0.18 + i * 0.12));
+    E.add(bank);
+    E.add(capsule(0.06, 0.36, MAT.alu, s * 0.068, 0.815, ez));
+    for (let i = 0; i < 4; i++) E.add(rod([s * 0.075, 0.79, ez - 0.18 + i * 0.12], [s * 0.2, 0.67, ez - 0.18 + i * 0.12], 0.027, MAT.alu));
+  });
+  E.add(box(0.26, 0.07, 0.09, MAT.black, 0, 0.81, ez - 0.26, 0.02));
+  E.add(cyl(0.075, 0.075, 0.03, MAT.steel, 0, 0.4, ez - 0.288, 'z'), cyl(0.045, 0.045, 0.03, MAT.steel, 0.13, 0.53, ez - 0.288, 'z'), cyl(0.045, 0.045, 0.03, MAT.steel, -0.13, 0.53, ez - 0.288, 'z'));
+
+  const G = grp('cutie'); // behind the engine, between the rear wheels, with a shaft to each wheel
+  G.add(cyl(0.19, 0.19, 0.08, MAT.darkAlu, 0, 0.42, 1.45, 'z'), cyl(0.12, 0.185, 0.36, MAT.alu, 0, 0.42, 1.67, 'z'), box(0.3, 0.2, 0.18, MAT.alu, 0, 0.4, 1.51, 0.04));
+  for (let i = 0; i < 5; i++) G.add(box(0.012, 0.3 - i * 0.025, 0.012, MAT.darkAlu, 0, 0.42, 1.56 + i * 0.06, 0.004), box(0.3 - i * 0.025, 0.012, 0.012, MAT.darkAlu, 0, 0.42, 1.56 + i * 0.06, 0.004));
+  [-1, 1].forEach(s => { G.add(rod([s * 0.15, 0.38, AX[1]], [s * 0.68, WY, AX[1]], 0.02, MAT.steel), cyl(0.03, 0.055, 0.09, MAT.rubber, s * 0.21, 0.377, AX[1], 'x'), cyl(0.055, 0.03, 0.09, MAT.rubber, s * 0.6, 0.362, AX[1], 'x')); });
+
+  const X = grp('esapament'); // four pipes from each bank, a silencer across the back, three tailpipes
+  [-1, 1].forEach(s => {
+    for (let i = 0; i < 4; i++) { const z = ez - 0.18 + i * 0.12; X.add(pipe([[s * 0.27, 0.5, z], [s * 0.37, 0.46, z + 0.02], [s * 0.42, 0.38, z + 0.08 + (3 - i) * 0.02], [s * 0.42, 0.34, ez + 0.34]], 0.017, MAT.header)); }
+    X.add(pipe([[s * 0.42, 0.34, ez + 0.32], [s * 0.42, 0.34, 1.72], [s * 0.36, 0.4, 1.92], [s * 0.3, 0.47, 2.0]], 0.034, MAT.steel));
+    X.add(cyl(0.052, 0.052, 0.17, MAT.steel, s * 0.42, 0.34, 1.6, 'z'));
+  });
+  X.add(capsule(0.1, 0.56, MAT.steel, 0, 0.48, 2.02, 'x'));
+  [-0.09, 0, 0.09].forEach(x => X.add(cyl(0.04, 0.04, 0.22, MAT.chrome, x, 0.4, 2.16, 'z'), cyl(0.031, 0.031, 0.225, MAT.rubber, x, 0.4, 2.16, 'z')));
+
+  const Rd = grp('radiator'), fins = mat(0xC6CCD4, 0.5, 0.7, { map: finTexture() }); // one on each side of the nose
+  [-1, 1].forEach(s => {
+    const r = new THREE.Group(); r.position.set(s * 0.52, 0.42, -1.84); r.rotation.set(-0.3, s * 0.4, 0);
+    r.add(box(0.42, 0.3, 0.04, fins, 0, 0, 0, 0.006), box(0.035, 0.32, 0.055, MAT.black, -0.225, 0, 0, 0.01), box(0.035, 0.32, 0.055, MAT.black, 0.225, 0, 0, 0.01));
+    r.add(cyl(0.125, 0.125, 0.03, MAT.black, 0, 0, 0.038, 'z'), cyl(0.03, 0.03, 0.036, MAT.darkAlu, 0, 0, 0.04, 'z'));
+    Rd.add(r);
+  });
+
+  const B = grp('baterie');
+  B.add(box(0.27, 0.17, 0.17, MAT.black, 0.26, 0.56, -1.42, 0.015), box(0.272, 0.03, 0.172, mat(0x30353D, 0.55, 0.1), 0.26, 0.645, -1.42, 0.012), box(0.2, 0.07, 0.004, MAT.yellow, 0.26, 0.55, -1.507, 0.001));
+  B.add(cyl(0.016, 0.016, 0.03, mat(0xC62828, 0.45, 0.2), 0.18, 0.672, -1.42), cyl(0.016, 0.016, 0.03, mat(0x1E4FB5, 0.45, 0.2), 0.34, 0.672, -1.42));
+
+  const T = grp('rezervor'); // behind the seats, in front of the engine
+  T.add(box(0.98, 0.3, 0.17, MAT.tank, 0, 0.5, 0.75, 0.05), cyl(0.035, 0.035, 0.06, MAT.steel, 0.36, 0.67, 0.75), cyl(0.042, 0.042, 0.015, MAT.black, 0.36, 0.705, 0.75));
+  [-0.3, 0.3].forEach(x => T.add(box(0.03, 0.31, 0.18, MAT.darkAlu, x, 0.5, 0.75, 0.01)));
+  return g;
+}
+
+// The workshop lift: a hydraulic ram under the car with a yellow frame under the sills, so nothing
+// stands in front of the car. Only shown in the workshop.
+const lift = new THREE.Group();
+lift.add(box(1.0, 0.04, 1.5, MAT.post, 0, 0.02, 0.15, 0.01));
+const ram = cyl(0.09, 0.09, 1, MAT.chrome, 0, 0.5, 0.15); lift.add(ram);
+const arms = new THREE.Group();
+[-1, 1].forEach(s => arms.add(box(0.1, 0.06, 2.5, MAT.post, s * 0.6, 0, 0.15, 0.02), box(0.102, 0.062, 0.3, MAT.yellow, s * 0.6, 0, 1.25, 0.02), box(0.102, 0.062, 0.3, MAT.yellow, s * 0.6, 0, -0.95, 0.02)));
+[-0.7, 1.0].forEach(z => arms.add(box(1.2, 0.05, 0.1, MAT.post, 0, -0.005, z, 0.02)));
+arms.add(cyl(0.14, 0.14, 0.08, MAT.post, 0, -0.04, 0.15));
+lift.add(arms);
+lift.visible = false; scene.add(lift);
+const LIFT_H = 0.42;
+let carY = 0; // how high the lift holds the car right now
+
+const bodyMat = new THREE.MeshPhysicalMaterial({ color: 0xE1261C, metalness: 0.9, roughness: 0.38, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.15 });
+const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x0E1116, metalness: 0.6, roughness: 0.04, transparent: true, opacity: 0.5 });
+const rimMat = mat(0xD9DDE2, 0.2, 1);
 // A part not yet installed is a faint blue outline of itself, like a blueprint.
-const ghostMat = new THREE.MeshBasicMaterial({ color: 0x3BA0FF, transparent: true, opacity: 0.07, depthWrite: false });
+const ghostMat = new THREE.MeshBasicMaterial({ color: 0x3BA0FF, transparent: true, opacity: 0.055, depthWrite: false });
 
 let car = null, wheels = [], shadow = null, mode = 'show', host = null, ro = null;
 let installed = null; // null = the whole car; otherwise a Set of part ids
-const partObjs = {};  // part id -> [{ mesh, mat }]
-
+const partObjs = {};  // part id -> [{ obj, p0, meshes: [{ mesh, mat }] }]
+function addPart(id, obj) {
+  const meshes = []; obj.traverse(m => { if (m.isMesh) meshes.push({ mesh: m, mat: m.material }); });
+  (partObjs[id] = partObjs[id] || []).push({ obj, p0: obj.position.clone(), meshes });
+}
 function applyParts() {
   if (!car) return;
   for (const [id, list] of Object.entries(partObjs)) {
     const on = !installed || installed.has(id);
-    list.forEach(({ mesh, mat }) => { mesh.material = on ? mat : ghostMat; mesh.visible = true; mesh.position.y = mesh.userData.y0; });
+    list.forEach(({ obj, p0, meshes }) => { obj.position.copy(p0); meshes.forEach(({ mesh, mat: m }) => { mesh.material = on ? m : ghostMat; }); });
   }
   shadow.visible = !installed || installed.has('roata');
 }
@@ -80,24 +231,25 @@ loader.load(BASE + 'ferrari.glb', gltf => {
   car = gltf.scene.children[0];
   car.getObjectByName('body').material = bodyMat;
   car.getObjectByName('glass').material = glassMat;
-  ['wheel_fl', 'wheel_fr', 'wheel_rl', 'wheel_rr'].forEach(n => wheels.push(car.getObjectByName(n)));
-  for (const [id, names] of Object.entries(PART_MESHES)) {
-    partObjs[id] = [];
-    names.forEach(n => {
-      const o = car.getObjectByName(n); if (!o) return;
-      o.traverse(m => { if (m.isMesh) { m.userData.y0 = m.position.y; partObjs[id].push({ mesh: m, mat: m.material }); } });
-    });
-  }
+  // the model's liners and tub are a pale grey: darken them so the wheel arches read as shadow
+  ['interior_dark', 'plastic_gray'].forEach(n => { const o = car.getObjectByName(n); if (o && o.material) { o.material = o.material.clone(); o.material.color.multiplyScalar(0.12); o.material.roughness = 0.85; o.material.metalness = 0.1; } });
+  WHEELS.forEach(n => {
+    const w = car.getObjectByName(n); wheels.push(w);
+    w.children.forEach(m => { if (/^(rim|wheel)/.test(m.name)) m.material = rimMat; addPart(/^brake/.test(m.name) ? 'frana' : 'roata', m); });
+  });
+  for (const [id, names] of Object.entries(PART_MESHES)) names.forEach(n => { const o = car.getObjectByName(n); if (o) addPart(id, o); });
+  for (const [id, grp] of Object.entries(buildExtras())) { car.add(grp); addPart(id, grp); }
   shadow = new THREE.Mesh(new THREE.PlaneGeometry(0.655 * 4, 1.3 * 4),
     new THREE.MeshBasicMaterial({ map: new THREE.TextureLoader().load(BASE + 'ferrari_ao.png'), blending: THREE.MultiplyBlending, toneMapped: false, transparent: true }));
   shadow.rotation.x = -Math.PI / 2; shadow.renderOrder = 2; car.add(shadow);
-  scene.add(car); applyParts();
+  scene.add(car); applyParts(); setLift(); fit();
   if (host) host.classList.add('live');
   window.dispatchEvent(new Event('g3d-model'));
 }, undefined, () => fail('model'));
 
 /* ---------- camera per place ---------- */
-let R = 8;
+let R = 8, view = null; // view: a camera move in progress { th, ph, r, until }
+const HOME = [2.36, 1.24];
 function fit() {
   if (!host) return;
   const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return;
@@ -109,7 +261,7 @@ function fit() {
     controls.target.set(0, 0.5, 0);
     camera.position.set(0.15, 0.8, R); camera.lookAt(0, 0.5, 0);
   } else {
-    controls.target.set(0, mode === 'lift' ? 0.62 : 0.45, 0);
+    controls.target.set(0, mode === 'lift' ? 0.5 + carY : 0.45, 0);
     camera.position.sub(controls.target).setLength(R).add(controls.target);
   }
   controls.update();
@@ -121,41 +273,66 @@ function show(el, m, opts = {}) {
   ro?.disconnect(); ro = new ResizeObserver(fit); ro.observe(el);
   controls.enabled = m !== 'strip';
   controls.autoRotate = m === 'show' || m === 'lift';
-  controls.autoRotateSpeed = m === 'lift' ? 0.6 : 1.2;
-  lift.visible = m === 'lift';
-  if (car) car.position.y = m === 'lift' ? 0.16 : 0;
+  controls.autoRotateSpeed = m === 'lift' ? 0.5 : 1.1;
+  lift.visible = m === 'lift'; rim.visible = floor.visible = m !== 'strip' || true;
+  carY = m === 'lift' ? LIFT_H : 0; setLift();
   installed = opts.parts ? new Set(opts.parts) : null;
   if (opts.paint) paint(opts.paint);
   if (m !== 'strip') camera.position.set(4.6, 1.6, -4.6);
-  speed = 0; driveUntil = 0;
+  speed = 0; driveUntil = 0; view = null;
   applyParts(); fit();
+}
+function setLift() {
+  if (car) car.position.y = carY;
+  const h = Math.max(0.12, carY + 0.1); arms.position.y = h; ram.scale.y = h; ram.position.y = h / 2;
 }
 
 /* ---------- actions ---------- */
 function paint(hex) { bodyMat.color.set(hex); }
 let driveUntil = 0, speed = 0, dist = 0;
 function drive(sec = 1.2) { driveUntil = performance.now() + sec * 1000; }
-// A part drops into place from above and takes its real material.
+// The camera swings to where the part goes, then the turntable carries on.
+function focus(id) {
+  const v = VIEW[id]; if (!v || mode !== 'lift') return;
+  view = { th: v[0], ph: v[1], r: R * v[2], until: performance.now() + 2600 };
+  controls.autoRotate = false;
+}
+const _q = new THREE.Quaternion(), _v = new THREE.Vector3();
+// A part moves into place from where a mechanic would bring it and takes its real material.
 function install(id) {
   return new Promise(res => {
     if (!car || !partObjs[id]) return res();
     if (!installed) installed = new Set();
-    installed.add(id);
-    const list = partObjs[id], t0 = performance.now(), dur = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 700;
-    list.forEach(({ mesh, mat }) => { mesh.material = mat; });
+    installed.add(id); focus(id);
+    const list = partObjs[id], t0 = performance.now(), dur = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 950;
+    const from = FROM[id] || [0, 0.9, 0];
+    const offs = list.map(({ obj }) => {
+      const w = from === 'side' ? _v.set(Math.sign(obj.getWorldPosition(new THREE.Vector3()).x - car.position.x) * 0.75, 0, 0).clone() : new THREE.Vector3(...from);
+      return w.applyQuaternion(obj.parent.getWorldQuaternion(_q).invert());
+    });
+    list.forEach(({ meshes }) => meshes.forEach(({ mesh, mat: m }) => { mesh.material = m; }));
     if (id === 'roata') shadow.visible = true;
     const step = now => {
       const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
-      list.forEach(({ mesh }) => { mesh.position.y = mesh.userData.y0 + (1 - e) * 0.9; });
+      list.forEach(({ obj, p0 }, i) => { obj.position.copy(p0).addScaledVector(offs[i], 1 - e); });
       if (k < 1) requestAnimationFrame(step); else res();
     };
     requestAnimationFrame(step);
   });
 }
 function reset(parts) { installed = new Set(parts || []); applyParts(); }
+// The finished car comes down off the lift.
+function lower() {
+  return new Promise(res => {
+    const y0 = carY, t0 = performance.now();
+    const step = now => { const k = Math.min(1, (now - t0) / 1600), e = k * k * (3 - 2 * k); carY = y0 * (1 - e); setLift(); controls.target.y = 0.5 + carY; if (k < 1) requestAnimationFrame(step); else res(); };
+    requestAnimationFrame(step);
+  });
+}
 
 /* ---------- loop ---------- */
 let last = performance.now();
+const sph = new THREE.Spherical();
 renderer.setAnimationLoop(now => {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   if (!host || !document.body.contains(canvas)) return;
@@ -169,14 +346,25 @@ renderer.setAnimationLoop(now => {
   else if (car) car.rotation.y = 0;
   if (mode === 'show' && on) { // swing around the car to a low side view while the engine runs
     controls.autoRotate = false;
-    const sp = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target));
-    let d = (-Math.PI / 2) - sp.theta; d = Math.atan2(Math.sin(d), Math.cos(d));
-    sp.theta += d * Math.min(1, dt * 2.2); sp.phi += (1.36 - sp.phi) * Math.min(1, dt * 2.2); sp.radius = R;
-    camera.position.setFromSpherical(sp).add(controls.target);
+    sph.setFromVector3(camera.position.clone().sub(controls.target));
+    let d = (-Math.PI / 2) - sph.theta; d = Math.atan2(Math.sin(d), Math.cos(d));
+    sph.theta += d * Math.min(1, dt * 2.2); sph.phi += (1.36 - sph.phi) * Math.min(1, dt * 2.2); sph.radius = R;
+    camera.position.setFromSpherical(sph).add(controls.target);
   } else if (mode === 'show' && !controls.autoRotate && speed < 0.3) controls.autoRotate = true;
+  if (mode === 'lift' && view) {
+    sph.setFromVector3(camera.position.clone().sub(controls.target));
+    let d = view.th - sph.theta; d = Math.atan2(Math.sin(d), Math.cos(d));
+    const k = Math.min(1, dt * 3);
+    sph.theta += d * k; sph.phi += (view.ph - sph.phi) * k; sph.radius += (view.r - sph.radius) * k;
+    camera.position.setFromSpherical(sph).add(controls.target);
+    if (now > view.until) { view = null; controls.autoRotate = true; }
+  } else if (mode === 'lift') { // ease back out to the full view
+    sph.setFromVector3(camera.position.clone().sub(controls.target));
+    if (Math.abs(sph.radius - R) > 0.01) { sph.radius += (R - sph.radius) * Math.min(1, dt * 1.5); camera.position.setFromSpherical(sph).add(controls.target); }
+  }
   if (mode !== 'strip') controls.update();
   renderer.render(scene, camera);
 });
 
-window.G3D = { show, paint, drive, install, reset, ready: () => !!car, PART_MESHES };
+window.G3D = { THREE, get car() { return car; }, partObjs, camera, controls, show, paint, drive, install, reset, focus, lower, ready: () => !!car, parts: () => Object.keys(partObjs), HOME };
 window.dispatchEvent(new Event('g3d-ready'));

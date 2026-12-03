@@ -11,8 +11,8 @@ HARVEST = r"""
   const out = new Set(), add = x => { if (x && typeof x === 'string') out.add(x.replace(/\s+/g, ' ').trim()); };
   const take = it => {
     if (!it) return;
-    ['say', 'reveal', 'help', 'after'].forEach(k => add(it[k]));
-    (it.lines || []).forEach(l => add(l.ro));
+    ['say', 'reveal', 'help', 'after', 'before'].forEach(k => add(it[k]));
+    (it.lines || []).forEach(l => add(l.ro || l));
     if (it.kind === 'road') {
       add(it.word); add(`${cap1(it.word)}.`);
       it.segs.forEach((s, k) => { add(s); add(it.segs.slice(0, k + 1).join(it.join)); });
@@ -31,6 +31,7 @@ HARVEST = r"""
   }
   // the workshop asks differently at every reading and writing level
   take(workTeach());
+  PARTS.forEach(x => { take(meetCard(x)); take(funcTask(x, PARTS)); });
   for (let c = 0; c <= 10; c++) for (let w = 0; w <= 5; w++) {
     S.lv.citire = c; S.lv.scriere = w;
     for (let done = 0; done < 4; done++) { S.build.done = done; for (let k = 0; k < PARTS.length; k++) for (let n = 0; n < 6; n++) for (let r = 0; r < 4; r++) take(workTask(k, n)); }
@@ -41,8 +42,9 @@ HARVEST = r"""
   Object.values(TRACK_SAY).forEach(add);
   BREAKS.forEach(b => add(b.ro));
   PAINTS.forEach(p => add(p[1]));
-  CARS.forEach(c => { carSay(c).forEach(add); add(c.name); add(`Mașină nouă în colecție: ${c.name}, din ${c.year}!`); });
-  ['O câștigi dacă mai faci curse.', 'Uite răspunsul.', 'Ce ai citit? Alege imaginea.', 'Unde a ajuns mașina? Atinge numărul.', 'Rămâi pe traseu. Mai încearcă.',
+  CARS.forEach(c => { carSay(c).forEach(add); add(`${c.name}.`); });
+  ['Bine ai venit în garajul tău!', 'Apasă pe butonul roșu și pornim.', 'Etapă terminată!', 'Cursă perfectă! Ai făcut totul singur.', 'Mașină nouă în colecție!',
+   'O câștigi dacă mai faci curse.', 'Uite răspunsul.', 'Ce ai citit? Alege imaginea.', 'Unde a ajuns mașina? Atinge numărul.', 'Rămâi pe traseu. Mai încearcă.',
    'Mașina e gata! Ai construit-o tu.', 'Cursă terminată!', 'Încă puțin și primești o mașină nouă.', 'Ai trecut la un nivel nou.', 'Acum, o pauză.',
    'Ai condus mult azi. Fă o pauză mai lungă.', 'Ascultă din nou.', 'Așa vorbesc acum.', 'Bună! Eu sunt vocea care te ajută să înveți. Unu, doi, trei.'].forEach(add);
   for (let n = 0; n <= 100; n++) { add(String(n)); add(`${n}.`); }

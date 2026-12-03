@@ -7,3 +7,7 @@ Run in a scratch folder, not in the repo (originals are downloaded there):
 2. `python3 wiki.py` finds each article's lead image and license; `round2.py` swaps articles for words whose picture is wrong (edit its R2 table; 1 = landscape tile).
 3. `swiftc -O lift.swift -o lift`, then `python3 process.py` downloads, cuts out and draws contact sheets; `python3 review.py out.png word,word` compares original and cut-out.
 4. `python3 final.py` builds the app files. Then run the e2e walk and the WebKit check.
+
+Collector cars, car parts and single replaced word pictures (`pics/cars/<id>.webp`, `pics/parts/<id>.webp`, `pics/<word>.webp`) are listed in `extra.json`: Commons file, author, license, download address and the cut-out options (crop, trim, rotate, ellipse or poly outline, holes, mirrored).
+`python3 -I extra.py [id ...]` (in the scratch folder, with the compiled `lift` beside it) downloads, cuts out and writes them; `--sheet out.png` draws a contact sheet to look at, `--credits` puts their rows into `pics/credits.html`.
+`final.py` reads `extra.json` too, so a rebuild keeps those credit rows and leaves a replaced word picture (set `words`) alone. Wikimedia throttles original files hard: the `src` in `extra.json` is a standard thumbnail size (960, 1280 or 1920 px) wherever the photo is wider than one.

@@ -21,9 +21,11 @@ async () => {
   const it = R.items[R.i]; if (!it) return 'none';
   if (R.locked) return 'busy';
   const pickOpt = () => { const o = qa('.opt'); const b = o.find(b => b.dataset.id === String(it.ans)); if (!b) return 'MISSING ' + it.key + ' ans=' + it.ans + ' opts=' + o.map(x => x.dataset.id).join('|'); b.click(); return null; };
-  if (it.kind === 'teach') { q('#ok').click(); return 'teach'; }
+  if (it.kind === 'teach' || it.kind === 'meet') { q('#ok').click(); return it.kind; }
   if (it.kind === 'choice') return pickOpt() || 'choice:' + it.lv;
   if (it.kind === 'road') {
+    // once: ask the voice for a piece he is meant to read; the task must then count as helped
+    if (!it.model && !window.__helpTest) { q('.seg.lit').click(); window.__helpTest = R.helped === true ? 'ok' : 'FAIL'; }
     for (let k = 0; k < 30 && !R.roadDone; k++) { const g = q('#gas'); if (g) g.click(); await sl(60); }
     if (!R.roadDone) return 'MISSING road never finished ' + it.key;
     return pickOpt() || 'road:' + it.lv + (it.model ? ':model' : '');
@@ -77,11 +79,21 @@ async def main():
             if not await ride(f'first-{sub}', shots=True): errs.append(f'first ride did not finish: {sub}')
             await shot(f'02-end-{sub}')
         S = await pg.evaluate('window.PCP.S')
-        assert S['cars'] == ['f458', 'dacia1300'] and S['carRides'] == 0, f"three rides should earn the Dacia: {S['cars']} {S['carRides']}"
-        # the workshop: two rides build the whole car, then a new build starts
-        for k in range(2):
+        assert S['cars'] == ['f458', 'bmw2002'] and S['carRides'] == 0, f"three rides should earn the BMW: {S['cars']} {S['carRides']}"
+        # the Start button picks the ride: after three rides it is reading again
+        await pg.goto(BASE + '#/'); await pg.wait_for_timeout(300); await pg.click('#go'); await pg.wait_for_function('window.PCP.R && window.PCP.R.sub')
+        assert (await pg.evaluate('window.PCP.R.sub')) == 'citire', 'Start should pick reading after three rides'
+        # the showroom: his cars in colour, a tap shows one large; a car still to win stays an outline
+        await pg.goto(BASE + '#/colectie'); await pg.wait_for_timeout(500)
+        await pg.click('.card[data-car="bmw2002"]'); await pg.wait_for_timeout(200)
+        assert 'BMW 2002' in await pg.inner_text('#showcase') and await pg.locator('#showcase .carpic.own').count() == 1, 'showroom did not show the BMW'
+        await pg.click('.card[data-car="f40"]'); await pg.wait_for_timeout(200)
+        assert await pg.locator('#showcase .carpic.own').count() == 0, 'a car still to win must stay an outline'
+        await shot('02-showroom')
+        # the workshop: six stations build the whole car, then a new build starts
+        for k in range(6):
             await pg.goto(BASE + '#/'); await pg.goto(BASE + '#/atelier')
-            if not await ride(f'work-{k}', shots=(k == 0)): errs.append(f'workshop ride {k} did not finish')
+            if not await ride(f'work-{k}', shots=(k in (0, 1))): errs.append(f'workshop ride {k} did not finish')
             await shot(f'03-work-end-{k}')
         S = await pg.evaluate('window.PCP.S')
         assert S['build']['done'] == 1 and S['build']['parts'] == [], f"the workshop car should be finished: {S['build']}"
@@ -127,6 +139,7 @@ async def main():
         json.dump(sorted(set(said)), open(f'{OUT}/said.json', 'w'), ensure_ascii=False, indent=0)
         noclip = sorted(set(await pg.evaluate('window.__noClip || []')))
         if noclip: print(f'NO CLIP ({len(noclip)}):', noclip[:12])
+        assert (await pg.evaluate('window.__helpTest')) == 'ok', 'a tap for help on a reading task did not count as help'
         print('KINDS:', sorted(kinds))
         print('ERRORS:', 'none' if not errs else errs)
         await b.close()

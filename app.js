@@ -1,7 +1,8 @@
 'use strict';
-// Turbo: reading, numbers and writing by ear, for a 9-year-old who loves real cars.
-// A dark garage with a 3D car, rides that are short lessons (the car only moves between
-// tasks), a workshop where he builds the car part by part, and a collection of real cars.
+// Turbo: reading, writing and numbers for a 9-year-old who loves real cars.
+// A dark garage with a 3D car and one Start button, rides that are short lessons (the car only
+// moves between tasks), a workshop where he builds the car station by station, and a showroom
+// of real cars. He reads first: the voice confirms after his answer and helps only when asked.
 // Method and sources: RESEARCH.md. Plan: PLAN.md.
 
 const ROUND = 6; // tasks per ride: short enough to hold attention (RESEARCH.md d)
@@ -17,6 +18,7 @@ const STR = {
     newLevel: 'Nivel nou', pause: 'Pauză', longBreak: 'Ai condus mult azi. Acum fă o pauză mai lungă.',
     newLetter: 'Literă nouă', learn: 'Învățăm ceva nou', workshop: 'Atelierul', whatRead: 'Ce ai citit?', where: 'Unde a ajuns?',
     noVoice: 'Nu găsesc o voce în limba română pe acest aparat.', loading: 'Se încarcă garajul',
+    go: 'Start', newPart: 'Piesă nouă', perfect: 'Cursă perfectă', stationDone: 'Etapă terminată', tapCar: 'Atinge mașina', garage: 'Garaj', next: 'Mai departe', yours: 'E a ta',
   },
   en: {
     citire: 'Reading', matematica: 'Numbers', scriere: 'Writing', atelier: 'The workshop',
@@ -27,13 +29,19 @@ const STR = {
     newLevel: 'New level', pause: 'Break', longBreak: 'You drove a lot today. Time for a longer break.',
     newLetter: 'New letter', learn: 'Something new', workshop: 'The workshop', whatRead: 'What did you read?', where: 'Where did it stop?',
     noVoice: 'No Romanian voice found on this device.', loading: 'Loading the garage',
+    go: 'Start', newPart: 'New part', perfect: 'Perfect ride', stationDone: 'Stage finished', tapCar: 'Tap the car', garage: 'Garage', next: 'Next', yours: 'It is yours',
   },
 };
 const t = k => STR[L()][k] ?? STR.ro[k];
 const PRAISE = [['Bravo!', 'Well done!'], ['Foarte bine!', 'Very good!'], ['Super!', 'Super!'], ['Ai reușit!', 'You did it!'], ['Excelent!', 'Excellent!'], ['Ca un campion!', 'Like a champion!']];
 const TRY = [['Mai încearcă.', 'Try again.'], ['Aproape! Mai încearcă o dată.', 'Almost! Try once more.']];
 const TRACK_SAY = { citire: 'Citim. Pornim!', matematica: 'Socotim. Pornim!', scriere: 'Scriem. Pornim!', atelier: 'Atelierul. Construim mașina.' };
-const TRACK_IC = { citire: 'Aa', matematica: '12', scriere: '✎' };
+const TRACK_IC = { citire: 'Aa', scriere: ART.icon('pencil'), atelier: ART.icon('wrench'), matematica: '12' };
+const HOME_ORDER = ['citire', 'scriere', 'atelier', 'matematica']; // reading and writing first
+// The Start button picks the ride: reading and writing twice as often as the workshop and numbers.
+const nextRide = () => ['citire', 'scriere', 'atelier', 'citire', 'scriere', 'matematica'][S.rides % 6];
+// He reads the instruction himself once he reads sentences; before that, and whenever the voice is the task, it is spoken.
+const autoSay = it => !!it.hear || S.lv.citire < 7;
 const nm2 = pair => pair[L() === 'en' ? 1 : 0];
 const carOf = id => CARS.find(c => c.id === id);
 const de = n => (n % 100 >= 1 && n % 100 <= 19 ? '' : 'de '); // "570 de cai putere", "110 cai putere"
@@ -69,6 +77,9 @@ function pickRound(sub) {
   const rest = shuffle(body);
   fresh.forEach((u, j) => rest.splice(Math.min(rest.length, 1 + j), 0, mk(lv, u, 1, sub)));
   fresh.forEach(u => rest.push(mk(lv, u, 2, sub)));
+  // warm-up lap: the ride opens with the task he knows best, so it starts with a success
+  const box = x => (S.units[x.key] || { b: 0 }).b, warm = rest.filter(x => box(x) >= 1).sort((a, b) => box(b) - box(a))[0];
+  if (warm) { rest.splice(rest.indexOf(warm), 1); return [warm, ...seq, ...rest]; }
   return [...seq, ...rest];
 }
 
@@ -101,20 +112,33 @@ function advanceCollection() {
   if (S.carRides >= RIDES_PER_CAR) { S.carRides = 0; S.cars.push(nextCar.id); return { won: nextCar }; }
   return { next: nextCar, k: S.carRides };
 }
+// A car photo. frac = how much of it is uncovered: 1 = his, 0 = a dark outline, between = the next one.
+function carPic(c, frac) {
+  const src = `pics/cars/${c.id}.webp`;
+  return `<span class="carpic${frac >= 1 ? ' own' : ''}"><img class="sil" src="${src}" alt="" draggable="false">${frac > 0 && frac < 1 ? `<img class="col" src="${src}" alt="" draggable="false" style="clip-path:inset(0 ${Math.round((1 - frac) * 100)}% 0 0)">` : ''}</span>`;
+}
+const carFrac = c => (S.cars.includes(c.id) ? 1 : c === CARS.find(x => !S.cars.includes(x.id)) ? (S.carRides || 0) / RIDES_PER_CAR : 0);
 function carCard(c, opts = {}) {
   const own = S.cars.includes(c.id);
   return `<button type="button" class="card${own ? ' own' : ''}${opts.big ? ' big' : ''}" data-car="${c.id}">
-    ${ART.silhouette(c.body, c.col, !own)}<span class="n">${esc(c.name)}</span><span class="y">${c.year}</span>
+    ${carPic(c, carFrac(c))}<span class="n">${esc(c.name)}</span>
     ${opts.big && own ? `<span class="spec"><span>${c.year}</span><span>${esc(c.eng)}</span><span>${c.cp} CP</span></span>` : ''}
     ${opts.pips != null ? `<span class="pips" aria-hidden="true">${Array.from({ length: RIDES_PER_CAR }, (_, k) => `<i class="${k < opts.pips ? 'on' : ''}"></i>`).join('')}</span>` : ''}</button>`;
 }
-function bindCards() {
+function bindCards(onPick) {
   $$('.card[data-car]').forEach(b => b.onclick = () => {
-    const c = carOf(b.dataset.car); SFX.pop();
-    speakSeq(S.cars.includes(c.id) ? carSay(c) : [c.name, 'O câștigi dacă mai faci curse.']);
+    const c = carOf(b.dataset.car), own = S.cars.includes(c.id);
+    if (own) SFX.rev(); else SFX.pop();
+    if (onPick) onPick(c, own);
+    speakSeq(own ? carSay(c) : [`${c.name}.`, 'O câștigi dacă mai faci curse.']);
   });
 }
-const partsRow = (cls = '') => `<div class="parts-row ${cls}" aria-hidden="true">${PARTS.map(x => `<span class="${S.build.parts.includes(x.id) ? 'on' : ''}" data-p="${x.id}">${ART.partIcon(x.id)}</span>`).join('')}</div>`;
+// The station on the lift: its parts as photos, lit once they are on the car.
+function stationStrip() {
+  const k = Math.min(S.build.parts.length, PARTS.length - 1), st = PARTS[k].st;
+  return `<div class="st-strip" aria-hidden="true"><span class="st-dots">${STATIONS.map((_, j) => `<i class="${j < st ? 'done' : j === st ? 'now' : ''}"></i>`).join('')}</span>
+    <span class="st-parts">${PARTS.filter(x => x.st === st).map(x => `<span class="${S.build.parts.includes(x.id) ? 'on' : ''}" data-p="${x.id}"><img src="pics/parts/${x.id}.webp" alt="" draggable="false"></span>`).join('')}</span></div>`;
+}
 
 /* ---------- shared bits ---------- */
 function langPill() {
@@ -126,7 +150,9 @@ document.addEventListener('click', e => {
   S.lang = b.dataset.lang; save();
   if (R && R.endDraw) R.endDraw(); else if (R) retext(); else route();
 });
-document.addEventListener('click', e => { const w = e.target.closest('.w[data-say]'); if (w) { kick(); speak(w.dataset.say); } });
+document.addEventListener('click', e => { const w = e.target.closest('.w[data-say]'); if (w) { kick(); helped(); speak(w.dataset.say); } });
+// Asking the voice for the text he is meant to read is fine, but the task then comes back another day.
+function helped() { const it = R && cur(); if (it && !it.hear && !R.locked) R.helped = true; }
 function retext() {
   $$('[data-t]').forEach(el => { el.textContent = t(el.dataset.t); });
   const lp = $('.lang'); if (lp) lp.outerHTML = langPill();
@@ -143,6 +169,7 @@ function holdToOpen(btn, fn) {
 }
 
 /* ---------- garage (home) ---------- */
+let greeted = false;
 function renderHome() {
   R = null; document.body.dataset.sub = '';
   const f = carOf('f458'), nextCar = CARS.find(c => !S.cars.includes(c.id));
@@ -150,28 +177,55 @@ function renderHome() {
     <header class="top">${mark()}${langPill()}</header>
     <section class="stage3d show" id="st3">${fallbackCar()}
       <div class="loading" data-t="loading">${t('loading')}</div>
-      <div class="hint">${I.spin}<span data-t="spin">${t('spin')}</span></div>
+      <div class="hint">${I.spin}<span data-t="tapCar">${t('tapCar')}</span></div>
       <div class="plate"><div class="name">${esc(f.name)}</div><div class="spec"><span>${f.year}</span><span>${f.eng}</span><span>${f.cp} CP</span></div></div>
-      <button type="button" class="engine" id="engine" aria-label="${t('start')}">${I.power}</button>
     </section>
     <div class="paints" role="group">${PAINTS.map(([c, ro, en]) => `<button type="button" data-paint="${c}" style="--sw:${c}" aria-label="${esc(L() === 'en' ? en : ro)}" aria-pressed="${S.paint === c}"></button>`).join('')}</div>
-    <a class="work-card" href="#/atelier"><span class="wc-txt"><b data-t="atelier">${t('atelier')}</b><small data-t="atelierSub">${t('atelierSub')}</small></span><span class="go" aria-hidden="true">${I.next}</span>${partsRow()}</a>
-    <h2 data-t="pickRace">${t('pickRace')}</h2>
-    <nav class="tracks">${SUBS.map(s => `<a class="track" data-s="${s}" href="#/cursa/${s}"><span class="bar"></span><span class="ic" aria-hidden="true">${TRACK_IC[s]}</span><span class="tt"><b data-t="${s}">${t(s)}</b><small data-t="${s}Sub">${t(s + 'Sub')}</small></span><span class="go" aria-hidden="true">${I.next}</span></a>`).join('')}</nav>
-    <h2 data-t="collection">${t('collection')}</h2>
-    <div class="shelf">${CARS.map(c => carCard(c, { pips: nextCar && c.id === nextCar.id ? S.carRides : null })).join('')}</div>
+    <a class="go-btn" id="go" href="#/pornim"><span class="go-ring" aria-hidden="true">${I.gas}</span><b data-t="go">${t('go')}</b></a>
+    <nav class="home-tiles">${HOME_ORDER.map(s => `<a class="tile-nav" data-s="${s}" href="${s === 'atelier' ? '#/atelier' : '#/cursa/' + s}"><span class="ic" aria-hidden="true">${TRACK_IC[s]}</span><b data-t="${s}">${t(s)}</b></a>`).join('')}</nav>
+    <a class="coll-card" href="#/colectie"><span class="cc-txt"><b data-t="collection">${t('collection')}</b>${nextCar ? `<span class="pips" aria-hidden="true">${Array.from({ length: RIDES_PER_CAR }, (_, k) => `<i class="${k < S.carRides ? 'on' : ''}"></i>`).join('')}</span>` : ''}</span>
+      <span class="cc-cars" aria-hidden="true">${S.cars.slice(-2).map(id => carPic(carOf(id), 1)).join('')}${nextCar ? carPic(nextCar, carFrac(nextCar)) : ''}</span></a>
     <footer class="foot"><button type="button" id="adults" class="adults">${I.gear}<span data-t="adults">${t('adults')}</span></button>
-      <p class="credit">3D: Ferrari 458 Italia, model by vicent091036 (Sketchfab), from the three.js examples. Photos: Wikimedia Commons, <a href="pics/credits.html">credits</a>.</p></footer>`;
+      <p class="credit">3D: Ferrari 458 Italia, model by vicent091036 (Sketchfab), from the three.js examples. Photos: Wikimedia Commons, <a href="pics/credits.html">credits</a>. Sounds: <a href="sfx/credits.html">credits</a>.</p></footer>`;
   G3.show($('#st3'), 'show', { paint: S.paint });
-  $('#engine').onclick = () => { SFX.rev(true); G3.call('drive', 2.8); bounce($('#engine')); };
+  // tapping the car starts its engine; a drag only turns it
+  let down = null;
+  const st = $('#st3');
+  st.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY, Date.now()]; });
+  st.addEventListener('pointerup', e => {
+    if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 10 || Date.now() - down[2] > 500) return;
+    SFX.rev(true); G3.call('drive', 2.8);
+  });
+  // the garage speaks once, on the first touch that is not already a choice
+  view.addEventListener('pointerdown', e => {
+    if (greeted || e.target.closest('a, button')) return; greeted = true;
+    setTimeout(() => { if (!R && !location.hash.replace(/^#\/?/, '')) speakSeq(['Bine ai venit în garajul tău!', 'Apasă pe butonul roșu și pornim.']); }, 1500);
+  });
   $$('[data-paint]').forEach(b => b.onclick = () => {
     S.paint = b.dataset.paint; save(); G3.call('paint', S.paint); SFX.pop();
     $$('[data-paint]').forEach(x => x.setAttribute('aria-pressed', x === b));
     const fb2 = $('#st3 .fallback'); if (fb2) fb2.innerHTML = ART.draw('car', { col: S.paint });
     speak(PAINTS.find(x => x[0] === S.paint)[1]);
   });
-  bindCards();
   holdToOpen($('#adults'), () => { location.hash = '#/adulti'; });
+}
+
+/* ---------- showroom: every car as a real photo; the ones still to win are dark outlines ---------- */
+function renderShowroom() {
+  R = null; document.body.dataset.sub = '';
+  let sel = carOf(S.cars[S.cars.length - 1]);
+  const show = () => {
+    const own = S.cars.includes(sel.id);
+    $('#showcase').innerHTML = `${carPic(sel, carFrac(sel))}<div class="sc-txt"><div class="name">${esc(sel.name)}</div>${own ? `<div class="spec"><span>${sel.year}</span><span>${esc(sel.eng)}</span><span>${sel.cp} CP</span></div>` : ''}</div>`;
+    $$('.card[data-car]').forEach(b => b.classList.toggle('sel', b.dataset.car === sel.id));
+  };
+  view.innerHTML = `
+    <header class="rtop"><a class="icon-btn" href="#/" aria-label="${t('home')}">${I.back}</a><span class="r-title" data-t="collection">${t('collection')}</span>${langPill()}</header>
+    <section class="showcase" id="showcase"></section>
+    <div class="grid">${CARS.map(c => carCard(c)).join('')}</div>
+    <a class="go-btn small" href="#/pornim"><span class="go-ring" aria-hidden="true">${I.gas}</span><b data-t="go">${t('go')}</b></a>`;
+  show();
+  bindCards(c => { sel = c; show(); });
 }
 function bounce(el) { if (reduceMotion || !el) return; el.classList.remove('bounce'); void el.offsetWidth; el.classList.add('bounce'); }
 window.addEventListener('g3d-model', () => { $$('.stage3d').forEach(el => el.classList.add('live')); });
@@ -183,29 +237,24 @@ const cur = () => (R && R.items ? R.items[R.i] : null);
 function startRide(sub) {
   hush(); clearIdle();
   const work = sub === 'atelier';
-  R = { sub, work, items: work ? workRound() : pickRound(sub), i: 0, requeued: new Set(), done: [] };
+  R = { sub, work, items: work ? workRound() : pickRound(sub), i: 0, requeued: new Set(), done: [], res: {} };
+  if (work) R.station = PARTS[Math.min(S.build.parts.length, PARTS.length - 1)].st;
   const my = R;
   document.body.dataset.sub = sub;
   view.innerHTML = `<div class="ride${work ? ' work' : ''}">
     <header class="rtop"><a class="icon-btn" href="#/" aria-label="${t('home')}">${I.back}</a><span class="r-title" data-t="${sub}">${t(sub)}</span>${langPill()}</header>
     <div class="stage3d ${work ? 'lift' : 'strip'}" id="st3" aria-hidden="true">${fallbackCar()}
-      ${work ? partsRow('on-stage') : '<div class="lap" id="lap"></div>'}
-      <div class="lights" id="lights"><span></span><span></span><span></span></div></div>
-    <section class="task" id="task"></section>
-    <div class="fb" id="fb" role="status" aria-live="polite"></div></div>`;
+      ${work ? stationStrip() : ''}<div class="lap" id="lap"></div>
+      <div class="lights" id="lights"><span></span><span></span><span></span></div>
+      <div class="fb" id="fb" role="status" aria-live="polite"></div></div>
+    <section class="task" id="task"></section></div>`;
   G3.show($('#st3'), work ? 'lift' : 'strip', { paint: S.paint, parts: work ? S.build.parts : null });
   lap();
   intro(my).then(() => { if (R === my) renderCard(); });
 }
-function workRound() {
-  const out = [];
-  if (!S.seenWork) out.push(Object.assign(workTeach(), { sub: 'atelier', workTeach: true }));
-  for (let k = S.build.parts.length, n = 0; k < PARTS.length && n < 6; k++, n++) out.push(workTask(k, n));
-  return out;
-}
 function lap() {
   const el = $('#lap'); if (!el || !R) return;
-  el.innerHTML = R.items.map((_, k) => `<i class="${k < R.i ? 'on' : ''}"></i>`).join('');
+  el.innerHTML = R.items.map((_, k) => `<i class="${k < R.i ? 'on' : ''}${R.res[k] ? ' gold' : ''}"></i>`).join(''); // gold = read or solved alone, first try
 }
 async function intro(my) {
   const lights = $('#lights'), ls = $$('#lights span');
@@ -214,20 +263,20 @@ async function intro(my) {
   speak(TRACK_SAY[my.sub]);
   for (let k = 0; k < 3 && !skip; k++) { await sleep(reduceMotion ? 200 : 600); if (R !== my) return; ls[k].classList.add('red'); SFX.beep(); }
   await sleep(skip ? 0 : 500); if (R !== my) return;
-  ls.forEach(l => { l.classList.remove('red'); l.classList.add('green'); }); SFX.beep(true);
+  ls.forEach(l => { l.classList.remove('red'); l.classList.add('green'); }); SFX.beep(true); if (!my.work) SFX.away();
   await sleep(450); if (R !== my) return;
   lights.classList.remove('on');
 }
 // Between tasks only: the car drives a stretch and the lap bar fills one more segment.
 function drive() {
-  lap(); SFX.rev();
-  if (!R || !R.work) G3.call('drive', reduceMotion ? 0.5 : 1.1);
+  lap();
+  if (!R || !R.work) { SFX.rev(); G3.call('drive', reduceMotion ? 0.5 : 1.1); }
 }
-// Workshop: the part goes on the car with a rattle and a clunk.
+// Workshop: the part goes on the car with a ratchet (wheels: the air tool) and a clunk.
 function installPart(id) {
   if (!S.build.parts.includes(id)) { S.build.parts.push(id); save(); }
-  SFX.clunk();
-  const el = $(`.parts-row [data-p="${id}"]`); if (el) el.classList.add('on');
+  SFX.clunk(id === 'roata');
+  const el = $(`.st-parts [data-p="${id}"]`); if (el) el.classList.add('on');
   return G3.api && G3.api.ready() ? G3.call('install', id) : sleep(400);
 }
 function capText(it) { return it.cap ? it.cap[L()] : it.say; }
@@ -238,12 +287,13 @@ function renderCard() {
   clearIdle(); hideFb();
   if (!R) return;
   if (R.i >= R.items.length) return finishRide();
-  const it = cur(); R.tries = 0; R.locked = false; R.idleUsed = false; R.autoTrace = null;
-  const task = $('#task'); task.className = `task k-${it.kind}`;
-  ({ teach: renderTeach, choice: renderChoice, road: renderRoad, line: renderLine, build: renderBuild, trace: renderTrace })[it.kind](it);
-  if (it.kind === 'teach') return;
+  const it = cur(); R.tries = 0; R.locked = false; R.idleUsed = false; R.autoTrace = null; R.helped = false;
+  const task = $('#task'); task.className = `task k-${it.kind}${it.stage || it.kind !== 'choice' ? '' : ' bare'}`;
+  ({ teach: renderTeach, meet: renderMeet, choice: renderChoice, road: renderRoad, line: renderLine, build: renderBuild, trace: renderTrace })[it.kind](it);
+  if (it.kind === 'teach' || it.kind === 'meet') return;
+  if (R.work && it.part) G3.call('focus', it.part);
   $('#sayBtn').onclick = () => { kick(); speak(it.say); };
-  if (it.kind !== 'road' && it.kind !== 'build') setTimeout(() => { if (cur() === it) speak(it.say); }, 350);
+  if (it.kind !== 'road' && it.kind !== 'build' && autoSay(it)) setTimeout(() => { if (cur() === it) speak(it.say); }, 350);
   armIdle();
 }
 function next(it) {
@@ -261,10 +311,11 @@ function tryAgain(it) {
 async function success(it, before) {
   clearIdle(); SFX.good(); R.locked = true;
   const p = pick(PRAISE); fb(p, 'good');
-  record(it, R.tries === 0); R.done.push(R.tries === 0);
+  const alone = R.tries === 0 && !R.helped; if (before == null) before = it.before;
+  record(it, alone); R.done.push(alone); if (alone) R.res[R.i] = 1;
   if (it.claps) await playClaps(it.claps);
   const inst = it.part ? installPart(it.part) : null;
-  await Promise.race([speakSeq([before, p[0], it.after]), sleep(5200)]);
+  await Promise.race([speakSeq([before, p[0], it.after]), sleep(4200 + 80 * ((before || '') + (it.after || '')).length)]);
   if (inst) await Promise.race([inst, sleep(1200)]);
   await sleep(250);
   next(it);
@@ -279,6 +330,26 @@ async function reveal(it) {
   next(it);
 }
 
+/* a new part in the workshop: he reads the name first, then the voice says it and what the part does */
+function renderMeet(it) {
+  const x = PT[it.part0];
+  $('#task').innerHTML = `<div class="meet"><p class="kicker" data-t="newPart">${t('newPart')}</p>
+    <div class="m-photo">${partPic(x.id, true)}</div>
+    <div class="m-word" id="mword">${it.segs.map((sg, k) => `<span class="sy${k % 2 ? ' alt' : ''}">${esc(sg)}</span>`).join('')}</div>
+    <p class="m-does">${esc(x.does)}${L() === 'en' ? ` <span class="muted">(${esc(x.en)})</span>` : ''}</p>
+    <div class="t-actions"><button type="button" class="say small" id="replay" aria-label="${t('listenAgain')}">${I.speaker}</button><button type="button" class="btn primary" id="ok">${I.gas}<span data-t="next">${t('next')}</span></button></div></div>`;
+  G3.call('focus', x.id);
+  const play = async () => {
+    const run = R.teachRun = (R.teachRun || 0) + 1, sy = $$('#mword .sy');
+    for (let k = 0; k < sy.length; k++) { if (!R || R.teachRun !== run || cur() !== it) return; sy.forEach((el, j) => el.classList.toggle('lit', j <= k)); await sleep(reduceMotion ? 60 : 420); }
+    if (!R || R.teachRun !== run || cur() !== it) return;
+    await speakSeq(it.lines);
+  };
+  $('#replay').onclick = play;
+  $('#ok').onclick = () => { hush(); S.partSeen[x.id] = (S.partSeen[x.id] || 0) + 1; save(); next(it); };
+  setTimeout(() => { if (cur() === it) play(); }, 1500); // a moment to read it himself first
+}
+
 /* teach cards */
 function renderTeach(it) {
   $('#task').innerHTML = `<div class="teach"><p class="kicker" data-t="${it.kicker || 'learn'}">${t(it.kicker || 'learn')}</p>${it.visual ? `<div class="t-visual">${it.visual}</div>` : ''}
@@ -290,7 +361,7 @@ function renderTeach(it) {
 }
 async function playTeach(it) {
   const run = R.teachRun = (R.teachRun || 0) + 1;
-  const objsEl = $$('.t-visual .obj');
+  const objsEl = $$('.t-visual .obj, .t-visual [data-step]');
   objsEl.forEach(o => o.classList.remove('lit'));
   for (let k = 0; k < it.lines.length; k++) {
     if (!R || R.teachRun !== run || cur() !== it) return;
@@ -307,9 +378,11 @@ async function playTeach(it) {
 const isSignOpt = o => /class="(num|wd|glyph)/.test(o.html);
 function renderChoice(it) {
   const signs = isSignOpt(it.opts[0]);
+  const lens = it.opts.map(o => o.html.replace(/<[^>]+>/g, '').length);
+  const stack = signs && (Math.max(...lens) > 6 || lens.reduce((a, b) => a + b, 0) > 14);
   $('#task').innerHTML = `${promptRow(it)}${it.stage ? `<div class="stage">${it.stage}</div>` : ''}
-    ${it.claps ? `<button type="button" class="btn ghost clap-btn" id="clapBtn"><span aria-hidden="true">👏</span><span data-t="clapWithMe">${t('clapWithMe')}</span></button>` : ''}
-    <div class="opts${signs ? ' signs' : ' cards'}">${it.opts.map(o => `<button type="button" class="opt" data-id="${esc(o.id)}">${signs ? ART.sign(o.html) : o.html}</button>`).join('')}</div>`;
+    ${it.claps ? `<button type="button" class="btn ghost clap-btn" id="clapBtn"><span class="beats" aria-hidden="true"><i></i><i></i></span><span data-t="clapWithMe">${t('clapWithMe')}</span></button>` : ''}
+    <div class="opts${signs ? ' signs' : ' cards'}${stack ? ' stack' : ''}">${it.opts.map(o => `<button type="button" class="opt" data-id="${esc(o.id)}">${signs ? ART.sign(o.html) : o.html}</button>`).join('')}</div>`;
   $$('.opt').forEach(b => b.onclick = () => choose(b, it));
   if (it.claps) $('#clapBtn').onclick = () => { kick(); playClaps(it.claps); };
   if (it.count) { let k = 0; $$('.stage .obj:not(.gone)').forEach(o => o.onclick = () => { kick(); if (o.classList.contains('lit')) return; o.classList.add('lit'); k++; speak(String(k)); }); }
@@ -333,29 +406,29 @@ function renderRoad(it) {
   const draw = () => {
     $('#task').innerHTML = `${promptRow(it)}
       <button type="button" class="readout${it.join ? ' sent' : ''}" id="readout">${esc(R.roadDone ? it.word : sofar())}</button>
-      <div class="sroad${it.join ? ' words' : ''}">${it.segs.map((s, k) => `<button type="button" class="seg${k <= R.step ? ' lit' : ''}${k === R.step && !R.roadDone ? ' now' : ''}" data-k="${k}"${k > R.step ? ' disabled' : ''}>${k === R.step && !R.roadDone ? `<span class="mini" aria-hidden="true">${veh('car')}</span>` : ''}<span class="sg">${k <= R.step ? esc(s) : ''}</span></button>`).join('')}<span class="s-flag" aria-hidden="true">🏁</span></div>
+      <div class="sroad${it.join ? ' words' : ''}">${it.segs.map((s, k) => `<button type="button" class="seg${k <= R.step ? ' lit' : ''}${k === R.step && !R.roadDone ? ' now' : ''}" data-k="${k}"${k > R.step ? ' disabled' : ''}>${k === R.step && !R.roadDone ? `<span class="mini" aria-hidden="true">${veh('car')}</span>` : ''}<span class="sg">${k <= R.step ? esc(s) : ''}</span></button>`).join('')}<span class="s-flag" aria-hidden="true"></span></div>
       ${R.roadDone
         ? `<p class="ask" data-t="whatRead">${t('whatRead')}</p><div class="opts cards">${it.opts.map(o => `<button type="button" class="opt" data-id="${esc(o.id)}">${o.html}</button>`).join('')}</div>`
         : `<button type="button" class="gas" id="gas">${I.gas}<span data-t="gas">${t('gas')}</span></button>`}`;
     $('#sayBtn').onclick = () => { kick(); speak(it.say); };
-    $('#readout').onclick = () => { kick(); speak(R.roadDone ? it.word : sofar()); };
-    $$('.seg').forEach(b => b.onclick = () => { kick(); if (!b.disabled) speak(it.segs[+b.dataset.k]); });
+    $('#readout').onclick = () => { kick(); helped(); speak(R.roadDone ? it.word : sofar()); };
+    $$('.seg').forEach(b => b.onclick = () => { kick(); if (!b.disabled) { helped(); speak(it.segs[+b.dataset.k]); } });
     if (R.roadDone) $$('.opt').forEach(b => b.onclick = () => choose(b, it, it.model ? '' : `${cap1(it.word)}.`));
     else $('#gas').onclick = gas;
   };
   const gas = async () => {
-    if (R.locked) return; kick(); SFX.rev();
+    if (R.locked) return; kick(); SFX.pop();
     if (R.step < it.segs.length - 1) {
       R.step++; draw();
       if (it.model) await speakSeq(it.join ? [it.segs[R.step]] : [it.segs[R.step], sofar()], 0.9);
     } else {
       R.roadDone = true; draw();
       if (it.model) await speakSeq([`${cap1(it.word)}.`, 'Ce ai citit? Alege imaginea.']);
-      else speak('Ce ai citit? Alege imaginea.');
+      else if (autoSay(it)) speak('Ce ai citit? Alege imaginea.');
     }
   };
   draw();
-  setTimeout(async () => { if (cur() !== it) return; const ok = await speak(it.say); if (ok && it.model && cur() === it && R.step === 0) speak(it.segs[0], 0.9); }, 350);
+  setTimeout(async () => { if (cur() !== it || !(it.model || autoSay(it))) return; const ok = await speak(it.say); if (ok && it.model && cur() === it && R.step === 0) speak(it.segs[0], 0.9); }, 350);
 }
 
 /* number road: the car moves along 0 to 10 like a board game piece */
@@ -387,7 +460,7 @@ function renderLine(it) {
     if (R.hopsLeft === 0 && cur() === it) {
       $('#gas').remove(); stopsEl.forEach(b => { b.disabled = false; });
       const q = $('.ask') || document.createElement('p'); q.className = 'ask'; q.dataset.t = 'where'; q.textContent = t('where'); $('.nline').after(q);
-      speak('Unde a ajuns mașina? Atinge numărul.');
+      if (autoSay(it)) speak('Unde a ajuns mașina? Atinge numărul.');
     }
   };
 }
@@ -404,7 +477,7 @@ function renderBuild(it) {
       const end = starts[g + 1] ?? it.target.length;
       html += `<span class="sgroup">${R.slots.slice(s, end).map((ti, j) => { const k = s + j; return `<button type="button" class="slot${ti != null ? ' filled' : ''}${R.fixed[k] ? ' fixed' : ''}" data-k="${k}">${ti != null ? esc(it.tiles[ti]) : ''}</button>`; }).join('')}</span>`;
     });
-    $('#build').innerHTML = `<div class="trailer${it.words ? ' words' : ''}${it.letters ? ' letters' : ''}"><div class="slots">${html}</div><div class="axle" aria-hidden="true"><i></i><i></i></div></div>
+    $('#build').innerHTML = `<div class="trailer${it.words ? ' words' : ''}${it.letters ? ' letters' : ''}${!it.words && !it.letters && it.target.length >= 5 ? ' many' : ''}"><div class="slots">${html}</div><div class="axle" aria-hidden="true"><i></i><i></i></div></div>
       <div class="tiles${it.words ? ' words' : ''}">${it.tiles.map((x, k) => `<button type="button" class="tile${used.has(k) ? ' used' : ''}" data-ti="${k}" ${used.has(k) ? 'tabindex="-1" aria-hidden="true"' : ''}>${esc(x)}</button>`).join('')}</div>`;
     $$('.tile').forEach(b => b.onclick = () => {
       if (R.locked) return; kick(); const k = +b.dataset.ti; if (used.has(k)) return;
@@ -417,7 +490,7 @@ function renderBuild(it) {
   };
   $('#task').innerHTML = `${promptRow(it)}<div class="stage small">${it.stage}</div><div id="build"></div>`;
   draw();
-  setTimeout(async () => { if (cur() !== it) return; const ok = await speak(it.say); if (ok && it.sylls && cur() === it) speak(it.sylls[0], 0.9); }, 350);
+  setTimeout(async () => { if (cur() !== it || !autoSay(it)) return; const ok = await speak(it.say); if (ok && it.sylls && cur() === it) speak(it.sylls[0], 0.9); }, 350);
 }
 function checkBuild(it, draw) {
   if (!R || cur() !== it || R.locked) return;
@@ -488,36 +561,41 @@ async function renderTrace(it) {
 /* end of a ride: the lap is complete, the collection moves on, a movement break */
 function finishRide() {
   clearIdle(); S.rides++; sessionRides++;
-  const sub = R.sub, work = R.work;
+  const sub = R.sub, work = R.work, station = R.station;
+  const perfect = !work && R.done.length >= 3 && R.done.every(Boolean);
+  const stDone = work && PARTS.filter(x => x.st === station).every(x => S.build.parts.includes(x.id));
   let carDone = false;
   if (work && S.build.parts.length >= PARTS.length) { carDone = true; S.build.done++; }
   const col = advanceCollection(), up = work ? null : adjustLevel(sub);
   save();
   const many = sessionRides >= 3, br = pick(BREAKS);
   lap(); SFX.fanfare();
-  if (carDone) { setTimeout(() => { SFX.rev(true); G3.call('drive', 2.8); }, 700); }
+  // the finished car comes down from the lift, the engine starts and it drives off
+  if (carDone) { G3.call('lower'); SFX.air(); setTimeout(() => { SFX.rev(true); G3.call('drive', 2.8); }, 1600); }
+  const title = carDone ? t('carDone') : work && stDone ? t('stationDone') : perfect ? t('perfect') : t('finished');
   const draw = () => {
     $('#task').className = 'task k-end';
-    $('#task').innerHTML = `<div class="end"><p class="kicker">${t(sub)}</p><h1>${carDone ? t('carDone') : t('finished')}</h1>
+    $('#task').innerHTML = `<div class="end"><p class="kicker${perfect ? ' gold' : ''}">${work && !carDone ? esc(STATIONS[station][L()]) : t(sub)}</p><h1>${title}</h1>
       ${col.won ? `<div class="reward won"><p class="kicker gold">${t('newCar')}</p>${carCard(col.won, { big: true })}</div>`
         : col.next ? `<div class="reward"><p class="kicker">${t('nextCar')}</p>${carCard(col.next, { pips: col.k })}</div>`
         : `<p class="muted">${t('allCars')}</p>`}
       ${up ? `<p class="lvl">${t('newLevel')}: <strong>${esc(up[L()])}</strong></p>` : ''}
-      <div class="break"><span class="b-ic" aria-hidden="true">${br.e}</span><div><p class="kicker">${t('pause')}</p><p>${esc(many ? t('longBreak') : br[L()])}</p></div></div>
+      <div class="break"><span class="b-ic" aria-hidden="true">${ART.icon(br.ic)}</span><div><p class="kicker">${t('pause')}</p><p>${esc(many ? t('longBreak') : br[L()])}</p></div></div>
       <div class="actions"><button type="button" class="btn primary" id="again">${I.gas}<span>${t('again')}</span></button><a class="btn ghost" href="#/">${t('home')}</a></div></div>`;
-    $('#again').onclick = () => { hush(); startRide(sub); };
+    $('#again').onclick = () => { hush(); startRide(nextRide()); };
     const lp = $('.lang'); if (lp) lp.outerHTML = langPill();
     bindCards();
   };
   R.items = []; R.i = 0; R.endDraw = draw;
   draw();
-  if (carDone) S.build.parts = [], save(); // the next workshop ride starts a new car
-  const colSay = col.won ? `Mașină nouă în colecție: ${col.won.name}, din ${col.won.year}!` : col.next ? 'Încă puțin și primești o mașină nouă.' : '';
-  speakSeq([carDone ? 'Mașina e gata! Ai construit-o tu.' : 'Cursă terminată!', colSay, up ? 'Ai trecut la un nivel nou.' : '', 'Acum, o pauză.', many ? 'Ai condus mult azi. Fă o pauză mai lungă.' : br.ro]);
+  if (carDone) { S.build.parts = []; save(); } // the next workshop ride starts a new car
+  const colSay = col.won ? [`Mașină nouă în colecție!`, ...carSay(col.won)] : col.next ? ['Încă puțin și primești o mașină nouă.'] : [];
+  const head = carDone ? 'Mașina e gata! Ai construit-o tu.' : work && stDone ? 'Etapă terminată!' : perfect ? 'Cursă perfectă! Ai făcut totul singur.' : 'Cursă terminată!';
+  speakSeq([head, ...colSay, up ? 'Ai trecut la un nivel nou.' : '', 'Acum, o pauză.', many ? 'Ai condus mult azi. Fă o pauză mai lungă.' : br.ro]);
 }
 
 /* idle nudge: if nothing happens for a while, say the task once more */
-function armIdle() { clearIdle(); if (!R) return; const it = cur(); if (!it) return; R.idleT = setTimeout(() => { if (cur() === it && !R.idleUsed && !R.locked) { R.idleUsed = true; speakSeq(['Ascultă din nou.', it.say]); } }, 25000); }
+function armIdle() { clearIdle(); if (!R) return; const it = cur(); if (!it) return; R.idleT = setTimeout(() => { if (cur() === it && !R.idleUsed && !R.locked) { R.idleUsed = true; speakSeq(autoSay(it) ? ['Ascultă din nou.', it.say] : [it.say]); } }, it.kind === 'meet' || it.kind === 'teach' ? 60000 : autoSay(it) ? 25000 : 15000); }
 function clearIdle() { if (R && R.idleT) clearTimeout(R.idleT); }
 function kick() { if (R && !R.idleUsed) armIdle(); }
 
@@ -529,14 +607,20 @@ function renderAdults() {
     ? { title: 'For adults', where: 'Where he is', whereHelp: 'The app moves up by itself at 80% right answers and steps back quietly below 60%. Change it here to start higher or to look at a level.', speed: 'Voice speed', slow: 'Slow', normal: 'Normal', sound: 'Sound effects', on: 'On', off: 'Off', voice: 'Voice', test: 'Test the voice', how: 'How it works', backup: 'Backup', exp: 'Save progress', imp: 'Load progress', reset: 'Start from the beginning', resetQ: 'Delete all progress and cars on this device?' }
     : { title: 'Pentru adulți', where: 'Unde a ajuns', whereHelp: 'Aplicația trece singură la nivelul următor la 80% răspunsuri corecte și coboară discret un nivel sub 60%. Aici puteți alege alt nivel, ca să începeți mai sus sau ca să vedeți un nivel.', speed: 'Viteza vocii', slow: 'Încet', normal: 'Normal', sound: 'Efecte sonore', on: 'Pornite', off: 'Oprite', voice: 'Vocea', test: 'Ascultă vocea', how: 'Cum funcționează', backup: 'Copie de siguranță', exp: 'Salvează progresul', imp: 'Încarcă progresul', reset: 'Începe de la zero', resetQ: 'Ștergeți tot progresul și mașinile de pe acest aparat?' };
   const how = en
-    ? ['Every instruction is spoken, so he does not need to read to use the app. The speaker button repeats it.',
+    ? ['He reads first. The voice never reads a word or sentence before he has answered; it says it after, as confirmation. Only listening tasks (find the letter you hear, dictation) are spoken straight away.',
+      'Help is there when he asks: a tap on a syllable or word says it. A task solved with help or on a second try comes back sooner; a task read alone turns its piece of the lap gold.',
+      'Until he reads sentences, the instructions are spoken. From the sentence level on he reads those too, and the speaker button says them if he is stuck.',
       'Reading goes piece by piece: each syllable he reads stays lit and the word grows (ma, mași, mașină), so he does not lose the first part. Every word ends with "what did you read?" and a picture.',
-      'A ride is about six short tasks, then a movement break. Every few rides he earns a real car for his collection. In the workshop he builds the 3D car part by part, naming, reading and writing the parts.',
+      'The Start button picks the ride: reading and writing come twice as often as the workshop and numbers. A ride is about six short tasks, then a movement break. Three rides uncover the next real car.',
+      'In the workshop he builds the 3D car in six stages, eighteen parts, in the order a real car is built. Each new part shows its photo, its name to read, and what it does.',
       'A new letter or word comes up three times in its first ride, with less help each time. Mistakes come back in the same ride and on the next days.',
       'No timers, no lives, no scores against others, no ads, no account. Everything stays on this device.']
-    : ['Fiecare instrucțiune este spusă cu voce tare, deci copilul nu trebuie să citească ca să folosească aplicația. Butonul cu difuzor o repetă.',
+    : ['Citește întâi el. Vocea nu citește niciodată un cuvânt sau o propoziție înaintea lui; o spune după răspuns, ca întărire. Doar sarcinile de ascultare (găsește litera pe care o auzi, dictare) sunt spuse de la început.',
+      'Ajutorul vine când îl cere: o atingere pe o silabă sau pe un cuvânt o spune cu voce tare. O sarcină rezolvată cu ajutor sau din a doua încercare revine mai repede; una citită singur colorează bucata de tur în auriu.',
+      'Până citește propoziții, instrucțiunile sunt spuse cu voce tare. De la nivelul cu propoziții le citește și pe acestea, iar butonul cu difuzor le spune dacă se blochează.',
       'Cititul merge bucată cu bucată: fiecare silabă citită rămâne aprinsă și cuvântul crește (ma, mași, mașină), ca să nu uite începutul. Fiecare cuvânt se încheie cu „ce ai citit?” și o imagine.',
-      'O cursă are cam șase sarcini scurte, apoi o pauză de mișcare. La câteva curse câștigă o mașină adevărată pentru colecție. În atelier construiește mașina 3D piesă cu piesă, numind, citind și scriind piesele.',
+      'Butonul Start alege cursa: cititul și scrisul vin de două ori mai des decât atelierul și numerele. O cursă are cam șase sarcini scurte, apoi o pauză de mișcare. Trei curse descoperă următoarea mașină adevărată.',
+      'În atelier construiește mașina 3D în șase etape, optsprezece piese, în ordinea în care se construiește o mașină adevărată. Fiecare piesă nouă își arată fotografia, numele de citit și la ce folosește.',
       'O literă sau un cuvânt nou apare de trei ori în prima cursă, de fiecare dată cu mai puțin ajutor. Greșelile revin în aceeași cursă și în zilele următoare.',
       'Fără cronometru, fără vieți, fără clasamente, fără reclame, fără cont. Totul rămâne pe acest aparat.'];
   const voiceLine = Clips.map ? (en ? 'Recorded Romanian voice (Azure, Emil). The device voice is only a fallback.' : 'Voce românească înregistrată (Azure, Emil). Vocea aparatului e doar de rezervă.') : Voice.v ? `${esc(Voice.v.name)} (${esc(Voice.v.lang)})` : `<span class="warn">${t('noVoice')}</span> ${en ? 'On Android: Settings, Google text-to-speech, install Romanian. On iPhone or iPad: Settings, Accessibility, Spoken Content, Voices, Romanian.' : 'Pe Android: Setări, Google Text-to-speech, instalați limba română. Pe iPhone sau iPad: Setări, Accesibilitate, Conținut vorbit, Voci, Română.'}`;
@@ -569,10 +653,12 @@ function route() {
   const [p, a] = location.hash.replace(/^#\/?/, '').split('/');
   if (p === 'cursa' && SUBS.includes(a)) return startRide(a);
   if (p === 'atelier') return startRide('atelier');
+  if (p === 'pornim') return startRide(nextRide());
+  if (p === 'colectie') return renderShowroom();
   if (p === 'adulti') return renderAdults();
   renderHome();
 }
 window.addEventListener('hashchange', route);
 route();
-window.PCP = { get R() { return R; }, get S() { return S; }, LEVELS, pickRound, cur, G3 };
+window.PCP = { get R() { return R; }, get S() { return S; }, LEVELS, pickRound, cur, G3, nextRide };
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

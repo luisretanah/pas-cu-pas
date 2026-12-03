@@ -20,7 +20,7 @@ const pic = (e, big) => { const p = photos(e);
   return `<span class="pic${big ? ' big' : ''}${p.length ? ' photo' + (p.length > 1 ? ' duo' : '') : ''}">${p.length ? p.join('') : e}</span>`; };
 const glyph = l => `<span class="glyph">${esc(up(l))}<span class="lo">${esc(l)}</span></span>`;
 const num = n => `<span class="num">${n}</span>`;
-const sylls = s => `<span class="word-big">${s.map(x => `<span class="syl">${esc(x)}</span>`).join('<span class="dash">-</span>')}</span>`;
+const sylls = s => `<span class="word-big${s.join('').length >= 8 ? ' long' : ''}">${s.map(x => `<span class="syl">${esc(x)}</span>`).join('<span class="dash">-</span>')}</span>`;
 function objs(n, e, opts = {}) {
   let h = '';
   for (let i = 0; i < n; i++) h += `<button type="button" class="obj${opts.gone && i >= n - opts.gone ? ' gone' : ''}" aria-label="${i + 1}">${photo(e.replace(/\uFE0F/g, '')) || e}</button>`;
@@ -76,12 +76,12 @@ function letterTeach(x) {
 }
 function letterTask(u, known) {
   const x = LT[u], N = LETTER_NAME_SAY(u), pool = known.filter(y => y.l !== u);
-  if (!x.mid && Math.random() < 0.4) {
+  if (!x.mid && Math.random() < 0.5) { // read the letter, no voice names it
     const others = sample(pool.filter(y => !y.mid && y.w[0] !== x.w[0]), 2);
-    return { kind: 'choice', say: `Care cuvânt începe cu litera ${N}?`, cap: say('Care cuvânt începe cu litera aceasta?', 'Which word starts with this letter?'),
+    return { kind: 'choice', say: 'Care cuvânt începe cu litera aceasta?', help: `${cap1(N)}.`, cap: say('Care cuvânt începe cu litera aceasta?', 'Which word starts with this letter?'),
       stage: glyph(u), opts: shuffle([x, ...others]).map(y => ({ id: y.l, html: pic(y.e) })), ans: u, reveal: `${cap1(N)}, ca în ${x.w}.` };
   }
-  return { kind: 'choice', signs: true, say: `Unde este litera ${N}? ${cap1(N)}, ca în ${x.w}.`, cap: say('Unde este litera? Ascultă.', 'Where is the letter? Listen.'),
+  return { kind: 'choice', signs: true, hear: true, say: `Unde este litera ${N}? ${cap1(N)}, ca în ${x.w}.`, cap: say('Unde este litera? Ascultă.', 'Where is the letter? Listen.'),
     stage: pic(x.e, true), opts: shuffle([x, ...sample(pool, 2)]).map(y => ({ id: y.l, html: glyph(y.l) })), ans: u, reveal: `Aceasta este litera ${N}.` };
 }
 function syllableTask(u, pool) {
@@ -89,14 +89,23 @@ function syllableTask(u, pool) {
   const sameC = pool.filter(s => s[0] === c && s !== u), sameV = pool.filter(s => s.slice(1) === v && s !== u);
   const w1 = pick(sameC.length ? sameC : pool.filter(s => s !== u));
   const w2 = pick((sameV.length ? sameV : pool).filter(s => s !== u && s !== w1)) || pick(SYLLABLES.filter(s => s !== u && s !== w1));
-  return { kind: 'choice', signs: true, say: `Atinge silaba ${u}.`, cap: say('Ascultă și atinge silaba.', 'Listen and tap the syllable.'),
+  return { kind: 'choice', signs: true, hear: true, say: `Atinge silaba ${u}.`, cap: say('Ascultă și atinge silaba.', 'Listen and tap the syllable.'),
     stage: '', opts: shuffle([u, w1, w2]).map(s => ({ id: s, html: `<span class="wd">${esc(s)}</span>` })), ans: u, reveal: `Aici scrie ${u}.` };
+}
+// Read the syllable, then find the word that starts with it. No voice says the syllable first.
+function sylPicTask(u) {
+  const x = pick(WORDS.filter(w => w.s[0] === u && w.s.length > 1)); if (!x) return null;
+  const others = shuffle(WORDS.filter(w => w.s[0] !== u && w.e !== x.e && !confusable(x.w, w.w)));
+  const o = [...others.filter(w => w.w[0] === u[0]), ...others.filter(w => w.w[0] !== u[0])].slice(0, 2);
+  return { kind: 'choice', say: 'Citește silaba. Care cuvânt începe cu ea?', cap: say('Citește silaba. Care cuvânt începe cu ea?', 'Read the syllable. Which word starts with it?'),
+    stage: `<span class="word-big"><span class="syl">${esc(u)}</span></span>`, opts: shuffle([x, ...o]).map(y => ({ id: y.w, html: pic(y.e) })), ans: x.w,
+    help: `${u}.`, after: `${cap1(u)}, ca în ${x.w}.`, reveal: `${cap1(u)}, ca în ${x.w}.` };
 }
 // The syllable road: the word is built piece by piece and what he has read stays lit.
 function roadTask(x, pool, model) {
   const others = lookalikes(x, pool);
   return { kind: 'road', segs: x.s, join: '', model, word: x.w, pic: x.e,
-    say: model ? 'Citim împreună. Apasă pe accelerație.' : 'Citește tu. Apasă pe o silabă dacă vrei s-o auzi.',
+    say: model ? 'Citim împreună. Apasă pe accelerație.' : 'Citește tu, bucată cu bucată.',
     cap: model ? say('Citim împreună. Apasă pe accelerație.', `We read together. Press the throttle. (${x.en})`) : say('Citește tu, apoi apasă pe accelerație.', `You read, then press the throttle. (${x.en})`),
     opts: shuffle([x, ...others]).map(y => ({ id: y.w, html: pic(y.e) })), ans: x.w, reveal: `Ai citit ${x.w}.` };
 }
@@ -104,7 +113,7 @@ function gapTask(x, pool) {
   const k = rnd(x.s.length), miss = x.s[k];
   const wrong = shuffle([...new Set(pool.flatMap(y => y.s).filter(s => s !== miss && s.length <= miss.length + 1))]).slice(0, 2);
   const shown = x.s.map((s, i) => i === k ? '<span class="syl gap">?</span>' : `<span class="syl">${esc(s)}</span>`).join('<span class="dash">-</span>');
-  return { kind: 'choice', signs: true, say: `${cap1(x.w)}. Ce silabă lipsește?`, cap: say('Ce silabă lipsește?', `Which syllable is missing? (${x.en})`),
+  return { kind: 'choice', signs: true, hear: true, say: `${cap1(x.w)}. Ce silabă lipsește?`, cap: say('Ce silabă lipsește?', `Which syllable is missing? (${x.en})`),
     stage: `${pic(x.e)}<span class="word-big">${shown}</span>`, opts: shuffle([miss, ...wrong]).map(s => ({ id: s, html: `<span class="wd">${esc(s)}</span>` })), ans: miss, reveal: `${x.s.join(', ')}. ${x.w}.` };
 }
 function readPicTask(x, pool) {
@@ -116,16 +125,20 @@ function wordLevel(id, ro, en, words, need = 8) {
   return {
     id, ro, en, units: words.map(x => x.w), need,
     teach: () => ({ kind: 'teach', kicker: 'learn', visual: `<div class="road-demo">${roadDemo(['ma', 'și', 'nă'])}</div><div class="t-word">${pic('🚗')}</div>`,
-      lines: [say('Citim cuvântul bucată cu bucată.', 'We read the word piece by piece.'), say('Ma. Mași. Mașină!', 'Ma. Maș-i. Mașină (car)!'), say('Ce ai citit rămâne aprins, ca să nu uiți.', 'What you read stays lit, so you do not forget it.')] }),
+      // the demo moves: each piece lights up as the voice reads it, and stays lit
+      lines: [say('Citim cuvântul bucată cu bucată.', 'We read the word piece by piece.'),
+        { ro: 'ma', en: 'ma', hl: 0, quiet: true }, { ro: 'mași', en: 'mași', hl: 1, quiet: true }, { ro: 'Mașină.', en: 'Mașină.', hl: 2, quiet: true },
+        say('Ce ai citit rămâne aprins, ca să nu uiți.', 'What you read stays lit, so you do not forget it.'),
+        say('Acum citești tu. Eu te ajut doar dacă atingi o bucată.', 'Now you read. I help only if you tap a piece.')] }),
     make(u, occ) {
-      const x = WT[u], box = (S.units[`${id}:${u}`] || {}).b || 0;
-      if (occ === 0) return roadTask(x, words, box < 2);
+      const x = WT[u];
+      if (occ === 0) return roadTask(x, words, false); // he reads first; the voice confirms after his answer
       if (occ === 1) return x.s.length > 1 && Math.random() < 0.5 ? gapTask(x, words) : roadTask(x, words, false);
       return Math.random() < 0.5 ? readPicTask(x, words) : roadTask(x, words, false);
     },
   };
 }
-function roadDemo(segs) { return `<span class="road-segs">${segs.map(s => `<span class="seg lit">${esc(s)}</span>`).join('')}</span>`; }
+function roadDemo(segs) { return `<span class="road-segs">${segs.map(s => `<span class="seg" data-step>${esc(s)}</span>`).join('')}</span>`; }
 
 const only = re => WORDS.filter(x => re.test(x.w));
 const firstWords = WORDS.filter(x => [...x.w].every(c => STRETCH.has(c)) && x.s.length >= 2 && x.s.length <= 3);
@@ -143,7 +156,7 @@ function syllableLevel(id, ro, en, filter) {
     id, ro, en, units: pool,
     teach: () => ({ kind: 'teach', kicker: 'learn', visual: '<div class="t-eq"><span>M</span><span class="op">+</span><span>A</span><span class="op">=</span><span class="hl">MA</span></div>',
       lines: [say('Când spunem m și a împreună, iese ma.', 'When we say M and A together, we get MA.'), say('Ma este o silabă. Citim silaba dintr-o dată: ma.', 'MA is a syllable. We read it in one go: ma.')] }),
-    make: u => syllableTask(u, pool),
+    make: u => (Math.random() < 0.5 && sylPicTask(u)) || syllableTask(u, pool),
   };
 }
 
@@ -175,15 +188,17 @@ function timesTask(u) {
 }
 
 /* ---------- writing tasks ---------- */
+// One lit bar per clap, like the shift lights on a steering wheel.
+const beats = (k, big) => `<span class="beats${big ? ' big' : ''}">${'<i></i>'.repeat(k)}</span>`;
 function traceTask(g, l, big) {
   const x = LT[l], size = big ? 'mare' : 'mică';
-  return { kind: 'trace', glyph: g, say: `Condu motocicleta pe litera ${LETTER_NAME_SAY(l)} ${size}. ${cap1(LETTER_NAME_SAY(l))}, ca în ${x.w}.`,
+  return { kind: 'trace', hear: true, glyph: g, say: `Condu motocicleta pe litera ${LETTER_NAME_SAY(l)} ${size}. ${cap1(LETTER_NAME_SAY(l))}, ca în ${x.w}.`,
     cap: big ? say('Condu motocicleta pe literă.', 'Ride the motorcycle along the letter.') : say('Condu motocicleta pe litera mică.', 'Ride the motorcycle along the small letter.'), reveal: '' };
 }
 function clapTask(x) {
   const n = x.s.length;
-  return { kind: 'choice', claps: x.s, say: `${cap1(x.w)}. Câte silabe are? Bate din palme cu mine.`, cap: say('Câte silabe are cuvântul?', `How many syllables? (${x.en})`),
-    stage: pic(x.e, true), opts: shuffle([1, 2, 3, 4].filter(k => k !== n).slice(0, 2).concat(n)).map(k => ({ id: String(k), html: `<span class="claps">${'👏'.repeat(k)}</span>` })), ans: String(n), reveal: `${x.s.join(', ')}. ${cap1(FEM[n] === 'o' ? 'o silabă' : FEM[n] + ' silabe')}.` };
+  return { kind: 'choice', hear: true, claps: x.s, say: `${cap1(x.w)}. Câte silabe are? Bate din palme cu mine.`, cap: say('Câte silabe are cuvântul?', `How many syllables? (${x.en})`),
+    stage: pic(x.e, true), opts: shuffle([1, 2, 3, 4].filter(k => k !== n).slice(0, 2).concat(n)).map(k => ({ id: String(k), html: beats(k) })), ans: String(n), reveal: `${x.s.join(', ')}. ${cap1(FEM[n] === 'o' ? 'o silabă' : FEM[n] + ' silabe')}.` };
 }
 
 /* ---------- the levels ---------- */
@@ -207,18 +222,18 @@ const LEVELS = {
       },
       make(u) {
         const x = GROUPS.find(y => y.g === u), wrong = sample(GROUPS.filter(y => y.fam === x.fam && y.g !== u), 2).map(y => y.g);
-        return { kind: 'choice', signs: true, say: `Cum începe cuvântul ${x.w}? ${x.w}.`, cap: say('Cum începe cuvântul? Ascultă.', `How does the word start? Listen. (${WT[x.w].en})`),
+        return { kind: 'choice', signs: true, hear: true, say: `Cum începe cuvântul ${x.w}? ${x.w}.`, cap: say('Cum începe cuvântul? Ascultă.', `How does the word start? Listen. (${WT[x.w].en})`),
           stage: pic(x.e, true), opts: shuffle([u, ...wrong]).map(g => ({ id: g, html: `<span class="wd">${esc(g)}</span>` })), ans: u, reveal: `${cap1(x.w)} începe cu ${u}.` };
       },
     },
     {
       id: 'c11', ro: 'Propoziții', en: 'Sentences', units: SENTENCES.map((_, i) => String(i)),
       teach: () => ({ kind: 'teach', kicker: 'learn', visual: sentence('Pisica bea lapte.'),
-        lines: [say('Acum citim propoziții, cuvânt cu cuvânt.', 'Now we read sentences, word by word.'), say('Dacă un cuvânt e greu, apasă pe el și îl auzi.', 'If a word is hard, tap it to hear it.')] }),
+        lines: [say('Acum citim propoziții, cuvânt cu cuvânt.', 'Now we read sentences, word by word.'), say('Citește tu întâi. Dacă un cuvânt e prea greu, apasă pe el.', 'Read it yourself first. If a word is too hard, tap it.')] }),
       make(u, occ) {
         const x = SENTENCES[+u], others = sample(SENTENCES.filter(y => y !== x), 2), words = x.t.replace(/\.$/, '').split(' ');
         const opts = shuffle([x, ...others]).map(y => ({ id: y.t, html: pic(y.e) }));
-        if (occ === 0 || Math.random() < 0.5) return { kind: 'road', segs: words, join: ' ', model: occ === 0, word: x.t, pic: x.e, say: 'Citim propoziția cuvânt cu cuvânt.', cap: say('Citește propoziția, apoi alege imaginea.', `Read the sentence, then pick the picture. (${x.en})`), opts, ans: x.t, reveal: x.t };
+        if (occ === 0 || Math.random() < 0.5) return { kind: 'road', segs: words, join: ' ', model: false, word: x.t, pic: x.e, say: 'Citește propoziția, cuvânt cu cuvânt.', cap: say('Citește propoziția, apoi alege imaginea.', `Read the sentence, then pick the picture. (${x.en})`), opts, ans: x.t, reveal: x.t };
         return { kind: 'choice', say: 'Citește propoziția și alege imaginea.', cap: say('Citește propoziția și alege imaginea.', `Read the sentence and pick the picture. (${x.en})`), stage: sentence(x.t), opts, ans: x.t, help: x.t, reveal: x.t };
       },
     },
@@ -329,7 +344,7 @@ const LEVELS = {
   scriere: [
     {
       id: 's1', ro: 'Bate din palme', en: 'Clap the syllables', units: WORDS.filter(x => x.s.length <= 4).map(x => x.w),
-      teach: () => ({ kind: 'teach', kicker: 'learn', visual: `<div class="t-word">${pic('🚗')}<span class="word">ma-și-nă</span></div><div class="claps big">👏👏👏</div>`,
+      teach: () => ({ kind: 'teach', kicker: 'learn', visual: `<div class="t-word">${pic('🚗')}<span class="word">ma-și-nă</span></div>${beats(3, true)}`,
         lines: [say('Bătem din palme la fiecare silabă.', 'We clap once for each syllable.'), say('Ma, și, nă. Trei bătăi. Mașina are trei silabe.', 'Ma, și, nă. Three claps. Mașină has three syllables.')] }),
       make: u => clapTask(WT[u]),
     },
@@ -343,11 +358,11 @@ const LEVELS = {
     {
       id: 's4', ro: 'Încarcă silabele', en: 'Load the syllables', units: WORDS.filter(x => x.s.length >= 2 && x.s.length <= 4).map(x => x.w),
       teach: () => ({ kind: 'teach', kicker: 'learn', visual: `<div class="t-word">${pic('🚗')}</div><div class="slots demo"><span class="slot filled">ma</span><span class="slot filled">și</span><span class="slot filled">nă</span></div>`,
-        lines: [say('Camionul duce cuvântul.', 'The truck carries the word.'), say('Ascultă cuvântul și pune silabele în remorcă, în ordine.', 'Listen to the word and load the syllables in order.')] }),
+        lines: [say('Scriem cuvântul din silabe.', 'We write the word from its syllables.'), say('Ascultă cuvântul. Citește silabele și pune-le în ordine.', 'Listen to the word. Read the syllables and put them in order.')] }),
       make(u) {
         const x = WT[u], extra = pick(WORDS.filter(y => y.w !== u).flatMap(y => y.s).filter(s => !x.s.includes(s)));
-        return { kind: 'build', say: `Scrie cuvântul ${u}. ${x.s.join(', ')}.`, cap: say('Pune silabele în ordine.', `Put the syllables in order. (${x.en})`),
-          stage: pic(x.e, true), target: x.s, groups: x.s.map(() => 1), tiles: shuffle([...x.s, extra]), speakTiles: true, reveal: `${x.s.join(', ')}. ${u}.` };
+        return { kind: 'build', hear: true, say: `Scrie cuvântul ${u}.`, cap: say('Citește silabele și pune-le în ordine.', `Read the syllables and put them in order. (${x.en})`),
+          stage: pic(x.e, true), target: x.s, groups: x.s.map(() => 1), tiles: shuffle([...x.s, extra]), speakTiles: false, help: `${x.s.join(', ')}.`, reveal: `${x.s.join(', ')}. ${u}.` };
       },
     },
     {
@@ -356,7 +371,7 @@ const LEVELS = {
         lines: [say('Fiecare sunet are cutia lui.', 'Each sound has its own box.'), say('Scriem silabă cu silabă. Eu îți spun silaba, tu pui literele.', 'We write syllable by syllable. I say the syllable, you put in the letters.')] }),
       make(u) {
         const x = WT[u], letters = [...u], extra = sample('aeioumnrstlpcă'.split('').filter(c => !letters.includes(c)), 2);
-        return { kind: 'build', say: `Scrie cuvântul ${u}.`, cap: say('Pune literele în cutii.', `Put the letters in the boxes. (${x.en})`),
+        return { kind: 'build', hear: true, say: `Scrie cuvântul ${u}.`, cap: say('Pune literele în cutii.', `Put the letters in the boxes. (${x.en})`),
           stage: pic(x.e, true), target: letters, groups: x.s.map(s => s.length), sylls: x.s, tiles: shuffle([...letters, ...extra]), speakTiles: false, letters: true, help: `${x.s.join(', ')}. ${u}.`, reveal: `${u}.` };
       },
     },
@@ -364,8 +379,8 @@ const LEVELS = {
       id: 's6', ro: 'Propoziții', en: 'Sentences', units: SENTENCES.map((x, i) => [x, i]).filter(([x]) => x.t.split(' ').length <= 5).map(([, i]) => String(i)),
       make(u) {
         const x = SENTENCES[+u], words = x.t.replace(/\.$/, '').split(' ');
-        return { kind: 'build', say: `Ascultă și pune cuvintele în ordine. ${x.t}`, cap: say('Pune cuvintele în ordine.', `Put the words in order. (${x.en})`),
-          stage: pic(x.e), target: words, groups: words.map(() => 1), tiles: shuffle(words), speakTiles: true, words: true, reveal: x.t };
+        return { kind: 'build', hear: true, say: `Ascultă și pune cuvintele în ordine. ${x.t}`, cap: say('Citește cuvintele și pune-le în ordine.', `Read the words and put them in order. (${x.en})`),
+          stage: pic(x.e), target: words, groups: words.map(() => 1), tiles: shuffle(words), speakTiles: false, words: true, help: x.t, reveal: x.t };
       },
     },
   ],
@@ -373,49 +388,83 @@ const LEVELS = {
 const SUBS = ['citire', 'matematica', 'scriere'];
 
 /* ---------- the workshop: build a real car part by part ---------- */
-// Each task puts one part on the 3D car. What he is asked depends on where he stands:
-// choosing the part that goes next (the order rule), finding a part by its name (listening),
-// its first letter, reading its name on the syllable road, or loading its syllables.
+// Six stations, eighteen parts, each a real photo. A new part is first shown with its name and what
+// it does; then a task puts it on the 3D car. The tasks ask him to read and write the part's name
+// as soon as he can: by ear only before he knows syllables, then first letter, first syllable,
+// reading the name to find the part, choosing the written name, the syllable road, and writing it.
+// The voice names the part after his answer, never before a reading task.
 const PT = Object.fromEntries(PARTS.map(x => [x.id, x]));
-const partPic = id => `<span class="pic part">${ART.partIcon(id)}</span>`;
-const ORDER_RULE = 'Întâi ce e jos, apoi roțile, apoi ce e înăuntru, apoi caroseria, geamurile, luminile și ștergătoarele.';
+const partPic = (id, big) => `<span class="pic photo part${big ? ' big' : ''}"><img src="pics/parts/${id}.webp" alt="" draggable="false"></span>`;
+const ORDER_RULE = 'Întâi scheletul și roțile. Apoi motorul și ce îi trebuie. Apoi interiorul. La sfârșit caroseria și luminile.';
 function workTeach() {
-  return { kind: 'teach', kicker: 'workshop', visual: '', // the lift and its parts row are the picture
+  return { kind: 'teach', kicker: 'workshop', visual: '', // the lift is the picture
     lines: [say('Construim o mașină adevărată, piesă cu piesă.', 'We build a real car, part by part.'),
-      say('Întâi ce e jos: șasiul. Apoi roțile.', 'First what is at the bottom: the chassis. Then the wheels.'),
-      say('Apoi ce e înăuntru: scaunele și volanul.', 'Then what is inside: the seats and the steering wheel.'),
-      say('La sfârșit caroseria, geamurile, luminile și ștergătoarele.', 'Last the body, the windows, the lights and the wipers.')] };
+      say('Întâi scheletul și roțile. Apoi motorul și ce îi trebuie.', 'First the frame and the wheels. Then the engine and what it needs.'),
+      say('Apoi interiorul. La sfârșit caroseria și luminile.', 'Then the inside. Last the body and the lights.'),
+      say('Citește numele fiecărei piese, ca un mecanic adevărat.', 'Read the name of every part, like a real mechanic.')] };
+}
+// A new part: its photo, its name to read, and what it does.
+function meetCard(x) {
+  return { kind: 'meet', part0: x.id, sub: 'atelier', word: x.w, segs: x.s, lines: [`${cap1(x.w)}.`, x.does], en: x.en };
 }
 function workTypes() {
-  const r = S.lv.citire, w = S.lv.scriere, t = ['find'];
-  if (r >= 2) t.push('letter');
-  if (r >= 4) t.push('road', 'road');
+  const r = S.lv.citire, w = S.lv.scriere, t = [];
+  if (r < 2) t.push('find');
+  if (r >= 1 && r < 5) t.push('letter');
+  if (r >= 2) t.push('label', 'syl');
+  if (r >= 4) t.push('road', 'name', 'label');
   if (w >= 3) t.push('crates');
   return t;
 }
+const partOpts = (x, pool) => shuffle([x, ...sample(pool.filter(y => y.id !== x.id), 2)]).map(y => ({ id: y.id, html: partPic(y.id) }));
 function workTask(k, n) {
   const x = PARTS[k], later = PARTS.slice(k + 1), others = PARTS.filter(y => y.id !== x.id);
+  // wrong answers come from the same stations first, so he cannot rule them out by where they go
+  const near = others.filter(y => Math.abs(y.st - x.st) <= 1), pool = near.length >= 2 ? near : others;
   const base = { part: x.id, key: `work:${x.id}`, lv: 'work', sub: 'atelier', after: `Am montat ${x.the}.` };
-  const opts3 = pool => shuffle([x, ...sample(pool, 2)]).map(y => ({ id: y.id, html: partPic(y.id) }));
   const types = workTypes();
-  let type = n % 2 === 1 && later.length >= 2 ? 'order' : types[(k + S.build.done) % types.length];
-  if (type === 'order') return Object.assign(base, { kind: 'choice', say: 'Ce montăm acum?', cap: say('Ce montăm acum?', 'What goes on next?'),
-    stage: '', opts: opts3(later), ans: x.id, help: ORDER_RULE, reveal: `Acum montăm ${x.the}. ${ORDER_RULE}` });
+  let type = n % 3 === 2 && later.length >= 2 ? 'order' : types[(k + n + S.build.done) % types.length];
+  if ((type === 'crates' || type === 'syl' || type === 'road') && x.s.length < 2) type = S.lv.citire >= 2 ? 'label' : types[0];
+  if (type === 'order') return Object.assign(base, { kind: 'choice', hear: true, say: 'Ce montăm acum?', cap: say('Ce montăm acum?', 'What goes on next?'),
+    stage: '', opts: partOpts(x, later), ans: x.id, help: ORDER_RULE, reveal: `Acum montăm ${x.the}.` });
   if (type === 'letter') {
     const first = x.w[0], known = LETTERS.slice(0, S.lv.citire >= 5 ? LETTERS.length : 17);
     const wrong = sample(known.filter(y => y.l !== first), 2);
-    return Object.assign(base, { kind: 'choice', signs: true, say: `${cap1(x.w)}. Cu ce literă începe?`, cap: say('Cu ce literă începe?', `Which letter does it start with? (${x.en})`),
-      stage: partPic(x.id), opts: shuffle([first, ...wrong.map(y => y.l)]).map(l => ({ id: l, html: glyph(l) })), ans: first, reveal: `${cap1(x.w)} începe cu litera ${LETTER_NAME_SAY(first)}.` });
+    return Object.assign(base, { kind: 'choice', signs: true, hear: true, say: `${cap1(x.w)}. Cu ce literă începe?`, cap: say('Cu ce literă începe?', `Which letter does it start with? (${x.en})`),
+      stage: partPic(x.id, true), opts: shuffle([first, ...wrong.map(y => y.l)]).map(l => ({ id: l, html: glyph(l) })), ans: first, reveal: `${cap1(x.w)} începe cu litera ${LETTER_NAME_SAY(first)}.` });
   }
-  if (type === 'road') return Object.assign(base, { kind: 'road', segs: x.s, join: '', model: S.lv.citire < 7, word: x.w, pic: '',
-    say: S.lv.citire < 7 ? 'Citim numele piesei. Apasă pe accelerație.' : 'Citește numele piesei, apoi apasă pe accelerație.',
-    cap: say('Citește numele piesei.', `Read the name of the part. (${x.en})`), opts: opts3(others), ans: x.id, reveal: `Ai citit ${x.w}.` });
-  if (type === 'crates' && x.s.length > 1) {
-    const extra = pick(PARTS.filter(y => y.id !== x.id).flatMap(y => y.s).filter(s => !x.s.includes(s)));
-    return Object.assign(base, { kind: 'build', say: `Scrie numele piesei: ${x.w}. ${x.s.join(', ')}.`, cap: say('Pune silabele în ordine.', `Put the syllables in order. (${x.en})`),
-      stage: partPic(x.id), target: x.s, groups: x.s.map(() => 1), tiles: shuffle([...x.s, extra]), speakTiles: true, reveal: `${x.s.join(', ')}. ${x.w}.` });
+  if (type === 'syl') {
+    const wrong = sample([...new Set(others.filter(y => y.s.length > 1).map(y => y.s[0]))].filter(q => q !== x.s[0]), 2);
+    return Object.assign(base, { kind: 'choice', signs: true, hear: true, say: `${cap1(x.w)}. Cu ce silabă începe?`, cap: say('Cu ce silabă începe?', `Which syllable does it start with? (${x.en})`),
+      stage: partPic(x.id, true), opts: shuffle([x.s[0], ...wrong]).map(q => ({ id: q, html: `<span class="wd">${esc(q)}</span>` })), ans: x.s[0], reveal: `${cap1(x.w)} începe cu ${x.s[0]}.` });
   }
-  return Object.assign(base, { kind: 'choice', say: `Găsește piesa: ${x.w}.`, cap: say('Ascultă și găsește piesa.', `Listen and find the part. (${x.en})`),
-    stage: '', opts: opts3(others), ans: x.id, reveal: `Aceasta este piesa: ${x.w}.` });
+  if (type === 'label') return Object.assign(base, { kind: 'choice', say: 'Citește numele și alege piesa.', cap: say('Citește numele și alege piesa.', `Read the name and pick the part. (${x.en})`),
+    stage: sylls(x.s), opts: partOpts(x, pool), ans: x.id, help: `${x.s.join(', ')}.`, before: `${cap1(x.w)}.`, reveal: `Scrie ${x.w}.` });
+  if (type === 'name') return Object.assign(base, { kind: 'choice', signs: true, say: 'Cum se numește piesa? Citește și alege.', cap: say('Cum se numește piesa? Citește și alege.', `What is the part called? Read and pick. (${x.en})`),
+    stage: partPic(x.id, true), opts: shuffle([x, ...sample(pool, 2)]).map(y => ({ id: y.id, html: `<span class="wd">${esc(y.w)}</span>` })), ans: x.id, before: `${cap1(x.w)}.`, reveal: `Aceasta este piesa: ${x.w}.` });
+  if (type === 'road') return Object.assign(base, { kind: 'road', segs: x.s, join: '', model: false, word: x.w, pic: '',
+    say: 'Citește numele piesei, bucată cu bucată.', cap: say('Citește numele piesei.', `Read the name of the part. (${x.en})`), opts: partOpts(x, pool), ans: x.id, reveal: `Ai citit ${x.w}.` });
+  if (type === 'crates') {
+    const extra = pick(others.flatMap(y => y.s).filter(q => !x.s.includes(q)));
+    return Object.assign(base, { kind: 'build', hear: true, say: `Scrie numele piesei: ${x.w}.`, cap: say('Citește silabele și pune-le în ordine.', `Read the syllables and put them in order. (${x.en})`),
+      stage: partPic(x.id, true), target: x.s, groups: x.s.map(() => 1), tiles: shuffle([...x.s, extra]), speakTiles: false, help: `${x.s.join(', ')}.`, reveal: `${x.s.join(', ')}. ${x.w}.` });
+  }
+  return Object.assign(base, { kind: 'choice', hear: true, say: `Găsește piesa: ${x.w}.`, cap: say('Ascultă și găsește piesa.', `Listen and find the part. (${x.en})`),
+    stage: '', opts: partOpts(x, pool), ans: x.id, reveal: `Aceasta este piesa: ${x.w}.` });
+}
+// What does it do? Asked about parts that are already on the car.
+function funcTask(x, pool) {
+  return { kind: 'choice', hear: true, key: `workq:${x.id}`, lv: 'work', sub: 'atelier', say: x.q, cap: say(x.q, `What does it do? (${x.en})`),
+    stage: '', opts: partOpts(x, pool), ans: x.id, after: x.does, reveal: x.does };
+}
+// One workshop session is one station: its parts, then one or two questions about what they do.
+function workRound() {
+  const out = [], done = S.build.parts.length;
+  if (!S.seenWork) out.push(Object.assign(workTeach(), { sub: 'atelier', workTeach: true }));
+  if (done >= PARTS.length) return out;
+  const st = PARTS[done].st, todo = PARTS.filter((x, k) => x.st === st && k >= done), on = PARTS.filter(y => y.st <= st);
+  todo.forEach((x, n) => { if (((S.partSeen || {})[x.id] || 0) < 2) out.push(meetCard(x)); out.push(workTask(PARTS.indexOf(x), n)); });
+  sample(todo, Math.min(2, todo.length)).forEach(x => out.push(funcTask(x, on.length >= 3 ? on : PARTS)));
+  return out;
 }
 const levelOf = sub => LEVELS[sub][Math.min(S.lv[sub], LEVELS[sub].length - 1)];
