@@ -1,7 +1,7 @@
 // Offline support. App files: network first, so an update shows on the next open;
 // the cache is only the fallback when there is no connection. The font is cached once.
-const VERSION = 'pas-cu-pas-v1';
-const SHELL = ['./', 'index.html', 'app.css', 'app.js', 'data.js', 'manifest.webmanifest',
+const VERSION = 'pas-cu-pas-v2';
+const SHELL = ['./', 'index.html', 'app.css', 'app.js', 'data.js', 'art.js', 'core.js', 'levels.js', 'manifest.webmanifest',
   'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {

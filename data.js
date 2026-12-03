@@ -7,32 +7,35 @@
 // name the picture with another word (🧸 ursuleț, 🐢 broască țestoasă).
 // q, w and y are left out on purpose: they only occur in foreign words.
 const LETTERS = [
+  // 1: vowels and sounds that can be stretched (mmm, nnn, rrr)
   { l: 'a', w: 'albină', e: '🐝', en: 'bee' },
   { l: 'm', w: 'mașină', e: '🚗', en: 'car' },
   { l: 'u', w: 'urs', e: '🐻', en: 'bear' },
   { l: 'n', w: 'nor', e: '☁️', en: 'cloud' },
   { l: 'e', w: 'elefant', e: '🐘', en: 'elephant' },
   { l: 'i', w: 'inimă', e: '❤️', en: 'heart' },
-  { l: 'r', w: 'rață', e: '🦆', en: 'duck' },
+  { l: 'r', w: 'roată', e: '🛞', en: 'wheel' },
   { l: 'o', w: 'ou', e: '🥚', en: 'egg' },
-  { l: 'c', w: 'casă', e: '🏠', en: 'house' },
-  { l: 'ă', w: 'pălărie', e: '🎩', en: 'hat', mid: true },
+  // 2: more stretchable sounds
+  { l: 's', w: 'semafor', e: '🚦', en: 'traffic light' },
   { l: 'l', w: 'lună', e: '🌙', en: 'moon' },
-  { l: 's', w: 'soare', e: '☀️', en: 'sun' },
-  { l: 't', w: 'tren', e: '🚂', en: 'train' },
-  { l: 'p', w: 'pisică', e: '🐱', en: 'cat' },
-  { l: 'ș', w: 'șarpe', e: '🐍', en: 'snake' },
-  { l: 'ț', w: 'țestoasă', e: '🐢', en: 'turtle', mid: true },
-  { l: 'd', w: 'delfin', e: '🐬', en: 'dolphin' },
+  { l: 'ă', w: 'pălărie', e: '🎩', en: 'hat', mid: true },
   { l: 'v', w: 'vulpe', e: '🦊', en: 'fox' },
   { l: 'f', w: 'floare', e: '🌸', en: 'flower' },
+  { l: 'ș', w: 'șarpe', e: '🐍', en: 'snake' },
+  { l: 'z', w: 'zebră', e: '🦓', en: 'zebra' },
   { l: 'î', w: 'înghețată', e: '🍦', en: 'ice cream' },
   { l: 'â', w: 'pâine', e: '🍞', en: 'bread', mid: true },
-  { l: 'b', w: 'banană', e: '🍌', en: 'banana' },
+  // 3: stop sounds, which cannot be stretched
+  { l: 'c', w: 'camion', e: '🚚', en: 'truck' },
+  { l: 't', w: 'tractor', e: '🚜', en: 'tractor' },
+  { l: 'p', w: 'pisică', e: '🐱', en: 'cat' },
+  { l: 'd', w: 'delfin', e: '🐬', en: 'dolphin' },
+  { l: 'b', w: 'bicicletă', e: '🚲', en: 'bicycle' },
   { l: 'g', w: 'găină', e: '🐔', en: 'hen' },
-  { l: 'z', w: 'zebră', e: '🦓', en: 'zebra' },
-  { l: 'h', w: 'hipopotam', e: '🦛', en: 'hippo' },
+  { l: 'ț', w: 'țestoasă', e: '🐢', en: 'turtle', mid: true },
   { l: 'j', w: 'jucărie', e: '🧸', en: 'toy', mid: true },
+  { l: 'h', w: 'hipopotam', e: '🦛', en: 'hippo' },
   { l: 'x', w: 'taxi', e: '🚕', en: 'taxi', mid: true },
   { l: 'k', w: 'kiwi', e: '🥝', en: 'kiwi' },
 ];
@@ -110,16 +113,43 @@ const WORDS = [
   { w: 'pălărie', s: ['pă', 'lă', 'ri', 'e'], e: '🎩', en: 'hat' },
   { w: 'bicicletă', s: ['bi', 'ci', 'cle', 'tă'], e: '🚲', en: 'bicycle' },
   { w: 'înghețată', s: ['în', 'ghe', 'ța', 'tă'], e: '🍦', en: 'ice cream' },
+  // vehicles and the road
+  { w: 'roată', s: ['roa', 'tă'], e: '🛞', en: 'wheel' },
+  { w: 'tractor', s: ['trac', 'tor'], e: '🚜', en: 'tractor' },
+  { w: 'camion', s: ['ca', 'mi', 'on'], e: '🚚', en: 'truck' },
+  { w: 'autobuz', s: ['au', 'to', 'buz'], e: '🚌', en: 'bus' },
+  { w: 'taxi', s: ['ta', 'xi'], e: '🚕', en: 'taxi' },
+  { w: 'motocicletă', s: ['mo', 'to', 'ci', 'cle', 'tă'], e: '🏍️', en: 'motorcycle' },
+  { w: 'rachetă', s: ['ra', 'che', 'tă'], e: '🚀', en: 'rocket' },
+  { w: 'semafor', s: ['se', 'ma', 'for'], e: '🚦', en: 'traffic light' },
+  { w: 'benzină', s: ['ben', 'zi', 'nă'], e: '⛽', en: 'fuel' },
+  { w: 'elicopter', s: ['e', 'li', 'cop', 'ter'], e: '🚁', en: 'helicopter' },
+  { w: 'ambulanță', s: ['am', 'bu', 'lan', 'ță'], e: '🚑', en: 'ambulance' },
+  { w: 'steag', s: ['steag'], e: '🏁', en: 'flag' },
+  { w: 'drum', s: ['drum'], e: '🛣️', en: 'road' },
+  { w: 'pod', s: ['pod'], e: '🌉', en: 'bridge' },
+  { w: 'munte', s: ['mun', 'te'], e: '⛰️', en: 'mountain' },
+  // made only of vowels and stretchable sounds: the first words he reads
+  { w: 'mare', s: ['ma', 're'], e: '🌊', en: 'sea' },
+  { w: 'nori', s: ['no', 'ri'], e: '🌥️', en: 'clouds' },
+  { w: 'sare', s: ['sa', 're'], e: '🧂', en: 'salt' },
+  { w: 'lama', s: ['la', 'ma'], e: '🦙', en: 'llama' },
+  { w: 'inel', s: ['i', 'nel'], e: '💍', en: 'ring' },
+  { w: 'alune', s: ['a', 'lu', 'ne'], e: '🥜', en: 'peanuts' },
+  { w: 'lămâie', s: ['lă', 'mâ', 'ie'], e: '🍋', en: 'lemon' },
+  { w: 'roșie', s: ['ro', 'și', 'e'], e: '🍅', en: 'tomato' },
+  { w: 'sanie', s: ['sa', 'ni', 'e'], e: '🛷', en: 'sled' },
 ];
 
 // Syllables for the listening level: one consonant and one vowel.
 const SYLLABLES = [
-  'ma', 'me', 'mi', 'mo', 'mu', 'mă', 'na', 'ne', 'ni', 'no', 'nu', 'nă',
-  'ra', 're', 'ri', 'ro', 'ru', 'ră', 'la', 'le', 'li', 'lo', 'lu', 'lă',
-  'sa', 'se', 'si', 'so', 'su', 'să', 'ta', 'te', 'ti', 'to', 'tu', 'tă',
-  'pa', 'pe', 'pi', 'po', 'pu', 'pă', 'ca', 'co', 'cu', 'că', 'da', 'de', 'di', 'do', 'du',
-  'va', 've', 'vi', 'vo', 'fa', 'fe', 'fi', 'fo', 'ba', 'be', 'bi', 'bo', 'bu', 'za', 'zi',
+  'ma', 'me', 'mi', 'mo', 'mu', 'mă', 'na', 'ne', 'ni', 'no', 'nu', 'nă', 'ra', 're', 'ri', 'ro', 'ru', 'ră',
+  'sa', 'se', 'si', 'so', 'su', 'să', 'la', 'le', 'li', 'lo', 'lu', 'lă', 'va', 've', 'vi', 'vo', 'fa', 'fe', 'fi', 'fo',
+  'șa', 'șe', 'și', 'șo', 'za', 'ze', 'zi', 'zo',
+  'ca', 'co', 'cu', 'că', 'ta', 'te', 'ti', 'to', 'tu', 'tă', 'pa', 'pe', 'pi', 'po', 'pu', 'pă',
+  'da', 'de', 'di', 'do', 'du', 'ba', 'be', 'bi', 'bo', 'bu', 'ga', 'go', 'gu', 'ța', 'țe', 'ți',
 ];
+const STRETCH = new Set('aeiouăâîmnrslvfșz');
 
 // The letter groups every Romanian first-grader learns.
 const GROUPS = [
@@ -155,19 +185,19 @@ const SENTENCES = [
 
 // Things to count. `q` and `cl` keep the grammar right ("Câți pești? Numără-i.").
 const THINGS = [
-  { e: '🍎', pl: 'mere', q: 'Câte', cl: 'le', en: 'apples' },
-  { e: '⭐', pl: 'stele', q: 'Câte', cl: 'le', en: 'stars' },
-  { e: '🐟', pl: 'pești', q: 'Câți', cl: 'i', en: 'fish' },
-  { e: '🎈', pl: 'baloane', q: 'Câte', cl: 'le', en: 'balloons' },
-  { e: '🐞', pl: 'buburuze', q: 'Câte', cl: 'le', en: 'ladybugs' },
-  { e: '🌸', pl: 'flori', q: 'Câte', cl: 'le', en: 'flowers' },
   { e: '🚗', pl: 'mașini', q: 'Câte', cl: 'le', en: 'cars' },
+  { e: '🏍️', pl: 'motociclete', q: 'Câte', cl: 'le', en: 'motorcycles' },
+  { e: '🚜', pl: 'tractoare', q: 'Câte', cl: 'le', en: 'tractors' },
+  { e: '🚌', pl: 'autobuze', q: 'Câte', cl: 'le', en: 'buses' },
+  { e: '🚚', pl: 'camioane', q: 'Câte', cl: 'le', en: 'trucks' },
+  { e: '🏁', pl: 'steaguri', q: 'Câte', cl: 'le', en: 'flags' },
+  { e: '🛞', pl: 'roți', q: 'Câte', cl: 'le', en: 'wheels' },
 ];
 
 const STICKERS = ['🦁', '🐯', '🐼', '🦊', '🐨', '🐸', '🦉', '🐙', '🦄', '🐳', '🦖', '🚀', '🌈', '⚽', '🏆', '🎸', '🛸', '🐬', '🦜', '🐢', '🌻', '🍉', '🚂', '🏰', '🎨', '🦋', '🐝', '🌟', '🧩', '🐧'];
 
 // Movement breaks between rounds: short, physical, doable in a room.
-const BREAKS = [
+const BREAKS_OLD = [
   { e: '🐱', ro: 'Ridică-te și întinde-te ca o pisică.', en: 'Stand up and stretch like a cat.' },
   { e: '🐸', ro: 'Sari de cinci ori ca o broscuță.', en: 'Jump five times like a little frog.' },
   { e: '🎈', ro: 'Umflă burtica încet, ca un balon, de trei ori.', en: 'Fill your tummy slowly like a balloon, three times.' },
@@ -175,3 +205,25 @@ const BREAKS = [
   { e: '💧', ro: 'Bea o gură de apă.', en: 'Have a sip of water.' },
   { e: '🌀', ro: 'Rotește umerii de cinci ori.', en: 'Roll your shoulders five times.' },
 ];
+
+// Movement breaks between rides, in his world.
+const BREAKS = [
+  { e: '🏍️', ro: 'Fă pe motociclistul: ține ghidonul și fă brrrm de trei ori!', en: 'Be a biker: hold the handlebars and go brrrm three times!' },
+  { e: '🚗', ro: 'Ridică-te și fă un tur prin cameră, ca o mașină, încet.', en: 'Stand up and drive slowly around the room like a car.' },
+  { e: '🛞', ro: 'Învârte brațele ca niște roți, de cinci ori.', en: 'Spin your arms like wheels, five times.' },
+  { e: '🚦', ro: 'Semaforul: roșu, stai pe loc. Verde, sari de trei ori!', en: 'Traffic light: red, freeze. Green, jump three times!' },
+  { e: '⛽', ro: 'Alimentăm: bea o gură de apă.', en: 'Refuel: have a sip of water.' },
+  { e: '🚜', ro: 'Tractorul e greu: mergi pe loc cu genunchii sus, de zece ori.', en: 'The tractor is heavy: march on the spot, knees high, ten times.' },
+];
+// Vehicles he can build in the garage. Each finished ride adds one part.
+const PROJECTS = [
+  { id: 'truck', ro: 'Monster truck', en: 'Monster truck' },
+  { id: 'buggy', ro: 'Buggy de nisip', en: 'Dune buggy' },
+  { id: 'tractor', ro: 'Tractor', en: 'Tractor' },
+  { id: 'police', ro: 'Mașină de poliție', en: 'Police car' },
+  { id: 'racer', ro: 'Mașină de curse', en: 'Race car' },
+];
+const PARTS = [['Șasiul', 'The frame'], ['Motorul', 'The engine'], ['Vopseaua', 'The paint'], ['Ultimele piese', 'The last parts']];
+const PAINTS = ['#E0483D', '#2C6BE0', '#F2A93B', '#2E9B5A', '#8E5BD9', '#111827', '#FF6FB5', '#F2F4F7', '#14B8C4'];
+const DECOS = ['none', 'stripe', 'flame', 'star', 'number'];
+const RIMS = ['#B8C0CC', '#FFD33D', '#E0483D', '#2C6BE0', '#22262E'];
