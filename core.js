@@ -2,7 +2,7 @@
 // Shared plumbing: state, words on screen, voice, sounds, small helpers.
 // DEMO_EN shows an RO/EN switch for adults reviewing the demo. Set it to false to remove English.
 const DEMO_EN = true;
-const APP_VERSION = '5.0';
+const APP_VERSION = '5.1';
 const KEY = 'turbo:';
 
 /* ---------- state ---------- */
@@ -11,7 +11,7 @@ const store = {
   set(k, v) { try { localStorage.setItem(KEY + k, JSON.stringify(v)); } catch (e) { /* private mode: keep going */ } },
 };
 const FRESH = () => ({
-  lv: { citire: 0, matematica: 0, scriere: 0 }, units: {}, hist: {}, seenLevel: {}, rate: 'slow', lang: 'ro', mute: false,
+  lv: { citire: 0, matematica: 0, scriere: 0 }, units: {}, hist: {}, seenLevel: {}, rate: 'slow', lang: 'ro', mute: true,
   rides: 0, paint: '#E1261C', cars: STARTERS.slice(), carRides: RIDES_PER_CAR - 1, want: null, placed: {}, build: { parts: [], done: 0, k: 0 }, seenWork: false, partSeen: {}, capSeen: {}, v: 4,
 });
 let S = (() => {
@@ -20,6 +20,8 @@ let S = (() => {
   // version 5: a starter garage of four cars, and the first ride on a track finds his level (not for someone already riding)
   if (s.cars) s.cars = [...new Set([...STARTERS, ...s.cars])].filter(id => CARS.some(c => c.id === id));
   if (s.rides && !s.placed) s.placed = { citire: true, matematica: true, scriere: true };
+  // version 5.1: sound effects are off until an adult turns them on (muteSet = the adult has chosen)
+  if (!s.muteSet) s.mute = true;
   return Object.assign(f, s, { build: Object.assign(f.build, s.build || {}) });
 })();
 const save = () => store.set('state', S);
@@ -188,8 +190,9 @@ const SFX = {
   horn() { if (clip('horn', 0.35)) return; tone(392, .25, 'square', .05); tone(494, .25, 'square', .04); },
   fanfare() { [523, 659, 784, 1047].forEach((f, i) => tone(f, .32, 'triangle', .09, i * .13)); },
   pop() { tone(620, .09, 'sine', .06, 0, 880); },
-  clap() {
-    const a = ac(); if (!a || S.mute) return;
+  // force: the clap he asked for with "Bate cu mine" is the lesson itself, so it sounds even with the effects off
+  clap(force) {
+    const a = ac(); if (!a || (S.mute && !force)) return;
     const len = a.sampleRate * .09, buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0);
     for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
     const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();

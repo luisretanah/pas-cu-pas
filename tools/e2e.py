@@ -28,6 +28,9 @@ def check_cars():
 check_cars()
 STUB = """
 window.__fastVoice = true;
+// every sound the app makes starts with one of these two calls; the walk counts them
+window.__nodes = 0;
+['createOscillator', 'createBufferSource'].forEach(k => { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; const f = C.prototype[k]; C.prototype[k] = function () { window.__nodes++; return f.apply(this, arguments); }; });
 // the walk runs with the voice that speaks by itself, so every phrase is checked for a clip; quiet mode has its own check at the end
 try { if (!localStorage.getItem('turbo:state')) localStorage.setItem('turbo:state', JSON.stringify({ talk: 'auto' })); } catch (e) {}
 (() => { const s = window.speechSynthesis; if (!s) return;
@@ -98,6 +101,7 @@ async def main():
         # a fresh start: a small garage of his own, and the first ride already wins a car
         S = await pg.evaluate('window.PCP.S')
         assert len(S['cars']) == 4 and S['carRides'] == 2, f"a fresh start should have four cars and a car one ride away: {S['cars']} {S['carRides']}"
+        assert S['mute'] is True, 'sound effects must be off on a fresh start'
         # the first ride on each track finds his level: this walk answers everything alone, so it climbs
         for sub in ['citire', 'matematica', 'scriere']:
             await pg.goto(BASE + f'#/cursa/{sub}')
@@ -194,6 +198,9 @@ async def main():
           const unasked = window.__said.length, b = document.querySelector('#sayBtn, #replay'); if (b) b.click(); await w(500);
           return [unasked, window.__said.length]; }""")
         assert q[0] == 0 and q[1] > 0, f'quiet mode: {q[0]} phrases said unasked, {q[1]} after a tap on the speaker'
+        # sound effects are off by default too: the whole walk made no sound; switched on, the same call does
+        snd = await pg.evaluate("""async () => { const S = window.PCP.S, before = window.__nodes; S.mute = false; SFX.beep(); await new Promise(r => setTimeout(r, 200)); const on = window.__nodes - before; S.mute = true; return [before, on]; }""")
+        assert snd[0] == 0 and snd[1] > 0, f'sound effects: {snd[0]} sounds made while off, {snd[1]} when switched on'
         print('KINDS:', sorted(kinds))
         print('ERRORS:', 'none' if not errs else errs)
         await b.close()

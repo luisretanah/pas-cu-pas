@@ -9,6 +9,7 @@ A 9-year-old Romanian-speaking boy, behind in reading, writing and arithmetic, w
 - **3.0 (2026-12-03):** Luis: far too childish for a 9-year-old; he wants real cars, realistic 3D "like a videogame". Rebuilt as a dark 3D garage with a real car model, a collection of real classic cars instead of cartoon vehicles and paint, the workshop (Atelierul, Luis's idea: learn to read and write by learning the parts of a car and how it is assembled), and a recorded neural voice instead of the device voice.
 - **4.0 (2026-12-03):** a review from the boy's side found the garage silent and unreadable for him, the collection hidden at the bottom as flat drawings, and feedback banners covering the task. Luis: the workshop was "a fail" (icons, parts, intuitiveness), the sounds were bad, and, the decisive point, he must make the effort to read and write; if everything is spoken he listens and skips the text. Reading and writing come first, then numbers. Rebuilt: one Start button, a photo showroom, a workshop of eighteen real parts in six stations with a procedural chassis, engine and running gear in 3D, recorded sounds, and the read-first rules below.
 - **5.0 (2026-12-03):** Luis: he should start with a small selection of cars, not one, and the collection needs more and cooler cars (BMW, Audi, Mercedes, Porsche, street classics that enthusiasts love); then a full review. See "Version 5.0" below.
+- **5.1 (2026-12-03):** sound effects off by default.
 
 ## What the app is
 A game that teaches, and that makes him read. The voice is help and confirmation, not a way around the text (see "He reads first").
@@ -36,7 +37,7 @@ The earlier versions spoke everything, so he could play by listening. Now the te
 - Listening tasks (dictation, find the letter you hear) show a pulsing speaker; he taps it to hear the word once.
 - A new part's card has no "Am citit" step in quiet mode: the name is there to read and the speaker is the help.
 - The adults page has the switch "Când vorbește": "Doar la atingere" (default) or "Singură" (the old behaviour, for use with headphones or alone).
-- Sound effects are separate (engine, tools) and have their own switch.
+- Sound effects (engine, tools, bells) are off by default too since 5.1 (Luis, 2026-12-03: "Yes, off"); the adults page turns them on (`S.mute`, `S.muteSet` once an adult has chosen). The one exception is the clap he asks for with "Bate cu mine", which is the lesson itself.
 - `tools/e2e.py` walks the app with the voice on (to check every clip) and then asserts that quiet mode says nothing unasked and that the speaker still works.
 
 ## Version 5.0: his garage, his level (2026-12-03)
