@@ -205,19 +205,26 @@ function endSwap() { if (!swap) return; swap.out.visible = false; swap.out.posit
 function setCar(id, dir = 0, tag) {
   if (tag != null) paintWall(tag);
   carId = id;
-  const place = next => {
+  const place = (next, late) => {
     if (carId !== id) return;
     endSwap();
     const prev = actor; actor = next;
-    [car, slots[0].grp, slots[1].grp].forEach(o => { if (o && o !== next && o !== prev) o.visible = false; });
+    [car, slots[0].grp, slots[1].grp, ...[...extra.values()].map(m => m.grp)].forEach(o => { if (o && o !== next && o !== prev) o.visible = false; });
     if (next) { next.visible = true; next.position.x = 0; }
+    if (is3d(next) && next !== prev) { spin = SPIN0; spinV = 0; }
     if (prev && prev !== next) {
-      if (dir && next && mode === 'show' && !calm) { swap = { out: prev, inn: next, dir, t0: performance.now() }; next.position.x = dir * 9; }
+      if (dir && !late && next && mode === 'show' && !calm) { swap = { out: prev, inn: next, dir, t0: performance.now() }; next.position.x = dir * 9; }
       else { prev.visible = false; prev.position.x = 0; }
     }
     idleAt = performance.now() + 1200; setLive();
   };
   if (MODELS[id]) return place(car);
+  if (M3D[id]) {
+    const have = extra.get(id);
+    if (have) { have.used = performance.now(); return place(have.grp); }
+    const arrive = m => { if (carId !== id) return; if (swap) return setTimeout(() => arrive(m), 80); m.used = performance.now(); place(m.grp, true); };
+    loadModel(id).then(arrive, () => {});
+  }
   loadPhoto(id).then(tex => {
     if (carId !== id) return;
     const slot = slots[0].grp === actor ? slots[1] : slots[0];
@@ -393,6 +400,50 @@ loader.load(BASE + 'ferrari.glb', gltf => {
   window.dispatchEvent(new Event('g3d-model'));
 }, undefined, () => fail('model'));
 
+/* ---------- more cars in 3D ---------- */
+// Fitted models (tools/fit) wait in models/<id>.glb and are fetched the first time he chooses the car: until then its photo stands in the bay.
+// Each is already nose at -z, on the floor, in metres, its wheels named wheel_fl/fr/rl/rr and its painted panels one material named "paint".
+const M3D = window.M3D || {};
+const is3d = o => !!o && o.userData.is3d === true;
+const extra = new Map(), loading = new Map(), tint = {}; // tint: the colour he gave each car
+const shCv = document.createElement('canvas'); shCv.width = 128; shCv.height = 256;
+{ const g = shCv.getContext('2d'); g.shadowColor = 'rgba(0, 0, 0, .95)'; g.shadowBlur = 22; g.fillStyle = 'rgba(0, 0, 0, .82)'; g.beginPath(); g.roundRect ? g.roundRect(30, 30, 68, 196, 18) : g.rect(30, 30, 68, 196); g.fill(); g.fill(); }
+const shTex = new THREE.CanvasTexture(shCv);
+function loadModel(id) {
+  if (extra.has(id)) return Promise.resolve(extra.get(id));
+  if (loading.has(id)) return loading.get(id);
+  const p = loader.loadAsync(`models/${id}.glb${M3D[id].v ? '?v=' + M3D[id].v : ''}`).then(gltf => {
+    const grp = new THREE.Group(); grp.visible = false; grp.userData.is3d = true;
+    const root = gltf.scene; grp.add(root);
+    let paintMat = null;
+    root.traverse(o => {
+      if (!o.isMesh) return;
+      const m = o.material;
+      if (m.name === 'paint' && !m.map) { // lacquer like the Ferrari's, in the car's own colour
+        if (!paintMat) { paintMat = bodyMat.clone(); paintMat.color.copy(m.color); paintMat.name = 'paint'; }
+        o.material = paintMat;
+      } else if (m.transparent) { m.depthWrite = false; m.envMapIntensity = 1.2; }
+    });
+    const own = paintMat ? paintMat.color.clone() : null;
+    if (paintMat && tint[id]) paintMat.color.set(tint[id]);
+    const box = new THREE.Box3().setFromObject(root), size = box.getSize(new THREE.Vector3());
+    const sh = new THREE.Mesh(new THREE.PlaneGeometry(size.x * 1.62, size.z * 1.34), new THREE.MeshBasicMaterial({ map: shTex, transparent: true, depthWrite: false, fog: false, toneMapped: false }));
+    sh.rotation.x = -Math.PI / 2; sh.position.y = 0.004; sh.renderOrder = 2; grp.add(sh);
+    const m = { grp, wheels: WHEELS.map(n => root.getObjectByName(n)).filter(Boolean), paint: paintMat, own, used: performance.now() };
+    scene.add(grp); extra.set(id, m); loading.delete(id);
+    // three cars in memory are enough: the one longest unused goes
+    if (extra.size > 3) { const old = [...extra].filter(([k, v]) => k !== id && v.grp !== actor && !(swap && (swap.out === v.grp || swap.inn === v.grp))).sort((a, b) => a[1].used - b[1].used)[0]; if (old) dropModel(old[0]); }
+    return m;
+  });
+  loading.set(id, p); p.catch(() => loading.delete(id));
+  return p;
+}
+function dropModel(id) {
+  const m = extra.get(id); if (!m) return;
+  scene.remove(m.grp); extra.delete(id);
+  m.grp.traverse(o => { if (!o.isMesh || o.material.map === shTex) return; o.geometry.dispose(); ['map', 'emissiveMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap'].forEach(k => o.material[k] && o.material[k].dispose()); o.material.dispose(); });
+}
+
 /* ---------- camera per place ---------- */
 let R = 8, view = null; // view: a camera move in progress { th, ph, r, until }
 const HOME = [2.36, 1.24];
@@ -437,6 +488,7 @@ function show(el, m, opts = {}) {
   carY = m === 'lift' ? LIFT_H : 0; setLift();
   installed = opts.parts ? new Set(opts.parts) : null;
   if (opts.paint) paint(opts.paint);
+  if (opts.paints) for (const [k, v] of Object.entries(opts.paints)) paint(v, k);
   if (m === 'lift') camera.position.set(4.6, 1.6, -4.6);
   speed = 0; driveUntil = 0; view = null; drag = null; par = parT = 0; spin = SPIN0; spinV = 0;
   endSwap(); setCar(m === 'lift' ? 'f458' : opts.car || 'f458', 0, opts.tag);
@@ -447,12 +499,12 @@ canvas.addEventListener('pointerdown', e => { if (mode !== 'show') return; drag 
 window.addEventListener('pointermove', e => {
   if (!drag) return;
   const dx = e.clientX - drag.x; drag.x = e.clientX;
-  if (actor === car) { spin += dx * 0.011; spinV = dx * 0.5; } else parT = Math.max(-1, Math.min(1, (e.clientX - drag.x0) / 150));
+  if (is3d(actor)) { spin += dx * 0.011; spinV = dx * 0.5; } else parT = Math.max(-1, Math.min(1, (e.clientX - drag.x0) / 150));
 });
 const dragEnd = e => {
   if (!drag) return;
   const total = e.clientX - drag.x0; drag = null; parT = 0; idleAt = performance.now() + 2600;
-  if (actor !== car && e.type === 'pointerup' && Math.abs(total) > 42) window.dispatchEvent(new CustomEvent('g3d-swipe', { detail: total < 0 ? 1 : -1 }));
+  if (!is3d(actor) && e.type === 'pointerup' && Math.abs(total) > 42) window.dispatchEvent(new CustomEvent('g3d-swipe', { detail: total < 0 ? 1 : -1 }));
 };
 window.addEventListener('pointerup', dragEnd); window.addEventListener('pointercancel', dragEnd);
 function setLift() {
@@ -461,7 +513,12 @@ function setLift() {
 }
 
 /* ---------- actions ---------- */
-function paint(hex) { bodyMat.color.set(hex); }
+// the Ferrari's colour, or (with an id) the colour of one of the other 3D cars; null gives that car its own colour back
+function paint(hex, id) {
+  if (!id || id === 'f458') return bodyMat.color.set(hex);
+  if (hex) tint[id] = hex; else delete tint[id];
+  const m = extra.get(id); if (m && m.paint) { if (hex) m.paint.color.set(hex); else m.paint.color.copy(m.own); }
+}
 let driveUntil = 0, speed = 0, dist = 0;
 function drive(sec = 1.2) { driveUntil = performance.now() + sec * 1000; }
 // The camera swings to where the part goes, then the turntable carries on.
@@ -509,10 +566,15 @@ const sph = new THREE.Spherical();
 renderer.setAnimationLoop(now => {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   if (!host || !document.body.contains(canvas)) return;
-  const on = now < driveUntil, flat = !!actor && actor !== car;
+  const on = now < driveUntil, flat = !!actor && !is3d(actor);
   speed += ((on ? 14 : 0) - speed) * Math.min(1, dt * (on ? 2.2 : 2.6));
   dist += speed * dt;
   wheels.forEach(w => { w.rotation.x = -dist * 2.6; });
+  for (const m of extra.values()) {
+    if (!m.grp.visible) continue;
+    m.wheels.forEach(w => { w.rotation.x = -dist * 2.6; });
+    m.grp.rotation.y = mode === 'strip' ? SIDE : spin; m.grp.position.y = mode === 'strip' && on ? Math.sin(now / 60) * 0.004 : 0;
+  }
   grid.position.z = -(dist % 0.5);
   if (mode === 'strip' && !flat) wallTex.offset.x = (dist / WALL_W) % 1; // on a ride the wall and its lights run past the car
   if (swap) { // one car rolls out, the next rolls in
@@ -548,5 +610,5 @@ renderer.setAnimationLoop(now => {
   renderer.render(scene, camera);
 });
 
-window.G3D = { THREE, get car() { return car; }, partObjs, camera, controls, show, paint, drive, install, reset, focus, lower, setCar, ready: () => !!car, parts: () => Object.keys(partObjs), HOME };
+window.G3D = { THREE, get car() { return car; }, partObjs, camera, controls, show, paint, drive, install, reset, focus, lower, setCar, ready: () => !!car, has: id => id === 'f458' ? !!car : extra.has(id), parts: () => Object.keys(partObjs), HOME };
 window.dispatchEvent(new Event('g3d-ready'));

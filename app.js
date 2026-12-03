@@ -53,7 +53,11 @@ const nm2 = pair => pair[L() === 'en' ? 1 : 0];
 const carOf = id => CARS.find(c => c.id === id);
 // The car he drives now: it stands in the garage and rides with him. Always one of his.
 const myCar = () => carOf(S.cars.includes(S.car) ? S.car : S.cars[0]);
-const HAS3D = { f458: true }; // cars with a 3D model (garage3d.js); the others are photos
+// Cars with a 3D model: the Ferrari, and the fitted models listed in models.js (the rest are photos). canPaint: its panels take a colour.
+const M3 = window.M3D || {};
+const has3d = id => id === 'f458' || !!M3[id];
+const canPaint = id => id === 'f458' || !!(M3[id] && M3[id].paint);
+const paintOf = id => (id === 'f458' ? S.paint : S.paints[id] || null);
 // What is painted on the garage wall behind each car: the short name enthusiasts use.
 const TAGS = {
   f458: '458', bmw2002: '2002', golf: 'GTI', dacia1300: '1300', bmwm3: 'M3', beetle: 'BEETLE', mustang: 'MUSTANG', quattro: 'QUATTRO', rx7: 'RX-7', p911: '911', mini: 'MINI',
@@ -76,7 +80,7 @@ const de = n => (n % 100 >= 1 && n % 100 <= 19 ? '' : 'de '); // "570 de cai put
 const carName = c => c.say || c.name; // say: how the voice reads a name it would otherwise spell out wrongly
 const carSay = c => [`${carName(c)}, din ${c.year}.`, `${c.cp} ${de(c.cp)}cai putere.`];
 // what stands in the bay until the 3D view is ready, and instead of it where WebGL is missing: the drawn Ferrari, or the car's photo
-const fallbackCar = c => (c && !HAS3D[c.id] ? `<div class="fallback photo" aria-hidden="true"><img src="pics/cars/${c.id}.webp" alt="" draggable="false"></div>` : `<div class="fallback" aria-hidden="true">${ART.draw('car', { col: S.paint })}</div>`);
+const fallbackCar = c => (c && c.id !== 'f458' ? `<div class="fallback photo" aria-hidden="true"><img src="pics/cars/${c.id}.webp" alt="" draggable="false"></div>` : `<div class="fallback" aria-hidden="true">${ART.draw('car', { col: S.paint })}</div>`);
 I.back = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 I.next = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 I.power = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v8" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M6.3 6.6a8 8 0 1 0 11.4 0" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
@@ -249,21 +253,21 @@ function renderHome() {
       <button type="button" class="nav next" id="next" aria-label="${t('nextCar')}">${CHEV}</button>
       <div class="hud">
         <div class="plate" id="plate">${plate()}</div>
-        <div class="paints" id="paints" role="group"${HAS3D[c.id] ? '' : ' hidden'}>${PAINTS.map(([col, ro, en]) => `<button type="button" data-paint="${col}" style="--sw:${col}" aria-label="${esc(L() === 'en' ? en : ro)}" aria-pressed="${S.paint === col}"></button>`).join('')}</div>
+        <div class="paints" id="paints" role="group"${canPaint(c.id) ? '' : ' hidden'}>${PAINTS.map(([col, ro, en]) => `<button type="button" data-paint="${col}" style="--sw:${col}" aria-label="${esc(L() === 'en' ? en : ro)}" aria-pressed="${paintOf(c.id) === col}"></button>`).join('')}</div>
       </div>
     </section>
     <div class="mycars"><div class="mc-scroll" id="mycars">${S.cars.map(id => `<button type="button" class="mc${id === c.id ? ' on' : ''}" data-mc="${id}" aria-label="${esc(carOf(id).name)}" aria-pressed="${id === c.id}">${carPic(carOf(id), 1, true)}</button>`).join('')}${nextCar ? `<a class="mc nxt" href="#/colectie" aria-label="${t('target')}">${carPic(nextCar, carFrac(nextCar), true)}<span class="pips" aria-hidden="true">${Array.from({ length: RIDES_PER_CAR }, (_, k) => `<i class="${k < S.carRides ? 'on' : ''}"></i>`).join('')}</span></a>` : ''}</div><a class="mc all" href="#/colectie">${GRID}<b data-t="allCars">${t('allCars')}</b></a></div>
     <a class="go-btn" id="go" href="#/pornim"><span class="go-ring" aria-hidden="true">${I.gas}</span><b data-t="go">${t('go')}</b></a>
     <nav class="home-tiles">${HOME_ORDER.map(s => `<a class="tile-nav" data-s="${s}" href="${s === 'atelier' ? '#/atelier' : '#/cursa/' + s}"><span class="ic" aria-hidden="true">${TRACK_IC[s]}</span><b data-t="${s}">${t(s)}</b></a>`).join('')}</nav>
     <footer class="foot"><button type="button" id="adults" class="adults">${I.gear}<span data-t="adults">${t('adults')}</span></button></footer>`;
-  G3.show($('#st3'), 'show', { paint: S.paint, car: c.id, tag: wallTag(c) });
+  G3.show($('#st3'), 'show', { paint: S.paint, paints: S.paints, car: c.id, tag: wallTag(c) });
   const st = $('#st3');
   // another of his cars rolls into the bay: from the arrows, a swipe on a photo, or its picture below
   const pick = (id, dir) => {
     if (id === c.id || !S.cars.includes(id)) return;
     c = carOf(id); S.car = id; save(); SFX.pop();
     const pl = $('#plate'); pl.innerHTML = plate(); if (!reduceMotion) { pl.classList.remove('in'); void pl.offsetWidth; pl.style.setProperty('--from', dir < 0 ? '-26px' : '26px'); pl.classList.add('in'); }
-    $('#paints').hidden = !HAS3D[id];
+    $('#paints').hidden = !canPaint(id); $$('[data-paint]').forEach(x => x.setAttribute('aria-pressed', x.dataset.paint === paintOf(id)));
     const fb = $('#st3 .fallback'); if (fb) fb.outerHTML = fallbackCar(c);
     $$('[data-mc]').forEach(b => { const on = b.dataset.mc === id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); if (on) b.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' }); });
     if (G3.want) G3.want.opts = Object.assign({}, G3.want.opts, { car: id, tag: wallTag(c) });
@@ -287,10 +291,12 @@ function renderHome() {
     setTimeout(() => { if (!R && !location.hash.replace(/^#\/?/, '')) speakSeq(['Bine ai venit în garajul tău!', 'Apasă pe butonul roșu și pornim.']); }, 1500);
   });
   $$('[data-paint]').forEach(b => b.onclick = () => {
-    S.paint = b.dataset.paint; save(); G3.call('paint', S.paint); SFX.pop();
+    const col = b.dataset.paint;
+    if (c.id === 'f458') { S.paint = col; G3.call('paint', col); } else { S.paints[c.id] = col; G3.call('paint', col, c.id); }
+    save(); SFX.pop();
     $$('[data-paint]').forEach(x => x.setAttribute('aria-pressed', x === b));
-    const fb2 = $('#st3 .fallback'); if (fb2 && HAS3D[c.id]) fb2.outerHTML = fallbackCar(c);
-    speak(PAINTS.find(x => x[0] === S.paint)[1]);
+    const fb2 = $('#st3 .fallback'); if (fb2 && c.id === 'f458') fb2.outerHTML = fallbackCar(c);
+    speak(PAINTS.find(x => x[0] === col)[1]);
   });
   holdToOpen($('#adults'), () => { location.hash = '#/adulti'; });
 }
@@ -346,7 +352,7 @@ function startRide(sub) {
       <div class="lights" id="lights"><span></span><span></span><span></span></div>
       <div class="fb" id="fb" role="status" aria-live="polite"></div></div>
     <section class="task" id="task"></section></div>`;
-  G3.show($('#st3'), work ? 'lift' : 'strip', { paint: S.paint, parts: work ? S.build.parts : null, car: work ? 'f458' : myCar().id });
+  G3.show($('#st3'), work ? 'lift' : 'strip', { paint: S.paint, paints: S.paints, parts: work ? S.build.parts : null, car: work ? 'f458' : myCar().id });
   lap();
   intro(my).then(() => { if (R === my) renderCard(); });
 }

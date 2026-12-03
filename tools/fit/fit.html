@@ -1,0 +1,190 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>fit a 3D model for Turbo</title>
+<!-- Driven by fit.py (Playwright). Loads a raw model, shows what is in it, and writes the small fitted copy the app loads:
+     nose at -z, wheels on the floor at y = 0, centred, real length in metres, wheels as wheel_fl/fr/rl/rr turning on their axle,
+     the painted panels as one material named "paint". Nothing here ships in the app. -->
+<style>body { margin: 0; background: #222; } canvas { display: block; }</style>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
+<canvas id="c" width="1400" height="900"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { mergeGeometries, mergeVertices, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
+import { MeshoptSimplifier } from 'https://cdn.jsdelivr.net/npm/meshoptimizer@0.20.0/meshopt_simplifier.module.js';
+
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.setScissorTest(true);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x30343C);
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+const stage = new THREE.Group(); scene.add(stage);
+const draco = new DRACOLoader(); draco.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/');
+const loader = new GLTFLoader(); loader.setDRACOLoader(draco);
+let raw = null;
+const r3 = v => [v.x, v.y, v.z].map(n => +n.toFixed(3));
+const tris = g => (g.index ? g.index.count : g.attributes.position.count) / 3;
+const pathOf = o => { const p = []; for (let n = o; n && n !== raw; n = n.parent) p.unshift(n.name || '?'); return p.join('/'); };
+
+window.load = async url => {
+  const gltf = await loader.loadAsync(url);
+  raw = gltf.scene; raw.updateMatrixWorld(true);
+  let n = 0, t = 0; raw.traverse(o => { if (o.isMesh) { n++; t += tris(o.geometry); } });
+  const box = new THREE.Box3().setFromObject(raw);
+  return { meshes: n, tris: Math.round(t), min: r3(box.min), max: r3(box.max), animations: gltf.animations.length };
+};
+
+// every mesh: where it sits in the tree, how big it is, where it is, and what it is made of
+window.tree = () => {
+  const rows = [];
+  raw.traverse(o => {
+    if (!o.isMesh) return;
+    const b = new THREE.Box3().setFromObject(o), c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3());
+    const ms = Array.isArray(o.material) ? o.material : [o.material];
+    rows.push({ path: pathOf(o), tris: Math.round(tris(o.geometry)), c: r3(c), s: r3(s),
+      mat: ms.map(m => `${m.name}${m.map ? '+map' : ''}${m.transparent ? '+alpha' : ''}#${m.color ? m.color.getHexString() : ''}`).join(' | ') });
+  });
+  return rows;
+};
+window.materials = () => {
+  const seen = new Map();
+  raw.traverse(o => { if (o.isMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { const e = seen.get(m.uuid) || { name: m.name, tris: 0, color: m.color && m.color.getHexString(), map: m.map ? `${m.map.image.width}x${m.map.image.height}` : '', maps: ['normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'alphaMap'].filter(k => m[k]).join(','), alpha: m.transparent || m.alphaTest > 0, metal: m.metalness, rough: m.roughness }; e.tris += Math.round(tris(o.geometry)); seen.set(m.uuid, e); }); });
+  return [...seen.values()].sort((a, b) => b.tris - a.tris);
+};
+
+// four views on one sheet: 3/4 front, side (nose should point left), top (nose should point up), front
+function sheet(obj, marks = []) {
+  stage.clear(); stage.add(obj);
+  marks.forEach(p => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.06), new THREE.MeshBasicMaterial({ color: 0x00FF66, depthTest: false })); m.position.copy(p); m.renderOrder = 9; stage.add(m); });
+  const box = new THREE.Box3().setFromObject(obj), c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3()), r = Math.max(s.x, s.y, s.z) || 1;
+  const ax = new THREE.AxesHelper(r * 0.7); ax.position.set(box.min.x, box.min.y, box.min.z); stage.add(ax);
+  const W = canvas.width / 2, H = canvas.height / 2;
+  const views = [[-0.62, 0.3, -0.72], [-1, 0.02, 0], [0, 1, -0.001], [0, 0.05, -1]];
+  views.forEach((d, i) => {
+    const cam = new THREE.PerspectiveCamera(32, W / H, r * 0.01, r * 40);
+    cam.position.copy(c).add(new THREE.Vector3(...d).normalize().multiplyScalar(r * 2.1)); if (i === 2) cam.up.set(0, 0, -1); cam.lookAt(c);
+    const x = (i % 2) * W, y = (1 - Math.floor(i / 2)) * H;
+    renderer.setViewport(x, y, W, H); renderer.setScissor(x, y, W, H); renderer.render(scene, cam);
+  });
+}
+window.shotRaw = () => { sheet(raw); return true; };
+
+const deg = THREE.MathUtils.degToRad;
+const rx = s => new RegExp(s, 'i');
+
+// cfg: { len, rot: [x, y, z] degrees, drop: 'regex', wheels: { fl, fr, rl, rr: 'regex' } | 'auto' | null, paint: 'regex on material name', tris, tex, keep: 'regex of materials that keep all their maps',
+//        tint: { 'material regex': 'hex' }, noMap: 'regex of materials that lose their picture' }
+window.build = async cfg => {
+  raw.updateMatrixWorld(true);
+  const parts = []; // { geo (world space), mat, path }
+  raw.traverse(o => {
+    if (!o.isMesh || !o.visible) return;
+    const path = pathOf(o);
+    if (cfg.drop && rx(cfg.drop).test(path)) return;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    if (cfg.dropMat && mats.every(m => rx(cfg.dropMat).test(m.name))) return;
+    const g = o.geometry.clone(); g.applyMatrix4(o.matrixWorld);
+    if (mats.length > 1 && g.groups.length) g.groups.forEach(gr => { const idx = g.index ? g.index.array.slice(gr.start, gr.start + gr.count) : null; const p = g.clone(); if (idx) p.setIndex(new THREE.BufferAttribute(idx, 1)); p.clearGroups(); parts.push({ geo: p, mat: mats[gr.materialIndex], path }); });
+    else parts.push({ geo: g, mat: mats[0], path });
+  });
+  // turn it nose to -z, y up; scale to the car's real length; stand it on the floor, centred
+  const R = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...(cfg.rot || [0, 0, 0]).map(deg), 'YXZ'));
+  parts.forEach(p => p.geo.applyMatrix4(R));
+  const box = new THREE.Box3(); parts.forEach(p => { p.geo.computeBoundingBox(); box.union(p.geo.boundingBox); });
+  const size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3()), k = cfg.len / size.z;
+  const N = new THREE.Matrix4().makeScale(k, k, k).multiply(new THREE.Matrix4().makeTranslation(-c.x, -box.min.y, -c.z));
+  parts.forEach(p => { p.geo.applyMatrix4(N); p.geo.computeBoundingBox(); });
+  const dims = size.clone().multiplyScalar(k);
+
+  // which pieces are wheels
+  const corner = { fl: [-1, -1], fr: [1, -1], rl: [-1, 1], rr: [1, 1] };
+  const groups = { body: [], fl: [], fr: [], rl: [], rr: [] };
+  parts.forEach(p => {
+    let to = 'body';
+    if (cfg.wheels && cfg.wheels !== 'auto') { for (const w of Object.keys(corner)) if (cfg.wheels[w] && rx(cfg.wheels[w]).test(p.path)) to = w; }
+    if (cfg.wheels && cfg.wheels.all && rx(cfg.wheels.all).test(p.path)) { // one pattern for all four: sorted into corners by where they are
+      const cc = p.geo.boundingBox.getCenter(new THREE.Vector3()); to = (cc.z < 0 ? 'f' : 'r') + (cc.x < 0 ? 'l' : 'r');
+    }
+    groups[to].push(p);
+  });
+
+  // materials: one copy each, small pictures, only the maps that are seen on a phone
+  const matOut = new Map();
+  const outMat = m => {
+    if (matOut.has(m.uuid)) return matOut.get(m.uuid);
+    const n = m.clone(); n.name = m.name;
+    const keepAll = cfg.keep && rx(cfg.keep).test(m.name);
+    if (!keepAll) ['normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'bumpMap', 'clearcoatNormalMap', 'clearcoatMap', 'clearcoatRoughnessMap', 'specularIntensityMap', 'specularColorMap', 'sheenColorMap', 'transmissionMap', 'thicknessMap'].forEach(key => { if (n[key]) n[key] = null; });
+    if (cfg.noMap && rx(cfg.noMap).test(m.name)) n.map = null;
+    for (const [pat, hex] of Object.entries(cfg.tint || {})) if (rx(pat).test(m.name)) n.color.set(hex);
+    if (cfg.paint && rx(cfg.paint).test(m.name)) { n.name = 'paint'; n.userData = { paint: 1 }; }
+    ['map', 'emissiveMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap'].forEach(key => { const t = n[key]; if (t) t.userData.mimeType = (key === 'map' && (n.transparent || n.alphaTest > 0)) ? 'image/png' : 'image/jpeg'; });
+    matOut.set(m.uuid, n); return n;
+  };
+  // paint: every painted material becomes the same one, so one colour change paints the car
+  let paintMat = null;
+
+  const root = new THREE.Group(); root.name = 'car';
+  const marks = []; let before = 0, after = 0;
+  const pack = (list, name, share) => {
+    const grp = new THREE.Group(); grp.name = name;
+    const by = new Map();
+    list.forEach(p => { let m = outMat(p.mat); if (m.name === 'paint') { paintMat = paintMat || m; m = paintMat; } (by.get(m) || by.set(m, []).get(m)).push(p.geo); });
+    let total = 0; list.forEach(p => { total += tris(p.geo); }); before += total;
+    const ratio = Math.min(1, share / Math.max(1, total));
+    for (const [m, geos] of by) {
+      const needUv = !!(m.map || m.emissiveMap || m.normalMap || m.roughnessMap || m.metalnessMap || m.aoMap);
+      const clean = geos.map(g => {
+        const o = new THREE.BufferGeometry(); o.setAttribute('position', g.attributes.position);
+        // a part without a picture is welded by place alone, thinned, and gets its edges back afterwards; with a picture its seams must stay
+        if (needUv) { if (g.attributes.normal) o.setAttribute('normal', g.attributes.normal); else { o.setIndex(g.index); o.computeVertexNormals(); } }
+        if (needUv) o.setAttribute('uv', g.attributes.uv || new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+        o.setIndex(g.index || new THREE.BufferAttribute(Uint32Array.from({ length: g.attributes.position.count }, (_, i) => i), 1));
+        return o.toNonIndexed ? o : o;
+      });
+      let g = clean.length > 1 ? mergeGeometries(clean, false) : clean[0];
+      g = mergeVertices(g, 1e-4);
+      const n0 = g.index.count;
+      if (ratio < 0.98 && n0 > 900) {
+        const target = Math.max(300, Math.floor(n0 * ratio / 3) * 3);
+        const idx = new Uint32Array(g.index.array), pos = new Float32Array(g.attributes.position.array);
+        const [out] = MeshoptSimplifier.simplify(idx, pos, 3, target, cfg.err || 0.02, cfg.lock ? ['LockBorder'] : []);
+        // keep only the corners still in use
+        const map = new Int32Array(g.attributes.position.count).fill(-1); let nv = 0;
+        const ni = new Uint32Array(out.length); for (let i = 0; i < out.length; i++) { const v = out[i]; if (map[v] < 0) map[v] = nv++; ni[i] = map[v]; }
+        const o = new THREE.BufferGeometry();
+        for (const key of Object.keys(g.attributes)) { const a = g.attributes[key], arr = new Float32Array(nv * a.itemSize); for (let v = 0; v < map.length; v++) if (map[v] >= 0) for (let j = 0; j < a.itemSize; j++) arr[map[v] * a.itemSize + j] = a.array[v * a.itemSize + j]; o.setAttribute(key, new THREE.BufferAttribute(arr, a.itemSize)); }
+        o.setIndex(new THREE.BufferAttribute(nv < 65536 ? Uint16Array.from(ni) : ni, 1)); g = o;
+      } else if (g.attributes.position.count < 65536) g.setIndex(new THREE.BufferAttribute(Uint16Array.from(g.index.array), 1));
+      if (!needUv) { g = mergeVertices(toCreasedNormals(g, cfg.crease || 0.7), 1e-4); if (g.attributes.position.count < 65536) g.setIndex(new THREE.BufferAttribute(Uint16Array.from(g.index.array), 1)); }
+      after += g.index.count / 3;
+      const mesh = new THREE.Mesh(g, m); mesh.name = `${name}_${m.name || 'm'}`; grp.add(mesh);
+    }
+    return grp;
+  };
+  const budget = cfg.tris || 60000, wheelN = ['fl', 'fr', 'rl', 'rr'].filter(w => groups[w].length).length;
+  const wheelShare = wheelN ? Math.round(budget * 0.07) : 0;
+  root.add(pack(groups.body, 'body', budget - wheelShare * wheelN));
+  const wheelInfo = {};
+  for (const w of ['fl', 'fr', 'rl', 'rr']) {
+    if (!groups[w].length) continue;
+    const grp = pack(groups[w], 'wheel_' + w, wheelShare);
+    // it turns on its axle: the middle of the wheel becomes the group's own place
+    const b = new THREE.Box3().setFromObject(grp), cc = b.getCenter(new THREE.Vector3()), ss = b.getSize(new THREE.Vector3());
+    if (cfg.axle) { cc.y = Math.max(ss.y, ss.z) / 2 + b.min.y; }
+    grp.children.forEach(m => m.geometry.translate(-cc.x, -cc.y, -cc.z)); grp.position.copy(cc);
+    root.add(grp); marks.push(cc.clone()); wheelInfo[w] = { c: r3(cc), s: r3(ss) };
+  }
+  root.updateMatrixWorld(true);
+  const glb = await new GLTFExporter().parseAsync(root, { binary: true, maxTextureSize: cfg.tex || 1024 });
+  sheet(root, marks);
+  const u8 = new Uint8Array(glb); let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+  return { b64: btoa(s), bytes: u8.length, dims: r3(dims), before: Math.round(before), after: Math.round(after), wheels: wheelInfo, paint: !!paintMat, paintColor: paintMat && paintMat.color.getHexString(), paintMap: !!(paintMat && paintMat.map),
+    mats: [...new Set(matOut.values())].map(m => m.name) };
+};
+await MeshoptSimplifier.ready;
+window.ok = true;
+</script>

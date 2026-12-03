@@ -12,7 +12,7 @@ const store = {
 };
 const FRESH = () => ({
   lv: { citire: 0, matematica: 0, scriere: 0 }, units: {}, hist: {}, seenLevel: {}, rate: 'slow', lang: 'ro', mute: true,
-  rides: 0, paint: '#E1261C', cars: STARTERS.slice(), carRides: RIDES_PER_CAR - 1, want: null, placed: {}, build: { parts: [], done: 0, k: 0 }, seenWork: false, partSeen: {}, capSeen: {}, v: 4,
+  rides: 0, paint: '#E1261C', paints: {}, cars: STARTERS.slice(), carRides: RIDES_PER_CAR - 1, want: null, placed: {}, build: { parts: [], done: 0, k: 0 }, seenWork: false, partSeen: {}, capSeen: {}, v: 4,
 });
 let S = (() => {
   const f = FRESH(), s = store.get('state', {}); delete s.owned; delete s.look; delete s.project; delete s.raceVeh;
