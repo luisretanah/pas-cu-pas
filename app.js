@@ -754,7 +754,7 @@ function renderAdults() {
       <h2>${T.backup}</h2><div class="btns"><button type="button" class="btn ghost" id="exp">${T.exp}</button><label class="btn ghost">${T.imp}<input type="file" id="imp" accept="application/json" hidden></label></div>
       <button type="button" class="btn danger" id="reset">${T.reset}</button>
       <p class="muted small">Turbo ${APP_VERSION}</p>
-      <p class="credit">3D: Ferrari 458 Italia, model by vicent091036 (Sketchfab), from the three.js examples. Photos: Wikimedia Commons, <a href="pics/credits.html">credits</a>. Sounds: <a href="sfx/credits.html">credits</a>.</p>
+      <p class="credit">3D cars: models shared by their authors on Sketchfab (CC BY), <a href="models/credits.html">credits</a>. Photos: Wikimedia Commons, <a href="pics/credits.html">credits</a>. Sounds: <a href="sfx/credits.html">credits</a>.</p>
     </section>`;
   $$('select[data-sub]').forEach(sel => sel.onchange = () => { const s = sel.dataset.sub; S.lv[s] = +sel.value; (S.placed || (S.placed = {}))[s] = true; S.hist[levelOf(s).id] = []; save(); toast('✓'); });
   $$('[data-rate]').forEach(b => b.onclick = () => { S.rate = b.dataset.rate; save(); renderAdults(); asked(() => speak('Așa vorbesc acum.')); });

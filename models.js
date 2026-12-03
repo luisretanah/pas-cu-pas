@@ -1,2 +1,2 @@
 // Cars with a fitted 3D model in models/ (written by tools/fit/fit.py). paint: its panels take a colour; v: the version of the file.
-window.M3D = {};
+window.M3D = { dacia1300: { paint: 0, v: 'eefe5d' }, bmwm3: { paint: 1, v: '3fcde8' }, mustang: { paint: 0, v: 'db0383' }, quattro: { paint: 0, v: '4001b0' }, rx7: { paint: 1, v: 'f8ffef' }, mini: { paint: 0, v: '0e3708' }, delta: { paint: 0, v: '43174e' }, gtr34: { paint: 1, v: 'aa6dc5' }, countach: { paint: 1, v: '95351c' } };

@@ -1,3 +1,257 @@
 {
- "_t": { "src": "https://cdn.jsdelivr.net/gh/mrdoob/three.js@r160/examples/models/gltf/ferrari.glb", "len": 4.53, "rot": [0, 0, 0], "wheels": { "all": "wheel_" }, "paint": "^Body_Color$", "tris": 40000, "tex": 512 }
+ "_t": {
+  "src": "https://cdn.jsdelivr.net/gh/mrdoob/three.js@r160/examples/models/gltf/ferrari.glb",
+  "len": 4.53,
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "wheels": {
+   "all": "wheel_"
+  },
+  "paint": "^Body_Color$",
+  "tris": 40000,
+  "tex": 512
+ },
+ "dacia1300": {
+  "len": 4.34,
+  "rot": [
+   0,
+   180,
+   0
+  ],
+  "wheels": {
+   "all": "/w[fr][lr]_\\d"
+  },
+  "tex": 1024,
+  "credit": {
+   "car": "Dacia 1300",
+   "title": "Dacia 1300 / Renault 12 LowPoly",
+   "author": "solid3DDD",
+   "url": "https://sketchfab.com/3d-models/dacia-1300-renault-12-lowpoly-11ca7a926045419b93af0f87da295c84"
+  },
+  "orm": "batrana"
+ },
+ "bmwm3": {
+  "len": 4.345,
+  "rot": [
+   0,
+   180,
+   0
+  ],
+  "wheels": {
+   "all": "M3_RIM|M3_TIRE|Brake_disc"
+  },
+  "hubs": "Brembo_Calipers",
+  "drop": "Logo_Plane",
+  "paint": "M3_PAINT$",
+  "orm": "RIM|EMBLEMS",
+  "credit": {
+   "car": "BMW M3 E30",
+   "title": "[FREE] BMW M3 E30",
+   "author": "Martin Trafas",
+   "url": "https://sketchfab.com/3d-models/free-bmw-m3-e30-ac3c7013434e403e8faff87948caf422"
+  },
+  "set": {
+   "TAILLIGHT_REFLECTOR": {
+    "emissive": "#000000",
+    "emissiveMap": false
+   }
+  }
+ },
+ "mustang": {
+  "len": 4.613,
+  "rot": [
+   0,
+   180,
+   0
+  ],
+  "wheels": "auto",
+  "orm": "surfaceShader9SG",
+  "tex": 1024,
+  "credit": {
+   "car": "Ford Mustang",
+   "title": "1965 Ford Mustang Convertible",
+   "author": "Kristian LaGrange",
+   "url": "https://sketchfab.com/3d-models/1965-ford-mustang-convertible-05f2a294087541ab82f681136d134344"
+  },
+  "texFor": {
+   "surfaceShader1[02]SG": 512
+  },
+  "set": {
+   "surfaceShader10SG": {
+    "alpha": false,
+    "transparent": false,
+    "opacity": 1
+   }
+  }
+ },
+ "quattro": {
+  "len": 4.404,
+  "rot": [
+   0,
+   180,
+   0
+  ],
+  "wheels": {
+   "all": "ExportCar_1[56]/"
+  },
+  "texFor": {
+   "^Metal$": 1024
+  },
+  "credit": {
+   "car": "Audi Quattro",
+   "title": "1980 Audi Ur Quattro",
+   "author": "Robert Doman",
+   "url": "https://sketchfab.com/3d-models/1980-audi-ur-quattro-b9ccdd8ddc154ee99ab153794042fd07"
+  }
+ },
+ "rx7": {
+  "len": 4.285,
+  "rot": [
+   0,
+   180,
+   0
+  ],
+  "wheels": {
+   "all": "Circle0(08|09|10|11)_"
+  },
+  "paint": "^Material\\.007$",
+  "credit": {
+   "car": "Mazda RX-7",
+   "title": "Mazda RX-7 FD",
+   "author": "Lexyc16",
+   "url": "https://sketchfab.com/3d-models/mazda-rx-7-fd-d35ff630df614771b82e7b2f59035b1e"
+  }
+ },
+ "mini": {
+  "len": 3.054,
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "wheels": {
+   "all": "/Wheels/"
+  },
+  "orm": "Mini_",
+  "texFor": {
+   "Mini_body": 1024
+  },
+  "credit": {
+   "car": "Mini Cooper",
+   "title": "Mini Cooper Mk1",
+   "author": "Ivan_WSK",
+   "url": "https://sketchfab.com/3d-models/mini-cooper-mk1-0b032262d5a34360ae55390eb23b36f7"
+  }
+ },
+ "delta": {
+  "len": 3.9,
+  "rot": [
+   0,
+   180,
+   0
+  ],
+  "wheels": {
+   "all": "/rim_F|/rim_2|/Tire_Low"
+  },
+  "orm": "Paint|Chrome",
+  "credit": {
+   "car": "Lancia Delta Integrale",
+   "title": "FREE Lancia Delta HF Integrale evo 2",
+   "author": "TARANTULA",
+   "url": "https://sketchfab.com/3d-models/free-lancia-delta-hf-integrale-evo-2-85614131e0dc4613a948472aaa935fc7"
+  },
+  "texFor": {
+   "Legend|Legion|Red_Suns|Number|Shield|Logo|Cube": 256
+  },
+  "blank": {
+   "^Paint$": [
+    [
+     0.43,
+     0.32,
+     0.716,
+     0.362
+    ],
+    [
+     0.831,
+     0.376,
+     0.865,
+     0.583
+    ]
+   ]
+  },
+  "set": {
+   "^glass$": {
+    "map": false,
+    "color": "#0b0e12",
+    "opacity": 0.45,
+    "roughness": 0.08,
+    "metalness": 0
+   },
+   "^Light$": {
+    "map": false
+   },
+   "^LightBump_rear$": {
+    "alpha": false
+   },
+   "^Alpha_mask$": {
+    "map": false,
+    "transparent": false,
+    "opacity": 1,
+    "color": "#0e0f11",
+    "roughness": 0.75,
+    "metalness": 0.3
+   }
+  }
+ },
+ "gtr34": {
+  "len": 4.6,
+  "rot": [
+   0,
+   180,
+   0
+  ],
+  "wheels": {
+   "all": "Object_1[34]$"
+  },
+  "paint": "^Material\\.001$",
+  "credit": {
+   "car": "Nissan Skyline GT-R R34",
+   "title": "Nissan Skyline R34 GT-R",
+   "author": "Lexyc16",
+   "url": "https://sketchfab.com/3d-models/nissan-skyline-r34-gt-r-ff8fb2251dfa4bb9979e7022c5a6666c"
+  },
+  "texFor": {
+   "^Material\\.008$": 256
+  },
+  "set": {
+   "^Material\\.009$": {
+    "side": "front"
+   },
+   "^Material\\.006$": {
+    "opacity": 0.84,
+    "color": "#06080b"
+   }
+  }
+ },
+ "countach": {
+  "len": 4.2,
+  "rot": [
+   0,
+   180,
+   0
+  ],
+  "wheels": {
+   "all": "Object_1[67]$"
+  },
+  "paint": "^BodyMetal$",
+  "credit": {
+   "car": "Lamborghini Countach",
+   "title": "1989 Lamborghini Countach",
+   "author": "SINNIK",
+   "url": "https://sketchfab.com/3d-models/1989-lamborghini-countach-525b7214f99247758f6532e4e8f79605"
+  }
+ }
 }

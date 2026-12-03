@@ -24,6 +24,15 @@ def check_cars():
     assert all(x.strip().strip("'") in cars for x in starters.split(',')), 'a starter car is not in the car list'
     groups = set(re.findall(r"\['(\w+)', '", data[data.index('const CAR_GROUPS'):data.index('const RIDES_PER_CAR')]))
     assert set(re.findall(r", g: '(\w+)'", body)) <= groups, 'a car sits on a shelf that does not exist'
+    # the 3D cars: models.js names them, each has its file, its row in the fitting list and its author in the credits
+    m3d = re.findall(r"(\w+): \{ paint: \d, v: '\w+' \}", (root / 'models.js').read_text())
+    fit = json.load(open(root / 'tools/fit/cars.json')); credits = (root / 'models/credits.html').read_text()
+    for k in m3d:
+        assert k in cars, f'models.js names a car that is not in the car list: {k}'
+        assert (root / 'models' / (k + '.glb')).exists(), f'the 3D model of {k} is missing'
+        assert fit[k]['credit']['url'] in credits, f'the 3D model of {k} is not in models/credits.html'
+    assert sorted(f[:-4] for f in os.listdir(root / 'models') if f.endswith('.glb')) == sorted(m3d), 'models/ and models.js disagree (run tools/fit/fit.py index)'
+    print('3D cars:', len(m3d) + 1)
     print('cars:', len(cars))
 check_cars()
 STUB = """
@@ -141,7 +150,17 @@ async def main():
         # the car he won last waits in the bay; a photo car has no paint; the arrows and his cars below bring another one
         won = await pg.evaluate('window.PCP.S.car')
         assert won and won != 'f458' and won in (await pg.evaluate('window.PCP.S.cars')), f'the car he won should stand in the bay: {won}'
-        assert not await pg.is_visible('#paints'), 'a photo car cannot be painted'
+        # a car with a 3D model arrives in the bay and turns; the paint chips show where its panels take a colour, and only there
+        m3 = await pg.evaluate('id => (window.M3D || {})[id] || null', won)
+        assert (await pg.is_visible('#paints')) == bool(m3 and m3['paint']), 'the paint chips and the car in the bay disagree'
+        if m3:
+            await pg.wait_for_function('id => window.G3D.has(id)', arg=won, timeout=60000)
+            if m3['paint']:
+                mine = await pg.evaluate('window.PCP.S.paint')
+                await pg.click('[data-paint="#F5C518"]') if await pg.query_selector('[data-paint="#F5C518"]') else await pg.click('#paints button:nth-child(5)')
+                await pg.wait_for_timeout(200); S2 = await pg.evaluate('window.PCP.S')
+                assert S2['paints'].get(won) and S2['paint'] == mine, f"the colour of {won} should be its own: {S2['paints']} {S2['paint']}"
+            await shot('04-home-won')
         await pg.click('#prev'); await pg.wait_for_timeout(200)
         assert (await pg.evaluate('window.PCP.S.car')) != won, 'the arrow did not bring another car'
         await pg.click('[data-mc="f458"]'); await pg.wait_for_timeout(300)
