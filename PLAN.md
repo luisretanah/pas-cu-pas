@@ -10,6 +10,7 @@ A 9-year-old Romanian-speaking boy, behind in reading, writing and arithmetic, w
 - **4.0 (2026-12-03):** a review from the boy's side found the garage silent and unreadable for him, the collection hidden at the bottom as flat drawings, and feedback banners covering the task. Luis: the workshop was "a fail" (icons, parts, intuitiveness), the sounds were bad, and, the decisive point, he must make the effort to read and write; if everything is spoken he listens and skips the text. Reading and writing come first, then numbers. Rebuilt: one Start button, a photo showroom, a workshop of eighteen real parts in six stations with a procedural chassis, engine and running gear in 3D, recorded sounds, and the read-first rules below.
 - **5.0 (2026-12-03):** Luis: he should start with a small selection of cars, not one, and the collection needs more and cooler cars (BMW, Audi, Mercedes, Porsche, street classics that enthusiasts love); then a full review. See "Version 5.0" below.
 - **5.1 (2026-12-03):** sound effects off by default.
+- **6.0 (2026-12-03):** the garage is a place (pit box), his cars switch with arrows, a swipe or the row under the bay; the ride drives past the same wall.
 
 ## What the app is
 A game that teaches, and that makes him read. The voice is help and confirmation, not a way around the text (see "He reads first").
@@ -56,6 +57,18 @@ The earlier versions spoke everything, so he could play by listening. Now the te
 - "Atinge numărul" and "Bate cu mine" gave no cue in quiet mode; the first is now a listening task with the pulsing speaker, the second speaks because he tapped it.
 - Letter plates were cut off at the right edge; the home collection card overlapped its own text; the workshop end screen pushed its buttons below the screen (they now stay at the bottom).
 - The adults page said things that were no longer true.
+
+## Version 6.0: the pit box (2026-12-03)
+Luis on 5.1: "it's very plain and basic black bg, just grey blocks and some buttons. the car can't be changed simply with arrows or something? ... you have to scroll to the bottom to see your garage ... i still don't see the 3D version rotatable of the other models ... a temu version of a cool app."
+
+- **One idea carries the look:** the garage is a lit room. A painted concrete wall with the car's short name on it as high as a person (`TAGS` in app.js: 458, 2002, GTI, 1300), one light strip, the three Turbo stripes along the wall, and a floor that mirrors all of it (`Reflector` under a coat of dark paint). The lettering is on its own sheet (layer 1), so the floor mirrors the wall and the light but not the letters. Built in garage3d.js, section "the pit box".
+- **The camera stays, the car turns.** In the garage a sideways drag turns the 3D car (it also turns slowly by itself, not with reduced motion); a tap starts the engine and it turns side on, wheels spinning.
+- **His car (`S.car`)** stands in the bay and rides with him. Arrows on the stage, a swipe on a photo car, or a tap in the row under the bay bring another of his cars (`setCar` in garage3d.js: one rolls out, the next rolls in). The car he just won is put in the bay. In the showroom, "Pe aceasta o conduc" puts one of his cars in the bay.
+- **Cars without a 3D model stand in the bay as their photo** (a plane that faces the camera, with its mirror image in the floor and a soft shadow). They cannot turn and cannot be painted, so the paint chips show only for the Ferrari. `HAS3D` (app.js) and `MODELS` (garage3d.js) list the cars with a model: adding a model means a row in both and a loader for it.
+- **His garage is on the home screen:** the row under the bay shows his cars, then the next car to win with its three pips, and "Toate" opens the showroom. Nothing to scroll for.
+- **The ride** uses the same wall and floor; with the Ferrari the wall and its lights run past the car. A photo car stays in place and trembles when the engine is on (its wheels cannot spin).
+- **The rest of the look:** the page has light from above and a fine grain instead of flat black; Start is a slanted red slab; the four tracks are tiles in their own colour; panels catch light at the top edge.
+- **Still open:** rotatable 3D for the other cars needs models. Free ones exist on Sketchfab for most of the hero cars (search results kept out of the repo); downloading needs Luis's sign-in and his decision on licenses. The workshop still stands on its turntable in the dark.
 
 ## How the method shows up in the app (RESEARCH.md)
 - **His exact problem, forgetting the first syllable:** the syllable road. A word is read piece by piece and what he has already read stays lit and grows on screen: ma, then mași, then mașină (cumulative blending, Gonzalez-Frey and Ehri 2021). He reads the pieces himself; the voice says a piece only when he taps it.

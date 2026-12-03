@@ -476,3 +476,137 @@ body.speaking .say { animation: pulse 1s ease-in-out infinite; }
 .rtop.pin + .showcase { top: 52px; margin-top: 0; }
 @media (min-width: 700px) { .rtop.pin { margin: 0 -24px; padding: 0 24px; } }
 @media (max-height: 720px) { .showcase .carpic { max-height: 19vh; } }
+
+/* ==== version 6: the pit box ====
+   The garage is a lit room, not a car on black: a painted wall with the car's name, a light strip,
+   a floor that mirrors both. The page behind every screen has the same light and grain. */
+body { background: none; }
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(130% 55% at 50% -8%, rgba(96, 122, 176, .26), rgba(96, 122, 176, 0) 62%),
+    radial-gradient(90% 40% at 50% 108%, rgba(255, 106, 43, .1), rgba(255, 106, 43, 0) 70%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    var(--bg);
+}
+
+/* ---------- the garage stage ---------- */
+.stage3d.show {
+  height: clamp(320px, 54vh, 560px); margin: calc(-1 * max(8px, env(safe-area-inset-top))) -16px 0;
+  background: linear-gradient(#2B3445 0%, #1D2431 38%, #141922 56%, #0C0E13 57%, #0B0D11 100%);
+}
+.stage3d.show .g3d-canvas { touch-action: pan-y; }
+.stage3d.show .lang { background: rgba(11, 13, 17, .55); border-color: rgba(255, 255, 255, .22); }
+.stage3d.show .lang button[aria-pressed="false"] { color: #DCE3EF; }
+.stage3d.show::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 34%; z-index: 1; pointer-events: none; background: linear-gradient(rgba(11, 13, 17, 0), rgba(11, 13, 17, .5) 58%, var(--bg)); }
+.stage3d.show .fallback { bottom: 30%; width: min(78%, 420px); z-index: 1; }
+.stage3d .fallback.photo img { display: block; width: 100%; height: auto; filter: drop-shadow(0 14px 14px rgba(0, 0, 0, .55)); }
+.stage3d.strip .fallback.photo { width: auto; height: 82%; bottom: 6%; }
+.stage3d.strip .fallback.photo img { width: auto; height: 100%; }
+.stage3d.show .loading { top: auto; bottom: 46%; z-index: 1; }
+.stage3d.show > .top { position: absolute; left: 0; right: 0; top: 0; z-index: 3; padding: max(8px, env(safe-area-inset-top)) 16px 18px; background: linear-gradient(rgba(11, 13, 17, .4), rgba(11, 13, 17, 0)); pointer-events: none; }
+.lang button { position: relative; } .lang button::after { content: ""; position: absolute; inset: -8px -2px; }
+.stage3d.show > .top > * { pointer-events: auto; }
+.nav { position: absolute; top: 42%; z-index: 3; width: 46px; height: 66px; border: 1px solid rgba(255, 255, 255, .16); background: rgba(11, 13, 17, .42); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); color: #fff; font-size: 26px; display: grid; place-items: center; padding: 0; transition: transform .08s, background .15s; }
+.nav.prev { left: 0; border-left: 0; border-radius: 0 18px 18px 0; } .nav.prev svg { transform: scaleX(-1); }
+.nav.next { right: 0; border-right: 0; border-radius: 18px 0 0 18px; }
+.nav:active { transform: scale(.94); background: rgba(255, 255, 255, .18); }
+.hud { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; padding: 0 16px 10px; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; pointer-events: none; }
+.hud .plate { position: static; }
+.hud .brand { display: inline-flex; align-items: center; gap: 8px; font: 700 14px/1 var(--cond); letter-spacing: .24em; text-transform: uppercase; color: #DCE3EF; }
+.hud .brand::before { content: ""; width: 18px; height: 10px; transform: skewX(-20deg); background: linear-gradient(90deg, var(--read) 0 33%, var(--math) 33% 66%, var(--write) 66%); }
+.hud .plate { min-width: 0; }
+.hud .name { font: italic 800 48px/.92 var(--cond); letter-spacing: .01em; margin-top: 4px; text-shadow: 0 2px 22px rgba(0, 0, 0, .7); white-space: nowrap; }
+.hud .name.long { font-size: 36px; }
+.hud .spec { margin-top: 8px; gap: 0; }
+.hud .spec span { border: 0; background: none; padding: 0; font: 700 16px/1 var(--cond); letter-spacing: .1em; color: #C9D0DC; display: inline-flex; align-items: center; }
+.hud .spec span + span::before { content: ""; width: 2px; height: 13px; margin: 0 11px; background: var(--read); transform: skewX(-20deg); }
+.plate.in { animation: plate-in .34s cubic-bezier(.2, .8, .2, 1); }
+@keyframes plate-in { from { opacity: 0; transform: translateX(var(--from, 26px)); } }
+.hud .paints { margin: 0 0 2px; display: grid; grid-template-columns: repeat(4, auto); justify-content: end; gap: 12px 8px; pointer-events: auto; flex: none; }
+.hud .paints[hidden] { display: none; }
+.hud .paints button { width: 30px; height: 30px; position: relative; }
+.hud .paints button::after { content: ""; position: absolute; inset: -7px -5px; }
+
+/* ---------- his cars, under the bay ---------- */
+.mycars { display: flex; gap: 8px; margin: 10px -16px 0; padding: 0 16px 0 0; }
+.mc-scroll { flex: 1; min-width: 0; display: flex; gap: 8px; padding: 4px 14px 6px 16px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch;
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 12px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 12px), transparent); }
+.mc-scroll::-webkit-scrollbar { display: none; }
+.mc { position: relative; flex: none; width: 88px; height: 62px; padding: 5px 8px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, .09); color: var(--ink); scroll-snap-align: center;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .08), rgba(255, 255, 255, .02) 60%), #12151C; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08); display: grid; place-items: center; transition: transform .08s, border-color .15s; }
+.mc:active { transform: scale(.96); }
+.mc .carpic { aspect-ratio: auto; height: 100%; }
+.mc.on { border-color: var(--gold); background: radial-gradient(90% 100% at 50% 100%, rgba(245, 197, 66, .3), rgba(245, 197, 66, 0) 72%), #171B24; box-shadow: 0 0 0 1px var(--gold), 0 8px 22px rgba(245, 197, 66, .16); }
+.mc.nxt { padding-bottom: 12px; border-style: dashed; border-color: rgba(245, 197, 66, .45); background: #0F1218; }
+.mc.nxt .pips { position: absolute; left: 10px; right: 10px; bottom: 6px; width: auto; min-width: 0; gap: 3px; }
+.mc.nxt .pips i { height: 4px; }
+.mc.all { width: 70px; margin: 4px 0 6px; grid-template-rows: auto auto; align-content: center; gap: 4px; font-size: 22px; color: #DCE3EF; background: linear-gradient(180deg, #2A3244, #1A1F2B); border-color: rgba(255, 255, 255, .18); }
+.mc.all b { font: italic 800 15px/1 var(--cond); letter-spacing: .06em; text-transform: uppercase; }
+
+/* ---------- start: a slanted slab, not a pill ---------- */
+.go-btn { min-height: 78px; margin-top: 12px; border-radius: 0; background: none; box-shadow: none; isolation: isolate; }
+.go-btn::before { content: ""; position: absolute; inset: 0 7px; z-index: -1; transform: skewX(-11deg); border-radius: 14px;
+  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0) 0 22px, rgba(255, 255, 255, .055) 22px 26px), linear-gradient(180deg, #FF5A4A, #E02A1C 48%, #A8140B);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .42), inset 0 -8px 14px rgba(0, 0, 0, .3), 0 14px 30px rgba(225, 38, 28, .4), 0 2px 0 #6E0A05; }
+.go-btn::after { inset: 0 7px; transform: skewX(-11deg); border-radius: 14px; }
+.go-btn b { font-size: 42px; letter-spacing: .12em; text-shadow: 0 2px 0 rgba(110, 10, 5, .55); }
+.go-ring { background: rgba(0, 0, 0, .2); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .7); }
+.go-btn.small { min-height: 62px; } .go-btn.small b { font-size: 30px; }
+
+/* ---------- the four tracks: colour, not grey ---------- */
+.home-tiles { gap: 9px; margin-top: 16px; }
+.tile-nav { position: relative; overflow: hidden; align-items: flex-start; justify-content: flex-end; gap: 0; min-height: 92px; padding: 10px 8px 11px 9px; border: 0; border-radius: 16px; color: #fff;
+  background: linear-gradient(155deg, color-mix(in srgb, var(--c) 92%, #fff) 0%, var(--c) 30%, color-mix(in srgb, var(--c) 46%, #0B0D11) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 -10px 18px rgba(0, 0, 0, .22), 0 8px 14px -8px #000; }
+.tile-nav::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(115deg, rgba(255, 255, 255, 0) 0 14px, rgba(255, 255, 255, .07) 14px 16px); pointer-events: none; }
+.tile-nav .ic { position: absolute; right: 6px; top: 6px; width: auto; height: auto; background: none; border-radius: 0; color: rgba(255, 255, 255, .92); font: italic 800 38px/1 var(--cond); }
+.tile-nav .ic svg { width: 36px; height: 36px; }
+.tile-nav b { position: relative; font-size: 16px; letter-spacing: .01em; text-shadow: 0 1px 0 rgba(0, 0, 0, .35); white-space: nowrap; }
+.tile-nav[data-s="atelier"] { color: #1B1404; } .tile-nav[data-s="atelier"] .ic { color: rgba(27, 20, 4, .9); } .tile-nav[data-s="atelier"] b { text-shadow: none; }
+
+/* ---------- every screen: panels catch the light from above instead of sitting flat ---------- */
+.stage { background: radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--accent) 13%, transparent), transparent 70%), linear-gradient(180deg, #1C222E, #12151C); border-color: rgba(255, 255, 255, .09); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 18px 34px -22px #000; }
+.opts.cards .opt { background: linear-gradient(180deg, #232A38, #151921); border-color: rgba(255, 255, 255, .1); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), 0 10px 18px -12px #000; }
+.icon-btn { background: linear-gradient(180deg, #232A38, #151921); border-color: rgba(255, 255, 255, .12); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12); }
+.card { background: linear-gradient(180deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, .015) 62%), #12151C; border-color: rgba(255, 255, 255, .08); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08); }
+.card.own { border-color: rgba(255, 255, 255, .2); }
+/* in the showroom only his cars stand on lit panels; the ones still to win are shapes in the dark */
+.card:not(.own):not(.sel) { background: none; border-color: transparent; box-shadow: none; }
+.card:not(.own) .n { color: var(--muted); }
+.card:not(.own) .carpic .sil { filter: grayscale(1) brightness(.46) contrast(1.1); }
+/* the letter he reads is the screen */
+.stage .glyph { font-size: clamp(110px, 36vw, 156px); }
+.credit { color: var(--muted); font-size: 13px; margin-top: 26px; text-align: left; }
+.say { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent), inset 0 2px 0 rgba(255, 255, 255, .4), 0 10px 22px -6px color-mix(in srgb, var(--accent) 60%, transparent); }
+.stage3d.strip { background: linear-gradient(#1D2431 0%, #141922 60%, #0B0D11 100%); }
+.rtop.pin { background: #0D1016; margin-top: calc(-1 * max(8px, env(safe-area-inset-top))); padding-top: max(8px, env(safe-area-inset-top)); }
+.rtop.pin + .showcase { top: calc(52px + max(8px, env(safe-area-inset-top))); }
+
+/* ---------- showroom: the same wall behind the chosen car ---------- */
+.showcase { background: linear-gradient(#2B3445 0%, #1D2431 46%, #12151C 100%); }
+
+@media (max-width: 380px) {
+  .hud { flex-direction: column; align-items: flex-start; gap: 8px; }
+  .hud .paints { grid-template-columns: repeat(7, auto); gap: 10px; } .hud .paints button { width: 27px; height: 27px; }
+  .hud .name, .hud .name.long { font-size: 36px; }
+}
+@media (max-height: 700px) {
+  .stage3d.show { height: 52vh; }
+  .hud .name { font-size: 40px; } .hud .name.long { font-size: 32px; }
+  .mc { height: 56px; width: 86px; } .go-btn { min-height: 66px; } .go-btn b { font-size: 36px; } .tile-nav { min-height: 78px; }
+}
+@media (min-width: 700px) {
+  /* the garage runs from edge to edge of the tablet; what is written in it stays in line with the column below */
+  .stage3d.show { height: clamp(380px, 58vh, 720px); width: 100vw; margin-left: calc(50% - 50vw); margin-right: 0; --gut: max(24px, calc(50vw - 366px)); }
+  .stage3d.show > .top { padding-left: var(--gut); padding-right: var(--gut); }
+  .stage .glyph { font-size: 190px; }
+  .mycars { margin-left: -24px; margin-right: -24px; padding-right: 24px; gap: 12px; } .mc-scroll { padding-left: 24px; gap: 12px; }
+  .mc { width: 136px; height: 88px; } .mc.all { width: 96px; font-size: 28px; } .mc.all b { font-size: 19px; }
+  .hud { padding: 0 var(--gut) 16px; } .hud .name { font-size: 72px; } .hud .name.long { font-size: 54px; } .hud .brand { font-size: 17px; } .hud .spec span { font-size: 20px; }
+  .hud .paints button { width: 40px; height: 40px; }
+  .nav { width: 58px; height: 84px; font-size: 32px; }
+  .go-btn { min-height: 100px; border-radius: 0; } .go-btn b { font-size: 52px; }
+  .tile-nav { min-height: 124px; padding: 14px 16px; } .tile-nav b { font-size: 26px; } .tile-nav .ic { width: auto; height: auto; font-size: 54px; right: 12px; top: 10px; } .tile-nav .ic svg { width: 50px; height: 50px; }
+}
+@media (min-width: 900px) and (orientation: landscape) { .stage3d.show { height: 44vh; } .nav { top: 30%; } }

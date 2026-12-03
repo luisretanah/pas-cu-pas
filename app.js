@@ -18,7 +18,7 @@ const STR = {
     newLevel: 'Nivel nou', pause: 'Pauză', longBreak: 'Ai condus mult azi. Acum fă o pauză mai lungă.',
     newLetter: 'Literă nouă', learn: 'Învățăm ceva nou', workshop: 'Atelierul', whatRead: 'Ce ai citit?', where: 'Unde a ajuns?',
     noVoice: 'Nu găsesc o voce în limba română pe acest aparat.', loading: 'Se încarcă garajul',
-    go: 'Start', newPart: 'Piesă nouă', perfect: 'Cursă perfectă', stationDone: 'Etapă terminată', tapCar: 'Atinge mașina', garage: 'Garaj', next: 'Mai departe', iRead: 'Am citit', yours: 'E a ta', want: 'Pe aceasta o vreau', target: 'Următoarea ta mașină',
+    go: 'Start', newPart: 'Piesă nouă', perfect: 'Cursă perfectă', stationDone: 'Etapă terminată', tapCar: 'Atinge mașina', garage: 'Garaj', next: 'Mai departe', iRead: 'Am citit', yours: 'E a ta', want: 'Pe aceasta o vreau', drive: 'Pe aceasta o conduc', allCars: 'Toate', prevCar: 'Mașina dinainte', nextCar: 'Mașina următoare', target: 'Următoarea ta mașină',
   },
   en: {
     citire: 'Reading', matematica: 'Numbers', scriere: 'Writing', atelier: 'The workshop',
@@ -29,7 +29,7 @@ const STR = {
     newLevel: 'New level', pause: 'Break', longBreak: 'You drove a lot today. Time for a longer break.',
     newLetter: 'New letter', learn: 'Something new', workshop: 'The workshop', whatRead: 'What did you read?', where: 'Where did it stop?',
     noVoice: 'No Romanian voice found on this device.', loading: 'Loading the garage',
-    go: 'Start', newPart: 'New part', perfect: 'Perfect ride', stationDone: 'Stage finished', tapCar: 'Tap the car', garage: 'Garage', next: 'Next', iRead: 'I read it', yours: 'It is yours', want: 'I want this one', target: 'Your next car',
+    go: 'Start', newPart: 'New part', perfect: 'Perfect ride', stationDone: 'Stage finished', tapCar: 'Tap the car', garage: 'Garage', next: 'Next', iRead: 'I read it', yours: 'It is yours', want: 'I want this one', drive: 'I drive this one', allCars: 'All', prevCar: 'Previous car', nextCar: 'Next car', target: 'Your next car',
   },
 };
 const t = k => STR[L()][k] ?? STR.ro[k];
@@ -51,10 +51,32 @@ function autoFor(it) { return it.hear ? true : R && R.sub === 'matematica' ? S.l
 const autoSay = it => (R && R.autoIt === it ? R.auto : !!it.hear);
 const nm2 = pair => pair[L() === 'en' ? 1 : 0];
 const carOf = id => CARS.find(c => c.id === id);
+// The car he drives now: it stands in the garage and rides with him. Always one of his.
+const myCar = () => carOf(S.cars.includes(S.car) ? S.car : S.cars[0]);
+const HAS3D = { f458: true }; // cars with a 3D model (garage3d.js); the others are photos
+// What is painted on the garage wall behind each car: the short name enthusiasts use.
+const TAGS = {
+  f458: '458', bmw2002: '2002', golf: 'GTI', dacia1300: '1300', bmwm3: 'M3', beetle: 'BEETLE', mustang: 'MUSTANG', quattro: 'QUATTRO', rx7: 'RX-7', p911: '911', mini: 'MINI',
+  delta: 'DELTA', bmwcsl: 'CSL', gtr34: 'GT-R', fiat500: '500', evo2: 'EVO II', countach: 'COUNTACH', aro: '240', auditt: 'TT', corvette: 'CORVETTE', p944: '944', p205: '205', nsx: 'NSX',
+  bmwm3e36: 'M3', isetta: 'ISETTA', charger: 'R/T', rs2: 'RS2', testarossa: 'TESTAROSSA', ds: 'DS', supra: 'SUPRA', pagoda: '280 SL', bmwm1: 'M1', escort: 'COSWORTH', p356: '356',
+  impreza: '22B', delorean: 'DMC-12', bmwm5e28: 'M5', etype: 'E-TYPE', r5turbo: '5 TURBO', sportquattro: 'QUATTRO', diablo: 'DIABLO', giulia: 'GTA', bmwm3e46: 'M3', e500: '500 E',
+  cobra: '427', p930: 'TURBO', stratos: 'STRATOS', bmw850: '850', sl300: '300 SL', audir8: 'R8', db5: 'DB5', bmwm5e39: 'M5', rs27: 'RS 2.7', miura: 'MIURA', g63: 'G 63', bmw507: '507',
+  sls: 'SLS', gt3rs: 'GT3 RS', bmwz8: 'Z8', p959: '959', rs6: 'RS6', f40: 'F40', gto250: 'GTO', cgt: 'GT', mclarenf1: 'F1', veyron: 'VEYRON',
+};
+const wallTag = c => TAGS[c.id] || c.name.split(' ').slice(1).join(' ').toUpperCase();
+// "Ferrari 458 Italia" -> ["Ferrari", "458 Italia"]: the make small, the model big
+function carParts(c) {
+  const two = ['Alfa Romeo', 'Aston Martin'].find(b => c.name.startsWith(b + ' '));
+  const i = two ? two.length : c.name.indexOf(' ');
+  return i < 0 ? ['', c.name] : [c.name.slice(0, i), c.name.slice(i + 1)];
+}
+const CHEV = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const GRID = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" fill="currentColor"/></svg>';
 const de = n => (n % 100 >= 1 && n % 100 <= 19 ? '' : 'de '); // "570 de cai putere", "110 cai putere"
 const carName = c => c.say || c.name; // say: how the voice reads a name it would otherwise spell out wrongly
 const carSay = c => [`${carName(c)}, din ${c.year}.`, `${c.cp} ${de(c.cp)}cai putere.`];
-const fallbackCar = () => `<div class="fallback" aria-hidden="true">${ART.draw('car', { col: S.paint })}</div>`;
+// what stands in the bay until the 3D view is ready, and instead of it where WebGL is missing: the drawn Ferrari, or the car's photo
+const fallbackCar = c => (c && !HAS3D[c.id] ? `<div class="fallback photo" aria-hidden="true"><img src="pics/cars/${c.id}.webp" alt="" draggable="false"></div>` : `<div class="fallback" aria-hidden="true">${ART.draw('car', { col: S.paint })}</div>`);
 I.back = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 I.next = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 I.power = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v8" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M6.3 6.6a8 8 0 1 0 11.4 0" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
@@ -152,7 +174,7 @@ function advanceCollection() {
   const nextCar = nextCarOf();
   if (!nextCar) return { all: true };
   S.carRides = (S.carRides || 0) + 1;
-  if (S.carRides >= RIDES_PER_CAR) { S.carRides = 0; S.cars.push(nextCar.id); S.want = null; return { won: nextCar }; }
+  if (S.carRides >= RIDES_PER_CAR) { S.carRides = 0; S.cars.push(nextCar.id); S.car = nextCar.id; S.want = null; return { won: nextCar }; } // the car he just won waits in the bay
   return { next: nextCar, k: S.carRides };
 }
 // A car photo. frac = how much of it is uncovered: 1 = his, 0 = a dark outline, between = the next one.
@@ -216,26 +238,45 @@ function holdToOpen(btn, fn) {
 let greeted = false;
 function renderHome() {
   R = null; document.body.dataset.sub = '';
-  const f = carOf('f458'), nextCar = nextCarOf();
+  let c = myCar();
+  const nextCar = nextCarOf();
+  const plate = () => { const [b, m] = carParts(c); return `<span class="brand">${esc(b)}</span><div class="name${m.length > 12 ? ' long' : ''}">${esc(m)}</div><div class="spec"><span>${c.year}</span><span>${esc(c.eng)}</span><span>${c.cp} CP</span></div>`; };
   view.innerHTML = `
-    <header class="top">${mark()}${langPill()}</header>
-    <section class="stage3d show" id="st3">${fallbackCar()}
+    <section class="stage3d show" id="st3">${fallbackCar(c)}
       <div class="loading" data-t="loading">${t('loading')}</div>
-      <div class="hint">${I.spin}<span data-t="tapCar">${t('tapCar')}</span></div>
-      <div class="plate"><div class="name">${esc(f.name)}</div><div class="spec"><span>${f.year}</span><span>${f.eng}</span><span>${f.cp} CP</span></div></div>
+      <header class="top">${mark()}${langPill()}</header>
+      <button type="button" class="nav prev" id="prev" aria-label="${t('prevCar')}">${CHEV}</button>
+      <button type="button" class="nav next" id="next" aria-label="${t('nextCar')}">${CHEV}</button>
+      <div class="hud">
+        <div class="plate" id="plate">${plate()}</div>
+        <div class="paints" id="paints" role="group"${HAS3D[c.id] ? '' : ' hidden'}>${PAINTS.map(([col, ro, en]) => `<button type="button" data-paint="${col}" style="--sw:${col}" aria-label="${esc(L() === 'en' ? en : ro)}" aria-pressed="${S.paint === col}"></button>`).join('')}</div>
+      </div>
     </section>
-    <div class="paints" role="group">${PAINTS.map(([c, ro, en]) => `<button type="button" data-paint="${c}" style="--sw:${c}" aria-label="${esc(L() === 'en' ? en : ro)}" aria-pressed="${S.paint === c}"></button>`).join('')}</div>
+    <div class="mycars"><div class="mc-scroll" id="mycars">${S.cars.map(id => `<button type="button" class="mc${id === c.id ? ' on' : ''}" data-mc="${id}" aria-label="${esc(carOf(id).name)}" aria-pressed="${id === c.id}">${carPic(carOf(id), 1, true)}</button>`).join('')}${nextCar ? `<a class="mc nxt" href="#/colectie" aria-label="${t('target')}">${carPic(nextCar, carFrac(nextCar), true)}<span class="pips" aria-hidden="true">${Array.from({ length: RIDES_PER_CAR }, (_, k) => `<i class="${k < S.carRides ? 'on' : ''}"></i>`).join('')}</span></a>` : ''}</div><a class="mc all" href="#/colectie">${GRID}<b data-t="allCars">${t('allCars')}</b></a></div>
     <a class="go-btn" id="go" href="#/pornim"><span class="go-ring" aria-hidden="true">${I.gas}</span><b data-t="go">${t('go')}</b></a>
     <nav class="home-tiles">${HOME_ORDER.map(s => `<a class="tile-nav" data-s="${s}" href="${s === 'atelier' ? '#/atelier' : '#/cursa/' + s}"><span class="ic" aria-hidden="true">${TRACK_IC[s]}</span><b data-t="${s}">${t(s)}</b></a>`).join('')}</nav>
-    <a class="coll-card" href="#/colectie"><span class="cc-txt"><b data-t="collection">${t('collection')}</b>${nextCar ? `<span class="pips" aria-hidden="true">${Array.from({ length: RIDES_PER_CAR }, (_, k) => `<i class="${k < S.carRides ? 'on' : ''}"></i>`).join('')}</span>` : ''}</span>
-      <span class="cc-cars" aria-hidden="true">${S.cars.slice(nextCar ? -1 : -2).map(id => carPic(carOf(id), 1, true)).join('')}${nextCar ? carPic(nextCar, carFrac(nextCar), true) : ''}</span></a>
-    <footer class="foot"><button type="button" id="adults" class="adults">${I.gear}<span data-t="adults">${t('adults')}</span></button>
-      <p class="credit">3D: Ferrari 458 Italia, model by vicent091036 (Sketchfab), from the three.js examples. Photos: Wikimedia Commons, <a href="pics/credits.html">credits</a>. Sounds: <a href="sfx/credits.html">credits</a>.</p></footer>`;
-  G3.show($('#st3'), 'show', { paint: S.paint });
+    <footer class="foot"><button type="button" id="adults" class="adults">${I.gear}<span data-t="adults">${t('adults')}</span></button></footer>`;
+  G3.show($('#st3'), 'show', { paint: S.paint, car: c.id, tag: wallTag(c) });
+  const st = $('#st3');
+  // another of his cars rolls into the bay: from the arrows, a swipe on a photo, or its picture below
+  const pick = (id, dir) => {
+    if (id === c.id || !S.cars.includes(id)) return;
+    c = carOf(id); S.car = id; save(); SFX.pop();
+    const pl = $('#plate'); pl.innerHTML = plate(); if (!reduceMotion) { pl.classList.remove('in'); void pl.offsetWidth; pl.style.setProperty('--from', dir < 0 ? '-26px' : '26px'); pl.classList.add('in'); }
+    $('#paints').hidden = !HAS3D[id];
+    const fb = $('#st3 .fallback'); if (fb) fb.outerHTML = fallbackCar(c);
+    $$('[data-mc]').forEach(b => { const on = b.dataset.mc === id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); if (on) b.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' }); });
+    if (G3.want) G3.want.opts = Object.assign({}, G3.want.opts, { car: id, tag: wallTag(c) });
+    G3.call('setCar', id, dir, wallTag(c)); speakSeq(carSay(c));
+  };
+  const step = d => { const i = S.cars.indexOf(c.id), n = S.cars.length; pick(S.cars[(i + d + n) % n], d); };
+  $('#prev').onclick = () => step(-1); $('#next').onclick = () => step(1);
+  homeSwipe = step;
+  $$('[data-mc]').forEach(b => b.onclick = () => pick(b.dataset.mc, S.cars.indexOf(b.dataset.mc) < S.cars.indexOf(c.id) ? -1 : 1));
+  const on = $('.mc.on'); if (on) on.scrollIntoView({ inline: 'center', block: 'nearest' });
   // tapping the car starts its engine; a drag only turns it
   let down = null;
-  const st = $('#st3');
-  st.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY, Date.now()]; });
+  st.addEventListener('pointerdown', e => { down = e.target.closest('button, a') ? null : [e.clientX, e.clientY, Date.now()]; });
   st.addEventListener('pointerup', e => {
     if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 10 || Date.now() - down[2] > 500) return;
     SFX.rev(true); G3.call('drive', 2.8);
@@ -248,25 +289,29 @@ function renderHome() {
   $$('[data-paint]').forEach(b => b.onclick = () => {
     S.paint = b.dataset.paint; save(); G3.call('paint', S.paint); SFX.pop();
     $$('[data-paint]').forEach(x => x.setAttribute('aria-pressed', x === b));
-    const fb2 = $('#st3 .fallback'); if (fb2) fb2.innerHTML = ART.draw('car', { col: S.paint });
+    const fb2 = $('#st3 .fallback'); if (fb2 && HAS3D[c.id]) fb2.outerHTML = fallbackCar(c);
     speak(PAINTS.find(x => x[0] === S.paint)[1]);
   });
   holdToOpen($('#adults'), () => { location.hash = '#/adulti'; });
 }
+let homeSwipe = null;
+window.addEventListener('g3d-swipe', e => { if (homeSwipe && $('#mycars')) homeSwipe(e.detail); });
 
 /* ---------- showroom: every car as a real photo; the ones still to win are dark outlines ---------- */
 function renderShowroom() {
   R = null; document.body.dataset.sub = '';
-  let sel = carOf(S.cars[S.cars.length - 1]);
+  let sel = myCar();
   const pips = () => `<span class="pips" aria-hidden="true">${Array.from({ length: RIDES_PER_CAR }, (_, k) => `<i class="${k < (S.carRides || 0) ? 'on' : ''}"></i>`).join('')}</span>`;
   const show = () => {
     const own = S.cars.includes(sel.id), nx = nextCarOf(), isNext = !!nx && nx.id === sel.id;
-    $('#showcase').innerHTML = `${carPic(sel, carFrac(sel))}<div class="sc-txt"><div class="name">${esc(sel.name)}</div>${own ? `<div class="spec"><span>${sel.year}</span><span>${esc(sel.eng)}</span><span>${sel.cp} CP</span></div>`
+    $('#showcase').innerHTML = `${carPic(sel, carFrac(sel))}<div class="sc-txt"><div class="name">${esc(sel.name)}</div>${own ? `<div class="spec"><span>${sel.year}</span><span>${esc(sel.eng)}</span><span>${sel.cp} CP</span></div>${sel.id !== myCar().id ? `<button type="button" class="btn want" id="drive">${I.gas}<span data-t="drive">${t('drive')}</span></button>` : ''}`
       : isNext ? `<p class="kicker gold" data-t="target">${t('target')}</p>${pips()}`
       : `<button type="button" class="btn want" id="want">${I.gas}<span data-t="want">${t('want')}</span></button>`}</div>`;
     $$('.card[data-car]').forEach(b => b.classList.toggle('sel', b.dataset.car === sel.id));
     // he picks the car he rides for; the rides already done count for it
     const w = $('#want'); if (w) w.onclick = () => { S.want = sel.id; save(); SFX.good(); draw(); };
+    // one of his own: it goes to the bay and he is back in the garage with it
+    const d = $('#drive'); if (d) d.onclick = () => { S.car = sel.id; save(); SFX.good(); location.hash = '#/'; };
   };
   const draw = () => {
     const y = window.scrollY;
@@ -282,7 +327,6 @@ function renderShowroom() {
   draw();
 }
 function bounce(el) { if (reduceMotion || !el) return; el.classList.remove('bounce'); void el.offsetWidth; el.classList.add('bounce'); }
-window.addEventListener('g3d-model', () => { $$('.stage3d').forEach(el => el.classList.add('live')); });
 
 /* ---------- a ride ---------- */
 let R = null;
@@ -297,12 +341,12 @@ function startRide(sub) {
   document.body.dataset.sub = sub;
   view.innerHTML = `<div class="ride${work ? ' work' : ''}">
     <header class="rtop"><a class="icon-btn" href="#/" aria-label="${t('home')}">${I.back}</a><span class="r-title" data-t="${sub}">${t(sub)}</span>${langPill()}</header>
-    <div class="stage3d ${work ? 'lift' : 'strip'}" id="st3" aria-hidden="true">${fallbackCar()}
+    <div class="stage3d ${work ? 'lift' : 'strip'}" id="st3" aria-hidden="true">${fallbackCar(work ? null : myCar())}
       ${work ? stationStrip() : ''}<div class="lap" id="lap"></div>
       <div class="lights" id="lights"><span></span><span></span><span></span></div>
       <div class="fb" id="fb" role="status" aria-live="polite"></div></div>
     <section class="task" id="task"></section></div>`;
-  G3.show($('#st3'), work ? 'lift' : 'strip', { paint: S.paint, parts: work ? S.build.parts : null });
+  G3.show($('#st3'), work ? 'lift' : 'strip', { paint: S.paint, parts: work ? S.build.parts : null, car: work ? 'f458' : myCar().id });
   lap();
   intro(my).then(() => { if (R === my) renderCard(); });
 }
@@ -704,6 +748,7 @@ function renderAdults() {
       <h2>${T.backup}</h2><div class="btns"><button type="button" class="btn ghost" id="exp">${T.exp}</button><label class="btn ghost">${T.imp}<input type="file" id="imp" accept="application/json" hidden></label></div>
       <button type="button" class="btn danger" id="reset">${T.reset}</button>
       <p class="muted small">Turbo ${APP_VERSION}</p>
+      <p class="credit">3D: Ferrari 458 Italia, model by vicent091036 (Sketchfab), from the three.js examples. Photos: Wikimedia Commons, <a href="pics/credits.html">credits</a>. Sounds: <a href="sfx/credits.html">credits</a>.</p>
     </section>`;
   $$('select[data-sub]').forEach(sel => sel.onchange = () => { const s = sel.dataset.sub; S.lv[s] = +sel.value; (S.placed || (S.placed = {}))[s] = true; S.hist[levelOf(s).id] = []; save(); toast('✓'); });
   $$('[data-rate]').forEach(b => b.onclick = () => { S.rate = b.dataset.rate; save(); renderAdults(); asked(() => speak('Așa vorbesc acum.')); });

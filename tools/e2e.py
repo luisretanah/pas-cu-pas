@@ -138,6 +138,15 @@ async def main():
         await pg.evaluate(SET_LEVEL, ['citire', 0]); await pg.evaluate(SET_LEVEL, ['scriere', 0])
         # paint in the garage
         await pg.goto(BASE + '#/'); await pg.wait_for_timeout(300)
+        # the car he won last waits in the bay; a photo car has no paint; the arrows and his cars below bring another one
+        won = await pg.evaluate('window.PCP.S.car')
+        assert won and won != 'f458' and won in (await pg.evaluate('window.PCP.S.cars')), f'the car he won should stand in the bay: {won}'
+        assert not await pg.is_visible('#paints'), 'a photo car cannot be painted'
+        await pg.click('#prev'); await pg.wait_for_timeout(200)
+        assert (await pg.evaluate('window.PCP.S.car')) != won, 'the arrow did not bring another car'
+        await pg.click('[data-mc="f458"]'); await pg.wait_for_timeout(300)
+        assert (await pg.evaluate('window.PCP.S.car')) == 'f458' and await pg.is_visible('#paints'), 'the Ferrari did not come back to the bay'
+        assert 'ITALIA' in (await pg.inner_text('#plate .name')).upper(), 'the name plate did not follow the car'
         await pg.click('[data-paint="#1E4FB5"]'); await pg.wait_for_timeout(200)
         assert (await pg.evaluate('window.PCP.S.paint')) == '#1E4FB5', 'paint did not apply'
         await shot('04-home-blue')

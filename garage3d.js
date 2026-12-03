@@ -2,6 +2,8 @@
 // Model: Ferrari 458 Italia by vicent091036 (Sketchfab), as shipped in the three.js examples.
 // The model has no mechanical parts, so the chassis, engine, gearbox, exhaust, suspension, radiators,
 // battery and fuel tank are built here from simple shapes and sit where they do in the real car.
+// The garage (home) is a pit box: a painted back wall with the car's name on it, a light strip,
+// a glossy floor that mirrors it all. Cars without a 3D model stand in the bay as their photo.
 // app.js talks to it through window.G3D once 'g3d-ready' fires; until then, and when WebGL
 // or the network is missing, each container keeps its drawn SVG car (the fallback).
 import * as THREE from 'three';
@@ -9,6 +11,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { Reflector } from 'three/addons/objects/Reflector.js';
 
 const BASE = 'https://cdn.jsdelivr.net/gh/mrdoob/three.js@r160/examples/models/gltf/';
 const fail = why => window.dispatchEvent(new CustomEvent('g3d-fail', { detail: why }));
@@ -82,6 +85,148 @@ floor.rotation.x = -Math.PI / 2; floor.position.y = -0.001; scene.add(floor);
 const rim = new THREE.Mesh(new THREE.RingGeometry(3.25, 3.3, 128), new THREE.MeshBasicMaterial({ color: 0x8FA3C4, transparent: true, opacity: 0.55 }));
 rim.rotation.x = -Math.PI / 2; rim.position.y = 0.001; scene.add(rim);
 const spot = new THREE.SpotLight(0xffffff, 30, 12, 0.6, 0.6); spot.position.set(0, 6, 0); scene.add(spot);
+
+/* ---------- the pit box (home) ---------- */
+// Everything here is in metres. The camera stands at +z and looks at the back wall, the car turns on the spot.
+const room = new THREE.Group(); room.visible = false; scene.add(room);
+const WALL_W = 34, WALL_H = 5.6, INK_W = 12, WALL_Z = -4.6, CAM_Y = 1.4, LOOK_Y = 0.92;
+const wallCv = document.createElement('canvas'); wallCv.width = 2048; wallCv.height = 1024;
+const wallTex = new THREE.CanvasTexture(wallCv); wallTex.colorSpace = THREE.SRGBColorSpace; wallTex.anisotropy = 4; wallTex.wrapS = THREE.RepeatWrapping;
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(WALL_W, WALL_H), new THREE.MeshBasicMaterial({ map: wallTex, fog: false, toneMapped: false }));
+wall.position.set(0, WALL_H / 2, WALL_Z); room.add(wall);
+const inkCv = document.createElement('canvas'); inkCv.width = 2048; inkCv.height = Math.round(2048 * WALL_H / INK_W);
+const inkTex = new THREE.CanvasTexture(inkCv); inkTex.colorSpace = THREE.SRGBColorSpace; inkTex.anisotropy = 4;
+const ink = new THREE.Mesh(new THREE.PlaneGeometry(INK_W, WALL_H), new THREE.MeshBasicMaterial({ map: inkTex, transparent: true, depthWrite: false, fog: false, toneMapped: false }));
+ink.position.set(0, WALL_H / 2, WALL_Z + 0.02); ink.layers.set(1); camera.layers.enable(1); room.add(ink);
+// The wall without lettering is painted once: concrete lit from the strip above, a dark lower band, the three Turbo stripes.
+let wallBase = null, wallTag = '', inkTop = 4.05; // inkTop: how high on the wall he can see, under the top bar
+function wallBlank() {
+  const c = document.createElement('canvas'); c.width = wallCv.width; c.height = wallCv.height;
+  const g = c.getContext('2d'), W = c.width, H = c.height;
+  // drawn in metres, the floor at the bottom
+  g.save(); g.scale(W / WALL_W, H / WALL_H);
+  const y = m => WALL_H - m, mid = WALL_W / 2;
+  const bg = g.createLinearGradient(0, 0, 0, WALL_H); bg.addColorStop(0, '#2B3445'); bg.addColorStop(0.5, '#1D2431'); bg.addColorStop(1, '#141922');
+  g.fillStyle = bg; g.fillRect(0, 0, WALL_W, WALL_H);
+  const pool = g.createRadialGradient(mid, y(3.9), 0, mid, y(3.2), 6.5);
+  pool.addColorStop(0, 'rgba(150, 175, 225, .42)'); pool.addColorStop(0.5, 'rgba(110, 135, 190, .14)'); pool.addColorStop(1, 'rgba(110, 135, 190, 0)');
+  g.fillStyle = pool; g.fillRect(0, 0, WALL_W, WALL_H);
+  // concrete: panel joints (evenly, so the wall repeats without a seam) and a fine grain
+  g.fillStyle = 'rgba(0, 0, 0, .22)';
+  for (let k = 0; k < 9; k++) g.fillRect((k + 0.5) * WALL_W / 9, 0, 0.03, WALL_H);
+  g.restore();
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 9000; i++) { g.fillStyle = rnd() < 0.5 ? 'rgba(255, 255, 255, .035)' : 'rgba(0, 0, 0, .09)'; g.fillRect(rnd() * W, rnd() * H, 1 + rnd() * 2.4, 1 + rnd() * 2.4); }
+  // the lower band and the stripes of the Turbo mark running along it
+  const py = m => Math.round(H - m * H / WALL_H);
+  g.fillStyle = 'rgba(8, 10, 14, .62)'; g.fillRect(0, py(1.02), W, H - py(1.02));
+  [['#FF6A2B', 1.2], ['#2E8BFF', 1.11], ['#23C483', 1.02]].forEach(([col, m]) => { g.fillStyle = col; g.fillRect(0, py(m + 0.062), W, py(m) - py(m + 0.062)); });
+  g.fillStyle = 'rgba(0, 0, 0, .35)'; g.fillRect(0, py(0.1), W, H - py(0.1));
+  return c;
+}
+function paintWall(tag) {
+  if (tag != null) wallTag = String(tag);
+  if (!wallBase) { wallBase = wallBlank(); wallCv.getContext('2d').drawImage(wallBase, 0, 0); wallTex.needsUpdate = true; }
+  const g = inkCv.getContext('2d'), W = inkCv.width, H = inkCv.height, u = W / INK_W, y = m => H - m * u;
+  g.clearRect(0, 0, W, H);
+  if (wallTag) {
+    // the car's name, painted on the wall as high as a person: as big as the wall between the car's roof and the lights allows
+    const cap = Math.max(0.9, Math.min(1.9, inkTop - 2.05)), mid = inkTop - 0.12 - cap / 2;
+    let px = cap / 0.72 * u; const font = p => `italic 800 ${p}px "Barlow Condensed", "Arial Narrow", sans-serif`;
+    g.font = font(px); const w = g.measureText(wallTag).width, maxW = 6.5 * u;
+    if (w > maxW) px *= maxW / w;
+    g.font = font(px); g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+    const base = y(mid) + px * 0.36, top = base - px * 0.72;
+    const fill = g.createLinearGradient(0, top, 0, base); fill.addColorStop(0, 'rgba(236, 242, 255, .5)'); fill.addColorStop(1, 'rgba(236, 242, 255, .16)');
+    g.fillStyle = 'rgba(0, 0, 0, .32)'; g.fillText(wallTag, W / 2 + px * 0.012, base + px * 0.018);
+    g.fillStyle = fill; g.fillText(wallTag, W / 2, base);
+  }
+  inkTex.needsUpdate = true;
+}
+paintWall('');
+if (document.fonts && document.fonts.load) document.fonts.load('italic 800 100px "Barlow Condensed"').then(() => paintWall(), () => {});
+// One light strip over the bay, and its glow.
+const strip = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.07, 0.3), new THREE.MeshBasicMaterial({ color: 0xF4F8FF, fog: false, toneMapped: false }));
+strip.position.set(0, 4.06, -2.6); room.add(strip);
+const glowCv = document.createElement('canvas'); glowCv.width = 256; glowCv.height = 64;
+{ const g = glowCv.getContext('2d'), gr = g.createRadialGradient(128, 32, 0, 128, 32, 128); gr.addColorStop(0, 'rgba(190, 210, 255, .55)'); gr.addColorStop(1, 'rgba(190, 210, 255, 0)'); g.setTransform(1, 0, 0, 0.25, 0, 24); g.fillStyle = gr; g.fillRect(0, -100, 256, 300); }
+const glow = new THREE.Mesh(new THREE.PlaneGeometry(8.5, 2.4), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(glowCv), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false }));
+glow.position.set(0, 4.06, -2.65); room.add(glow);
+// The floor: a mirror under a coat of dark paint, so the wall, the light and the car show in it.
+const mirror = new Reflector(new THREE.PlaneGeometry(44, 30), { textureWidth: 1024, textureHeight: 1024, color: 0x7C8798, clipBias: 0.003 });
+mirror.rotation.x = -Math.PI / 2; mirror.position.set(0, -0.012, 2); room.add(mirror);
+const coatCv = document.createElement('canvas'); coatCv.width = coatCv.height = 1024;
+{
+  const g = coatCv.getContext('2d'), N = 1024, u = N / 24; // 24 m square, the car in the middle
+  g.fillStyle = 'rgba(9, 11, 15, .8)'; g.fillRect(0, 0, N, N);
+  // where the light falls the paint is thinner and the mirror shows through
+  g.globalCompositeOperation = 'destination-out';
+  const pool = g.createRadialGradient(N / 2, N / 2, 0, N / 2, N / 2, 8.5 * u); pool.addColorStop(0, 'rgba(0, 0, 0, .5)'); pool.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  g.fillStyle = pool; g.fillRect(0, 0, N, N);
+  g.globalCompositeOperation = 'source-over';
+  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 5000; i++) { g.fillStyle = `rgba(0, 0, 0, ${0.05 + rnd() * 0.12})`; g.fillRect(rnd() * N, rnd() * N, 2 + rnd() * 5, 1 + rnd() * 2); }
+}
+const coatTex = new THREE.CanvasTexture(coatCv); coatTex.colorSpace = THREE.SRGBColorSpace; coatTex.anisotropy = 8;
+const coat = new THREE.Mesh(new THREE.PlaneGeometry(24, 24), new THREE.MeshBasicMaterial({ map: coatTex, transparent: true, depthWrite: false, fog: false, toneMapped: false }));
+coat.rotation.x = -Math.PI / 2; coat.position.y = -0.006; coat.renderOrder = 1; room.add(coat);
+// beyond the painted square the floor is simply dark
+const far = new THREE.Mesh(new THREE.RingGeometry(11.9, 40, 48), new THREE.MeshBasicMaterial({ color: 0x090B0F, fog: false, toneMapped: false }));
+far.rotation.x = -Math.PI / 2; far.position.y = -0.007; room.add(far);
+
+/* ---------- cars without a 3D model: the photo stands in the bay ---------- */
+const MODELS = { f458: true };
+const texLoader = new THREE.TextureLoader(), photoTex = new Map();
+const blobCv = document.createElement('canvas'); blobCv.width = 256; blobCv.height = 128;
+{ const g = blobCv.getContext('2d'), gr = g.createRadialGradient(128, 128, 0, 128, 128, 128); gr.addColorStop(0, 'rgba(0, 0, 0, .78)'); gr.addColorStop(0.6, 'rgba(0, 0, 0, .4)'); gr.addColorStop(1, 'rgba(0, 0, 0, 0)'); g.setTransform(1, 0, 0, 0.5, 0, 0); g.fillStyle = gr; g.fillRect(0, 0, 256, 256); }
+const blobTex = new THREE.CanvasTexture(blobCv);
+function photoSlot() {
+  const grp = new THREE.Group(); grp.visible = false;
+  const pic = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0xF0F0F0, transparent: true, alphaTest: 0.04, fog: false, toneMapped: false }));
+  const sh = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 1.9), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, fog: false, toneMapped: false }));
+  sh.rotation.x = -Math.PI / 2; sh.position.set(0, 0.004, 0.2); sh.renderOrder = 2;
+  grp.add(sh, pic); scene.add(grp);
+  return { grp, pic, id: null, a: 0.45 };
+}
+function sizeSlot(s) { const W = Math.max(2.9, Math.min(3.8, 3.6 * Math.sqrt(0.45 / s.a))) * (mode === 'strip' ? 0.74 : 1); s.pic.scale.set(W, W * s.a, 1); s.pic.position.y = W * s.a / 2 - 0.03; s.grp.children[0].scale.setScalar(W / 4.7); }
+const slots = [photoSlot(), photoSlot()];
+function loadPhoto(id) {
+  if (photoTex.has(id)) return Promise.resolve(photoTex.get(id));
+  return new Promise((res, rej) => texLoader.load(`pics/cars/${id}.webp`, t => {
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; photoTex.set(id, t);
+    for (const [k, old] of photoTex) { if (photoTex.size <= 10) break; if (k !== id && !slots.some(s => s.id === k)) { old.dispose(); photoTex.delete(k); } }
+    res(t);
+  }, undefined, rej));
+}
+let carId = 'f458', actor = null, swap = null; // actor: what stands in the bay now (the model or a photo); swap: one car leaving, one arriving
+function setLive() { if (host) host.classList.toggle('live', !!actor); }
+function endSwap() { if (!swap) return; swap.out.visible = false; swap.out.position.x = 0; swap.inn.position.x = 0; swap = null; }
+// dir: +1 the next car comes in from the right, -1 from the left, 0 it is simply there
+function setCar(id, dir = 0, tag) {
+  if (tag != null) paintWall(tag);
+  carId = id;
+  const place = next => {
+    if (carId !== id) return;
+    endSwap();
+    const prev = actor; actor = next;
+    [car, slots[0].grp, slots[1].grp].forEach(o => { if (o && o !== next && o !== prev) o.visible = false; });
+    if (next) { next.visible = true; next.position.x = 0; }
+    if (prev && prev !== next) {
+      if (dir && next && mode === 'show' && !calm) { swap = { out: prev, inn: next, dir, t0: performance.now() }; next.position.x = dir * 9; }
+      else { prev.visible = false; prev.position.x = 0; }
+    }
+    idleAt = performance.now() + 1200; setLive();
+  };
+  if (MODELS[id]) return place(car);
+  loadPhoto(id).then(tex => {
+    if (carId !== id) return;
+    const slot = slots[0].grp === actor ? slots[1] : slots[0];
+    if (swap && swap.out === slot.grp) endSwap();
+    slot.id = id; slot.pic.material.map = tex; slot.pic.material.needsUpdate = true;
+    slot.a = tex.image.height / tex.image.width; sizeSlot(slot);
+    place(slot.grp);
+  }, () => {});
+}
 
 /* ---------- small builders ---------- */
 const mat = (color, roughness, metalness, more) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness, metalness }, more));
@@ -233,6 +378,7 @@ loader.load(BASE + 'ferrari.glb', gltf => {
   car.getObjectByName('glass').material = glassMat;
   // the model's liners and tub are a pale grey: darken them so the wheel arches read as shadow
   ['interior_dark', 'plastic_gray'].forEach(n => { const o = car.getObjectByName(n); if (o && o.material) { o.material = o.material.clone(); o.material.color.multiplyScalar(0.12); o.material.roughness = 0.85; o.material.metalness = 0.1; } });
+  { const o = car.getObjectByName('metal'); if (o && o.material) { o.material = o.material.clone(); o.material.color.set(0x24272D); o.material.roughness = 0.38; o.material.metalness = 0.8; } }
   WHEELS.forEach(n => {
     const w = car.getObjectByName(n); wheels.push(w);
     w.children.forEach(m => { if (/^(rim|wheel)/.test(m.name)) m.material = rimMat; addPart(/^brake/.test(m.name) ? 'frana' : 'roata', m); });
@@ -243,25 +389,37 @@ loader.load(BASE + 'ferrari.glb', gltf => {
     new THREE.MeshBasicMaterial({ map: new THREE.TextureLoader().load(BASE + 'ferrari_ao.png'), blending: THREE.MultiplyBlending, toneMapped: false, transparent: true }));
   shadow.rotation.x = -Math.PI / 2; shadow.renderOrder = 2; car.add(shadow);
   scene.add(car); applyParts(); setLift(); fit();
-  if (host) host.classList.add('live');
+  car.visible = carId === 'f458'; if (car.visible) { actor = car; setLive(); }
   window.dispatchEvent(new Event('g3d-model'));
 }, undefined, () => fail('model'));
 
 /* ---------- camera per place ---------- */
 let R = 8, view = null; // view: a camera move in progress { th, ph, r, until }
 const HOME = [2.36, 1.24];
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// In the garage the camera stays put and the car turns: spin is its angle, SPIN0 nose towards him and to the right, SIDE the side view.
+const SPIN0 = Math.PI + 0.62, SIDE = -Math.PI / 2;
+let spin = SPIN0, spinV = 0, par = 0, parT = 0, drag = null, idleAt = 0;
 function fit() {
   if (!host) return;
   const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return;
-  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+  // the garage is seen a little wider and from closer than the ride and the lift: more room around the car
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = mode === 'show' ? 42 : 36; camera.updateProjectionMatrix();
   const tv = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-  R = mode === 'strip' ? Math.max(1.1 / tv, 3.7 / (tv * camera.aspect)) : Math.max(6.2, 8.4 / Math.min(1.3, camera.aspect));
+  R = mode === 'strip' ? Math.max(1.1 / tv, 3.7 / (tv * camera.aspect)) : mode === 'show' ? 6.7 / Math.min(1, camera.aspect) : Math.max(6.2, 8.4 / Math.min(1.3, camera.aspect));
+  if (mode === 'show') {
+    camera.position.set(0, CAM_Y, R); camera.lookAt(0, LOOK_Y, 0);
+    // the lettering is painted where he can see it: between the cars' roofs and the top bar (60 px), whatever the screen
+    const top = CAM_Y + (R - WALL_Z) * Math.tan(Math.atan(tv * (1 - 120 / h)) + Math.atan((LOOK_Y - CAM_Y) / R));
+    if (Math.abs(top - inkTop) > 0.03) { inkTop = top; paintWall(); }
+    return;
+  }
   if (mode === 'strip') {
     // side view, nose to the right, low: like a racing game camera
     controls.target.set(0, 0.5, 0);
     camera.position.set(0.15, 0.8, R); camera.lookAt(0, 0.5, 0);
   } else {
-    controls.target.set(0, mode === 'lift' ? 0.5 + carY : 0.45, 0);
+    controls.target.set(0, 0.5 + carY, 0);
     camera.position.sub(controls.target).setLength(R).add(controls.target);
   }
   controls.update();
@@ -269,19 +427,34 @@ function fit() {
 function show(el, m, opts = {}) {
   mode = m; host = el;
   el.prepend(canvas);
-  if (car) el.classList.add('live');
   ro?.disconnect(); ro = new ResizeObserver(fit); ro.observe(el);
-  controls.enabled = m !== 'strip';
-  controls.autoRotate = m === 'show' || m === 'lift';
-  controls.autoRotateSpeed = m === 'lift' ? 0.5 : 1.1;
-  lift.visible = m === 'lift'; rim.visible = floor.visible = m !== 'strip' || true;
+  controls.enabled = controls.autoRotate = m === 'lift'; controls.autoRotateSpeed = 0.5;
+  // the garage and the ride share the pit box; the lift keeps its turntable, the camera goes all the way round it
+  room.visible = m !== 'lift'; grid.visible = floor.visible = rim.visible = m === 'lift';
+  ink.visible = strip.visible = glow.visible = m === 'show'; wallTex.offset.x = 0;
+  scene.fog.near = m === 'lift' ? 12 : 18; scene.fog.far = m === 'lift' ? 24 : 44;
+  lift.visible = m === 'lift';
   carY = m === 'lift' ? LIFT_H : 0; setLift();
   installed = opts.parts ? new Set(opts.parts) : null;
   if (opts.paint) paint(opts.paint);
-  if (m !== 'strip') camera.position.set(4.6, 1.6, -4.6);
-  speed = 0; driveUntil = 0; view = null;
+  if (m === 'lift') camera.position.set(4.6, 1.6, -4.6);
+  speed = 0; driveUntil = 0; view = null; drag = null; par = parT = 0; spin = SPIN0; spinV = 0;
+  endSwap(); setCar(m === 'lift' ? 'f458' : opts.car || 'f458', 0, opts.tag);
   applyParts(); fit();
 }
+// In the garage a sideways drag turns the 3D car; a photo cannot turn, so the same drag brings the next car.
+canvas.addEventListener('pointerdown', e => { if (mode !== 'show') return; drag = { x: e.clientX, x0: e.clientX }; spinV = 0; });
+window.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x; drag.x = e.clientX;
+  if (actor === car) { spin += dx * 0.011; spinV = dx * 0.5; } else parT = Math.max(-1, Math.min(1, (e.clientX - drag.x0) / 150));
+});
+const dragEnd = e => {
+  if (!drag) return;
+  const total = e.clientX - drag.x0; drag = null; parT = 0; idleAt = performance.now() + 2600;
+  if (actor !== car && e.type === 'pointerup' && Math.abs(total) > 42) window.dispatchEvent(new CustomEvent('g3d-swipe', { detail: total < 0 ? 1 : -1 }));
+};
+window.addEventListener('pointerup', dragEnd); window.addEventListener('pointercancel', dragEnd);
 function setLift() {
   if (car) car.position.y = carY;
   const h = Math.max(0.12, carY + 0.1); arms.position.y = h; ram.scale.y = h; ram.position.y = h / 2;
@@ -336,21 +509,30 @@ const sph = new THREE.Spherical();
 renderer.setAnimationLoop(now => {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   if (!host || !document.body.contains(canvas)) return;
-  const on = now < driveUntil;
+  const on = now < driveUntil, flat = !!actor && actor !== car;
   speed += ((on ? 14 : 0) - speed) * Math.min(1, dt * (on ? 2.2 : 2.6));
   dist += speed * dt;
   wheels.forEach(w => { w.rotation.x = -dist * 2.6; });
-  grid.position.z = mode === 'strip' ? 0 : -(dist % 0.5);
-  grid.position.x = mode === 'strip' ? -(dist % 0.5) : 0;
-  if (car && mode === 'strip') { car.rotation.y = -Math.PI / 2; car.position.y = on ? Math.sin(now / 60) * 0.004 : 0; }
-  else if (car) car.rotation.y = 0;
-  if (mode === 'show' && on) { // swing around the car to a low side view while the engine runs
-    controls.autoRotate = false;
-    sph.setFromVector3(camera.position.clone().sub(controls.target));
-    let d = (-Math.PI / 2) - sph.theta; d = Math.atan2(Math.sin(d), Math.cos(d));
-    sph.theta += d * Math.min(1, dt * 2.2); sph.phi += (1.36 - sph.phi) * Math.min(1, dt * 2.2); sph.radius = R;
-    camera.position.setFromSpherical(sph).add(controls.target);
-  } else if (mode === 'show' && !controls.autoRotate && speed < 0.3) controls.autoRotate = true;
+  grid.position.z = -(dist % 0.5);
+  if (mode === 'strip' && !flat) wallTex.offset.x = (dist / WALL_W) % 1; // on a ride the wall and its lights run past the car
+  if (swap) { // one car rolls out, the next rolls in
+    const k = Math.min(1, (now - swap.t0) / 460), e = k * k * (3 - 2 * k);
+    swap.out.position.x = -swap.dir * e * 9; swap.inn.position.x = swap.dir * (1 - e) * 9;
+    if (k >= 1) endSwap();
+  }
+  if (car && mode === 'strip') { car.rotation.y = SIDE; car.position.y = on ? Math.sin(now / 60) * 0.004 : 0; }
+  else if (car) car.rotation.y = mode === 'show' ? spin : 0;
+  // a photo cannot spin its wheels: with the engine on it trembles on the spot
+  slots.forEach(s => { s.grp.position.y = flat && on && s.grp === actor ? Math.abs(Math.sin(now / 42)) * 0.022 : 0; s.grp.rotation.y = mode === 'show' ? Math.atan2(camera.position.x - s.grp.position.x, camera.position.z) : 0; });
+  if (mode === 'show') {
+    par += (parT - par) * Math.min(1, dt * 7);
+    const sway = calm ? 0 : Math.sin(now / 5200) * 0.12;
+    camera.position.set(par * 1.1 + sway, CAM_Y, R); camera.lookAt(par * 0.3, LOOK_Y, 0);
+    if (!flat) {
+      if (on) { let d = SIDE - spin; d = Math.atan2(Math.sin(d), Math.cos(d)); spin += d * Math.min(1, dt * 2.6); spinV = 0; idleAt = now + 1500; } // engine on: it turns side on, wheels spinning
+      else if (!drag) { spin += spinV * dt; spinV *= Math.exp(-dt * 2.6); if (!calm && now > idleAt) spin += dt * 0.2; }
+    }
+  }
   if (mode === 'lift' && view) {
     sph.setFromVector3(camera.position.clone().sub(controls.target));
     let d = view.th - sph.theta; d = Math.atan2(Math.sin(d), Math.cos(d));
@@ -362,9 +544,9 @@ renderer.setAnimationLoop(now => {
     sph.setFromVector3(camera.position.clone().sub(controls.target));
     if (Math.abs(sph.radius - R) > 0.01) { sph.radius += (R - sph.radius) * Math.min(1, dt * 1.5); camera.position.setFromSpherical(sph).add(controls.target); }
   }
-  if (mode !== 'strip') controls.update();
+  if (mode === 'lift') controls.update();
   renderer.render(scene, camera);
 });
 
-window.G3D = { THREE, get car() { return car; }, partObjs, camera, controls, show, paint, drive, install, reset, focus, lower, ready: () => !!car, parts: () => Object.keys(partObjs), HOME };
+window.G3D = { THREE, get car() { return car; }, partObjs, camera, controls, show, paint, drive, install, reset, focus, lower, setCar, ready: () => !!car, parts: () => Object.keys(partObjs), HOME };
 window.dispatchEvent(new Event('g3d-ready'));
