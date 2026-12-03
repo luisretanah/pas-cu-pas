@@ -445,3 +445,5 @@ body.speaking .say { animation: pulse 1s ease-in-out infinite; }
   body::after { content: ''; position: fixed; inset: 0; z-index: 99; background: var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120' fill='none' stroke='%23E8ECF2' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='42' y='24' width='40' height='72' rx='7'/%3E%3Cpath d='M58 86h8'/%3E%3Cpath d='M24 62a38 38 0 0 1 12-27' stroke='%23F5C542'/%3E%3Cpath d='M37 22v14H23' stroke='%23F5C542'/%3E%3C/svg%3E") center / 150px no-repeat; }
 }
 [hidden] { display: none !important; }
+/* quiet mode: the speaker shows that it can be tapped */
+.say.need { animation: pulse 1.4s ease-in-out infinite; }

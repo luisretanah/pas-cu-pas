@@ -8,6 +8,8 @@ from playwright.async_api import async_playwright
 OUT = sys.argv[1]; BASE = 'http://127.0.0.1:8771/'
 STUB = """
 window.__fastVoice = true;
+// the walk runs with the voice that speaks by itself, so every phrase is checked for a clip; quiet mode has its own check at the end
+try { if (!localStorage.getItem('turbo:state')) localStorage.setItem('turbo:state', JSON.stringify({ talk: 'auto' })); } catch (e) {}
 (() => { const s = window.speechSynthesis; if (!s) return;
   s.speak = u => setTimeout(() => { window.__said = (window.__said || []).concat(u.text); u.onend && u.onend(); }, 20);
   s.cancel = () => {}; })();
@@ -146,6 +148,12 @@ async def main():
             for (let k = 0; k < PARTS.length; k++) for (let n = 0; n < 6; n++) { const it = workTask(k, n); if (it.kind === 'choice' && it.hear && !it.signs) out.push(c + ':' + k + ':' + n); } }
           S.lv = lv0; return out; }""")
         assert not bad, f'workshop has listen-and-pick-photo tasks: {bad[:5]}'
+        # quiet is the default: nothing is said unasked, a tap on the speaker still speaks
+        q = await pg.evaluate("""async () => { const S = window.PCP.S, w = ms => new Promise(r => setTimeout(r, ms)); S.talk = 'ask';
+          location.hash = '#/'; await w(400); window.__said = []; location.hash = '#/cursa/citire'; await w(7000);
+          const unasked = window.__said.length, b = document.querySelector('#sayBtn, #replay'); if (b) b.click(); await w(500);
+          return [unasked, window.__said.length]; }""")
+        assert q[0] == 0 and q[1] > 0, f'quiet mode: {q[0]} phrases said unasked, {q[1]} after a tap on the speaker'
         print('KINDS:', sorted(kinds))
         print('ERRORS:', 'none' if not errs else errs)
         await b.close()

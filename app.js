@@ -137,7 +137,7 @@ function bindCards(onPick) {
     const c = carOf(b.dataset.car), own = S.cars.includes(c.id);
     if (own) SFX.rev(); else SFX.pop();
     if (onPick) onPick(c, own);
-    speakSeq(own ? carSay(c) : [`${c.name}.`, 'O câștigi dacă mai faci curse.']);
+    asked(() => speakSeq(own ? carSay(c) : [`${c.name}.`, 'O câștigi dacă mai faci curse.']));
   });
 }
 // The station on the lift: its parts as photos, lit once they are on the car.
@@ -157,7 +157,7 @@ document.addEventListener('click', e => {
   S.lang = b.dataset.lang; save();
   if (R && R.endDraw) R.endDraw(); else if (R) retext(); else route();
 });
-document.addEventListener('click', e => { const w = e.target.closest('.w[data-say]'); if (w) { kick(); helped(); speak(w.dataset.say); } });
+document.addEventListener('click', e => { const w = e.target.closest('.w[data-say]'); if (w) { kick(); helped(); asked(() => speak(w.dataset.say)); } });
 // Asking the voice for the text he is meant to read is fine, but the task then comes back another day.
 function helped() { const it = R && cur(); if (it && !it.hear && !R.locked) R.helped = true; }
 function retext() {
@@ -300,7 +300,8 @@ function renderCard() {
   ({ teach: renderTeach, meet: renderMeet, choice: renderChoice, road: renderRoad, line: renderLine, build: renderBuild, trace: renderTrace })[it.kind](it);
   if (it.kind === 'teach' || it.kind === 'meet') return;
   if (R.work && it.part) G3.call('focus', it.part);
-  $('#sayBtn').onclick = () => { kick(); speak(it.say); };
+  $('#sayBtn').onclick = () => { kick(); asked(() => speak(it.say)); };
+  $('#sayBtn').classList.toggle('need', quiet() && !!it.hear); // a listening task in quiet mode: the speaker asks to be tapped
   if (it.kind !== 'road' && it.kind !== 'build' && autoSay(it)) setTimeout(() => { if (cur() === it) speak(it.say); }, 350);
   armIdle();
 }
@@ -323,7 +324,8 @@ async function success(it, before) {
   record(it, alone); R.done.push(alone); if (alone) R.res[R.i] = 1;
   if (it.claps) await playClaps(it.claps);
   const inst = it.part ? installPart(it.part) : null;
-  await Promise.race([speakSeq([before, p[0], it.after]), sleep(4200 + 80 * ((before || '') + (it.after || '')).length)]);
+  if (quiet()) await sleep(1100);
+  else await Promise.race([speakSeq([before, p[0], it.after]), sleep(4200 + 80 * ((before || '') + (it.after || '')).length)]);
   if (inst) await Promise.race([inst, sleep(1200)]);
   await sleep(250);
   next(it);
@@ -347,20 +349,21 @@ function renderMeet(it) {
     <p class="m-does">${esc(x.does)}${L() === 'en' ? ` <span class="muted">(${esc(x.en)})</span>` : ''}</p>
     <div class="t-actions"><button type="button" class="say small" id="replay" aria-label="${t('listenAgain')}" hidden>${I.speaker}</button><button type="button" class="btn primary" id="ok">${I.gas}<span data-t="iRead">${t('iRead')}</span></button></div></div>`;
   G3.call('focus', x.id);
-  const play = async () => {
+  const play = async loud => {
     const run = R.teachRun = (R.teachRun || 0) + 1, sy = $$('#mword .sy');
     for (let k = 0; k < sy.length; k++) { if (!R || R.teachRun !== run || cur() !== it) return; sy.forEach((el, j) => el.classList.toggle('lit', j <= k)); await sleep(reduceMotion ? 60 : 420); }
     if (!R || R.teachRun !== run || cur() !== it) return;
-    await speakSeq(it.lines);
+    await (loud ? asked(() => speakSeq(it.lines)) : speakSeq(it.lines));
   };
-  $('#replay').onclick = play;
+  $('#replay').onclick = () => play(true);
   // silent at first: he reads the name. "Am citit" brings the voice as the confirmation, then the button moves on.
-  let heard = false;
+  let heard = quiet(); // quiet mode: nothing is said unasked, so there is nothing to wait for; the speaker is the help
+  if (heard) { const sp = $('#ok span'); sp.dataset.t = 'next'; sp.textContent = t('next'); $('#replay').hidden = false; }
   $('#ok').onclick = () => {
-    if (!heard) { heard = true; hush(); const sp = $('#ok span'); sp.dataset.t = 'next'; sp.textContent = t('next'); $('#replay').hidden = false; play(); return; }
+    if (!heard) { heard = true; hush(); const sp = $('#ok span'); sp.dataset.t = 'next'; sp.textContent = t('next'); $('#replay').hidden = false; play(false); return; }
     hush(); S.partSeen[x.id] = (S.partSeen[x.id] || 0) + 1; save(); next(it);
   };
-  if (firstTimes('meet')) setTimeout(() => { if (cur() === it && !heard) speak('Citește numele piesei. Apoi apasă pe buton.'); }, 600);
+  if (!quiet() && firstTimes('meet')) setTimeout(() => { if (cur() === it && !heard) speak('Citește numele piesei. Apoi apasă pe buton.'); }, 600);
 }
 
 /* teach cards */
@@ -368,11 +371,12 @@ function renderTeach(it) {
   $('#task').innerHTML = `<div class="teach"><p class="kicker" data-t="${it.kicker || 'learn'}">${t(it.kicker || 'learn')}</p>${it.visual ? `<div class="t-visual">${it.visual}</div>` : ''}
     <ol class="t-lines">${it.lines.map((ln, k) => ln.quiet ? '' : `<li data-k="${k}">${esc(ln[L()])}</li>`).join('')}</ol>
     <div class="t-actions"><button type="button" class="say small" id="replay" aria-label="${t('listenAgain')}">${I.speaker}</button><button type="button" class="btn primary" id="ok">${I.gas}<span data-t="gotit">${t('gotit')}</span></button></div></div>`;
-  $('#replay').onclick = () => playTeach(it);
+  $('#replay').onclick = () => playTeach(it, true);
+  $('#replay').classList.toggle('need', quiet());
   $('#ok').onclick = () => { hush(); if (it.levelTeach) { S.seenLevel[it.levelTeach] = true; save(); } if (it.workTeach) { S.seenWork = true; save(); } next(it); };
   setTimeout(() => { if (cur() === it) playTeach(it); }, 350);
 }
-async function playTeach(it) {
+async function playTeach(it, loud) {
   const run = R.teachRun = (R.teachRun || 0) + 1;
   const objsEl = $$('.t-visual .obj, .t-visual [data-step]');
   objsEl.forEach(o => o.classList.remove('lit'));
@@ -381,7 +385,7 @@ async function playTeach(it) {
     const ln = it.lines[k];
     $$('.t-lines li').forEach(li => li.classList.toggle('on', +li.dataset.k === k));
     if (ln.hl != null && objsEl[ln.hl]) objsEl[ln.hl].classList.add('lit');
-    if (!(await speak(ln.ro))) return;
+    if (!(await (loud ? asked(() => speak(ln.ro)) : speak(ln.ro)))) return;
     await sleep(ln.quiet ? 120 : 260);
   }
   $$('.t-lines li').forEach(li => li.classList.remove('on'));
@@ -423,9 +427,9 @@ function renderRoad(it) {
       ${R.roadDone
         ? `<p class="ask" data-t="whatRead">${t('whatRead')}</p><div class="opts cards">${it.opts.map(o => `<button type="button" class="opt" data-id="${esc(o.id)}">${o.html}</button>`).join('')}</div>`
         : `<button type="button" class="gas" id="gas">${I.gas}<span data-t="gas">${t('gas')}</span></button>`}`;
-    $('#sayBtn').onclick = () => { kick(); speak(it.say); };
-    $('#readout').onclick = () => { kick(); helped(); speak(R.roadDone ? it.word : sofar()); };
-    $$('.seg').forEach(b => b.onclick = () => { kick(); if (!b.disabled) { helped(); speak(it.segs[+b.dataset.k]); } });
+    $('#sayBtn').onclick = () => { kick(); asked(() => speak(it.say)); };
+    $('#readout').onclick = () => { kick(); helped(); asked(() => speak(R.roadDone ? it.word : sofar())); };
+    $$('.seg').forEach(b => b.onclick = () => { kick(); if (!b.disabled) { helped(); asked(() => speak(it.segs[+b.dataset.k])); } });
     if (R.roadDone) $$('.opt').forEach(b => b.onclick = () => choose(b, it, it.model ? '' : `${cap1(it.word)}.`));
     else $('#gas').onclick = gas;
   };
@@ -617,10 +621,10 @@ function renderAdults() {
   R = null; document.body.dataset.sub = '';
   const en = L() === 'en';
   const T = en
-    ? { title: 'For adults', where: 'Where he is', whereHelp: 'The app moves up by itself at 80% right answers and steps back quietly below 60%. Change it here to start higher or to look at a level.', speed: 'Voice speed', slow: 'Slow', normal: 'Normal', sound: 'Sound effects', on: 'On', off: 'Off', voice: 'Voice', test: 'Test the voice', how: 'How it works', backup: 'Backup', exp: 'Save progress', imp: 'Load progress', reset: 'Start from the beginning', resetQ: 'Delete all progress and cars on this device?' }
-    : { title: 'Pentru adulți', where: 'Unde a ajuns', whereHelp: 'Aplicația trece singură la nivelul următor la 80% răspunsuri corecte și coboară discret un nivel sub 60%. Aici puteți alege alt nivel, ca să începeți mai sus sau ca să vedeți un nivel.', speed: 'Viteza vocii', slow: 'Încet', normal: 'Normal', sound: 'Efecte sonore', on: 'Pornite', off: 'Oprite', voice: 'Vocea', test: 'Ascultă vocea', how: 'Cum funcționează', backup: 'Copie de siguranță', exp: 'Salvează progresul', imp: 'Încarcă progresul', reset: 'Începe de la zero', resetQ: 'Ștergeți tot progresul și mașinile de pe acest aparat?' };
+    ? { title: 'For adults', where: 'Where he is', whereHelp: 'The app moves up by itself at 80% right answers and steps back quietly below 60%. Change it here to start higher or to look at a level.', speed: 'Voice speed', slow: 'Slow', normal: 'Normal', sound: 'Sound effects', on: 'On', off: 'Off', talk: 'When it talks', talkHelp: 'Quiet is the default: the voice plays only when he taps the speaker, a syllable or a word. With headphones nobody else hears even that.', talkAsk: 'Only on a tap', talkAuto: 'By itself', voice: 'Voice', test: 'Test the voice', how: 'How it works', backup: 'Backup', exp: 'Save progress', imp: 'Load progress', reset: 'Start from the beginning', resetQ: 'Delete all progress and cars on this device?' }
+    : { title: 'Pentru adulți', where: 'Unde a ajuns', whereHelp: 'Aplicația trece singură la nivelul următor la 80% răspunsuri corecte și coboară discret un nivel sub 60%. Aici puteți alege alt nivel, ca să începeți mai sus sau ca să vedeți un nivel.', speed: 'Viteza vocii', slow: 'Încet', normal: 'Normal', sound: 'Efecte sonore', on: 'Pornite', off: 'Oprite', talk: 'Când vorbește', talkHelp: 'În mod normal aplicația tace: vocea se aude doar când copilul atinge difuzorul, o silabă sau un cuvânt. Cu căști nu o aude nimeni altcineva.', talkAsk: 'Doar la atingere', talkAuto: 'Singură', voice: 'Vocea', test: 'Ascultă vocea', how: 'Cum funcționează', backup: 'Copie de siguranță', exp: 'Salvează progresul', imp: 'Încarcă progresul', reset: 'Începe de la zero', resetQ: 'Ștergeți tot progresul și mașinile de pe acest aparat?' };
   const how = en
-    ? ['He reads first. The voice never reads a word or sentence before he has answered; it says it after, as confirmation. Only listening tasks (find the letter you hear, dictation) are spoken straight away.',
+    ? ['The app is quiet. The voice plays only when he taps the speaker, a syllable or a word; everything else is on screen to read. The points below about the voice describe the setting "By itself".', 'He reads first. The voice never reads a word or sentence before he has answered; it says it after, as confirmation. Only listening tasks (find the letter you hear, dictation) are spoken straight away.',
       'Help is there when he asks: a tap on a syllable or word says it. A task solved with help or on a second try comes back sooner; a task read alone turns its piece of the lap gold.',
       'Until he reads sentences, the instructions are spoken. From the sentence level on he reads those too, and the speaker button says them if he is stuck.',
       'Reading goes piece by piece: each syllable he reads stays lit and the word grows (ma, mași, mașină), so he does not lose the first part. Every word ends with "what did you read?" and a picture.',
@@ -628,7 +632,7 @@ function renderAdults() {
       'In the workshop he builds the 3D car in six stages, eighteen parts, in the order a real car is built. Each new part shows its photo, its name to read, and what it does.',
       'A new letter or word comes up three times in its first ride, with less help each time. Mistakes come back in the same ride and on the next days.',
       'No timers, no lives, no scores against others, no ads, no account. Everything stays on this device.']
-    : ['Citește întâi el. Vocea nu citește niciodată un cuvânt sau o propoziție înaintea lui; o spune după răspuns, ca întărire. Doar sarcinile de ascultare (găsește litera pe care o auzi, dictare) sunt spuse de la început.',
+    : ['Aplicația tace. Vocea se aude doar când el atinge difuzorul, o silabă sau un cuvânt; restul este scris pe ecran, de citit. Ce urmează despre voce descrie setarea „Singură”.', 'Citește întâi el. Vocea nu citește niciodată un cuvânt sau o propoziție înaintea lui; o spune după răspuns, ca întărire. Doar sarcinile de ascultare (găsește litera pe care o auzi, dictare) sunt spuse de la început.',
       'Ajutorul vine când îl cere: o atingere pe o silabă sau pe un cuvânt o spune cu voce tare. O sarcină rezolvată cu ajutor sau din a doua încercare revine mai repede; una citită singur colorează bucata de tur în auriu.',
       'Până citește propoziții, instrucțiunile sunt spuse cu voce tare. De la nivelul cu propoziții le citește și pe acestea, iar butonul cu difuzor le spune dacă se blochează.',
       'Cititul merge bucată cu bucată: fiecare silabă citită rămâne aprinsă și cuvântul crește (ma, mași, mașină), ca să nu uite începutul. Fiecare cuvânt se încheie cu „ce ai citit?” și o imagine.',
@@ -645,6 +649,7 @@ function renderAdults() {
       ${SUBS.map(s => `<label class="row"><span>${SUBN[s]}</span><select data-sub="${s}">${LEVELS[s].map((lv, k) => `<option value="${k}"${k === S.lv[s] ? ' selected' : ''}>${k + 1}. ${esc(lv[L()])}</option>`).join('')}</select></label>`).join('')}
       <h2>${T.speed}</h2><div class="segctl" role="group"><button type="button" data-rate="slow" aria-pressed="${S.rate === 'slow'}">${T.slow}</button><button type="button" data-rate="normal" aria-pressed="${S.rate !== 'slow'}">${T.normal}</button></div>
       <h2>${T.sound}</h2><div class="segctl" role="group"><button type="button" data-mute="0" aria-pressed="${!S.mute}">${T.on}</button><button type="button" data-mute="1" aria-pressed="${!!S.mute}">${T.off}</button></div>
+      <h2>${T.talk}</h2><p class="muted">${T.talkHelp}</p><div class="segctl" role="group"><button type="button" data-talk="ask" aria-pressed="${S.talk !== 'auto'}">${T.talkAsk}</button><button type="button" data-talk="auto" aria-pressed="${S.talk === 'auto'}">${T.talkAuto}</button></div>
       <h2>${T.voice}</h2><p>${voiceLine}</p><button type="button" class="btn ghost" id="test">${I.speaker}<span>${T.test}</span></button>
       <h2>${T.how}</h2><ul class="how">${how.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
       <h2>${T.backup}</h2><div class="btns"><button type="button" class="btn ghost" id="exp">${T.exp}</button><label class="btn ghost">${T.imp}<input type="file" id="imp" accept="application/json" hidden></label></div>
@@ -652,9 +657,10 @@ function renderAdults() {
       <p class="muted small">Turbo ${APP_VERSION}</p>
     </section>`;
   $$('select[data-sub]').forEach(sel => sel.onchange = () => { const s = sel.dataset.sub; S.lv[s] = +sel.value; S.hist[levelOf(s).id] = []; save(); toast('✓'); });
-  $$('[data-rate]').forEach(b => b.onclick = () => { S.rate = b.dataset.rate; save(); renderAdults(); speak('Așa vorbesc acum.'); });
+  $$('[data-rate]').forEach(b => b.onclick = () => { S.rate = b.dataset.rate; save(); renderAdults(); asked(() => speak('Așa vorbesc acum.')); });
+  $$('[data-talk]').forEach(b => b.onclick = () => { S.talk = b.dataset.talk; save(); renderAdults(); });
   $$('[data-mute]').forEach(b => b.onclick = () => { S.mute = b.dataset.mute === '1'; save(); renderAdults(); SFX.horn(); });
-  $('#test').onclick = () => speak('Bună! Eu sunt vocea care te ajută să înveți. Unu, doi, trei.');
+  $('#test').onclick = () => asked(() => speak('Bună! Eu sunt vocea care te ajută să înveți. Unu, doi, trei.'));
   $('#exp').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S)], { type: 'application/json' })); a.download = 'turbo-progres.json'; a.click(); };
   $('#imp').onchange = e => { const f = e.target.files[0]; if (!f) return; f.text().then(txt => { try { const d = JSON.parse(txt); if (d && d.lv && d.units) { const fr = FRESH(); S = Object.assign(fr, d, { build: Object.assign(fr.build, d.build || {}) }); save(); toast('✓'); renderAdults(); } } catch (err) { toast('✗'); } }); };
   $('#reset').onclick = () => { if (confirm(T.resetQ)) { const lang = S.lang; S = FRESH(); S.lang = lang; save(); location.hash = '#/'; } };

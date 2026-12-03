@@ -28,6 +28,16 @@ The earlier versions spoke everything, so he could play by listening. Now the te
 - The crates no longer say a syllable when he picks it up: he reads the crates.
 - Reading and writing get four of every six rides from the Start button; numbers and the workshop one each, and the workshop is itself reading and writing.
 
+## The app is quiet (Luis, 2026-12-03, version 4.2)
+"An app talking out loud all the time will be annoying to people. It can't be the solution." So silence is the default (`quiet()` in `core.js`, `S.talk !== 'auto'`):
+- Nothing is said unasked: no greeting, no instruction, no praise, no confirmation, no nudge. All of it is on screen as text, and the screens keep their rhythm in silence.
+- The voice plays only on his tap (`asked()`): the speaker button, a syllable, a word, the readout, a car in the showroom. One short clip per tap.
+- Listening tasks (dictation, find the letter you hear) show a pulsing speaker; he taps it to hear the word once.
+- A new part's card has no "Am citit" step in quiet mode: the name is there to read and the speaker is the help.
+- The adults page has the switch "Când vorbește": "Doar la atingere" (default) or "Singură" (the old behaviour, for use with headphones or alone).
+- Sound effects are separate (engine, tools) and have their own switch.
+- `tools/e2e.py` walks the app with the voice on (to check every clip) and then asserts that quiet mode says nothing unasked and that the speaker still works.
+
 ## How the method shows up in the app (RESEARCH.md)
 - **His exact problem, forgetting the first syllable:** the syllable road. A word is read piece by piece and what he has already read stays lit and grows on screen: ma, then mași, then mașină (cumulative blending, Gonzalez-Frey and Ehri 2021). He reads the pieces himself; the voice says a piece only when he taps it.
 - **Not knowing what he read:** every word and sentence ends with "Ce ai citit?" and a choice of pictures. The wrong pictures start with the same letter, so he cannot guess from the first sound.

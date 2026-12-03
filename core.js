@@ -2,7 +2,7 @@
 // Shared plumbing: state, words on screen, voice, sounds, small helpers.
 // DEMO_EN shows an RO/EN switch for adults reviewing the demo. Set it to false to remove English.
 const DEMO_EN = true;
-const APP_VERSION = '4.1';
+const APP_VERSION = '4.2';
 const KEY = 'turbo:';
 
 /* ---------- state ---------- */
@@ -69,10 +69,19 @@ const vnorm = t => String(t).replace(/\s+/g, ' ').trim();
 function vkey(t) { let h = 0x811c9dc5; for (const c of vnorm(t)) { h ^= c.codePointAt(0); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, '0'); }
 fetch('voice/index.json').then(r => (r.ok ? r.json() : null)).then(m => { Clips.map = m; }).catch(() => {});
 try { Clips.au = new Audio(); Clips.au.preload = 'auto'; } catch (e) { Clips.au = null; }
+// Quiet is the default (Luis, 2026-12-03: an app that talks all the time annoys the people around
+// him, and it is the easy route past the text). The voice plays only when he asks for it: a tap on
+// the speaker, a syllable, a word, a car. Everything else that used to be spoken is on screen to read
+// and passes in silence at reading pace, so the screens keep their rhythm. S.talk === 'auto' (adults
+// page) brings back the voice that speaks by itself.
+let ASKED = false;
+const quiet = () => S.talk !== 'auto';
+function asked(fn) { ASKED = true; try { return fn(); } finally { ASKED = false; } }
 // Speaks Romanian. Resolves true when it finished, false when something else interrupted it.
 function speak(text, rate = 1) {
   return new Promise(res => {
     if (!text) return res(true);
+    if (quiet() && !ASKED) { const at = speakToken; return setTimeout(() => res(at === speakToken), window.__fastVoice ? 20 : Math.min(1500, 300 + 45 * String(text).length)); }
     const my = ++speakToken;
     const file = Clips.map && Clips.map[vkey(text)];
     if (window.__fastVoice) { window.__said = (window.__said || []).concat(vnorm(text)); if (!file) window.__noClip = (window.__noClip || []).concat(vnorm(text)); return setTimeout(() => res(my === speakToken), 20); }
@@ -110,7 +119,8 @@ function speak(text, rate = 1) {
 }
 // Several recorded pieces one after the other; stops when something else starts speaking.
 async function speakSeq(parts, rate = 1) {
-  for (const x of parts.filter(Boolean)) { if (!(await speak(x, rate))) return false; }
+  const loud = ASKED; // a sequence he asked for stays spoken to its end
+  for (const x of parts.filter(Boolean)) { if (!(await (loud ? asked(() => speak(x, rate)) : speak(x, rate)))) return false; }
   return true;
 }
 function hush() { speakToken++; document.body.classList.remove('speaking'); try { speechSynthesis.cancel(); } catch (e) { /* none */ } try { Clips.au && Clips.au.pause(); } catch (e) { /* none */ } }
