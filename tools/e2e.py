@@ -54,6 +54,8 @@ async () => {
   if (!R || !R.items || !R.items.length) return 'none';
   const it = R.items[R.i]; if (!it) return 'none';
   if (R.locked) return 'busy';
+  // a listening task waits until it was heard: the voice that speaks by itself opens it; in the quiet app he taps the speaker
+  if (R.gate) { if (P.S.talk !== 'auto') { const sp = q('#sayBtn'); if (sp) sp.click(); } return 'busy'; }
   const pickOpt = () => { const o = qa('.opt'); const b = o.find(b => b.dataset.id === String(it.ans)); if (!b) return 'MISSING ' + it.key + ' ans=' + it.ans + ' opts=' + o.map(x => x.dataset.id).join('|'); b.click(); return null; };
   if (it.kind === 'teach' || it.kind === 'meet') { q('#ok').click(); return it.kind; }
   if (it.kind === 'choice') return pickOpt() || 'choice:' + it.lv;
@@ -77,7 +79,7 @@ async () => {
   return '?' + it.kind;
 }
 """
-SET_LEVEL = """([sub, i]) => { const S = window.PCP.S; S.lv[sub] = i; (S.placed = S.placed || {})[sub] = true; localStorage.setItem('turbo:state', JSON.stringify(S)); }"""
+SET_LEVEL = """([sub, i]) => { const S = window.PCP.S; S.lv[sub] = i; (S.placed = S.placed || {})[sub] = true; (S.byHand = S.byHand || {})[sub] = true; localStorage.setItem('turbo:state', JSON.stringify(S)); }"""
 
 async def main():
     async with async_playwright() as p:
@@ -89,7 +91,7 @@ async def main():
         pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' and 'fonts.g' not in m.text else None)
         pg.on('pageerror', lambda e: errs.append('PAGEERROR ' + str(e)))
         async def shot(n): await pg.screenshot(path=f'{OUT}/{n}.png')
-        async def ride(tag, shots=False, limit=40):
+        async def ride(tag, shots=False, limit=110):
             await pg.wait_for_function('window.PCP.R && window.PCP.cur() && document.querySelector("#task").children.length', timeout=8000)
             n, seen = 0, []
             for k in range(limit):
@@ -105,6 +107,20 @@ async def main():
                 await pg.wait_for_timeout(260)
             print(f'  ride {tag} unfinished: {seen}')
             return bool(await pg.locator('.end').count())
+        MISS = """async () => { const P = window.PCP, R = P.R, it = P.cur(), w = ms => new Promise(r => setTimeout(r, ms));
+          if (it.kind === 'road') for (let k = 0; k < 30 && !R.roadDone; k++) { const g = document.querySelector('#gas'); if (g) g.click(); await w(60); }
+          const b = [...document.querySelectorAll('.opt')].find(x => !x.disabled && x.dataset.id !== String(it.ans)); if (!b) return false; b.click(); return true; }"""
+        async def task(miss=False):
+            """One task (or card) of the ride on screen: solved alone, or after one wrong tap."""
+            await pg.wait_for_function("window.PCP.R && window.PCP.cur() && !window.PCP.R.locked && !window.PCP.R.gate && document.querySelector('#task').children.length", timeout=8000)
+            i0 = await pg.evaluate('window.PCP.R.i')
+            if miss:
+                assert await pg.evaluate(MISS), 'no wrong answer to tap'
+                await pg.wait_for_timeout(500)
+            for _ in range(40):
+                if (await pg.evaluate(ANSWER)) != 'busy': break
+                await pg.wait_for_timeout(120)
+            await pg.wait_for_function(f"document.querySelector('.end') || window.PCP.R.i > {i0}", timeout=8000)
 
         await pg.goto(BASE); await pg.wait_for_selector('.stage3d.live', timeout=40000); await pg.wait_for_timeout(1200); await shot('01-home')
         # a fresh start: a small garage of his own, and the first ride already wins a car
@@ -112,17 +128,30 @@ async def main():
         assert len(S['cars']) == 4 and S['carRides'] == 2, f"a fresh start should have four cars and a car one ride away: {S['cars']} {S['carRides']}"
         assert S['mute'] is True, 'sound effects must be off on a fresh start'
         # the first ride on each track finds his level: this walk answers everything alone, so it climbs
-        for sub in ['citire', 'matematica', 'scriere']:
+        # (writing first: while he does not read words yet, it stops at letter tracing)
+        for sub in ['scriere', 'citire', 'matematica']:
             await pg.goto(BASE + f'#/cursa/{sub}')
             if not await ride(f'first-{sub}', shots=True): errs.append(f'first ride did not finish: {sub}')
             await shot(f'02-end-{sub}')
         S = await pg.evaluate('window.PCP.S')
         assert len(S['cars']) == 5 and S['carRides'] == 2, f"the first ride should win a car, the next two bring the following one close: {S['cars']} {S['carRides']}"
-        assert S['lv']['citire'] == 4 and S['lv']['matematica'] == 4, f"a boy who answers alone should start four levels up: {S['lv']}"
-        assert S['lv']['scriere'] == 5 and S['placed'].get('scriere'), f"a reader skips letter tracing and is placed in writing: {S['lv']} {S['placed']}"
-        # the Start button picks the ride: after three rides it is reading again
+        assert S['lv']['citire'] == 4 and S['lv']['matematica'] == 4, f"a boy who answers everything alone should start four levels up: {S['lv']}"
+        assert not S['placed'].get('citire'), 'four levels solved alone: the next reading ride goes on looking'
+        assert S['lv']['scriere'] == 1 and S['placed'].get('scriere'), f"before he reads words, writing starts with letter tracing: {S['lv']} {S['placed']}"
+        assert S['days'] and sum(S['days'].values()) == 3 and S['half'] is None, f"finished rides are counted by day: {S['days']} {S['half']}"
+        # a boy who has become a reader since then leaves letter tracing and the ride looks for his level after it; a level chosen by hand stays
+        started = 'window.PCP.R && window.PCP.R.sub === "scriere" && window.PCP.R.items.length > 0'
+        await pg.evaluate("() => { window.PCP.S.lv.citire = 4; }")
+        await pg.goto(BASE + '#/'); await pg.goto(BASE + '#/cursa/scriere'); await pg.wait_for_function(started)
+        lt = await pg.evaluate('[window.PCP.S.lv.scriere, window.PCP.R.items[0].probe, window.PCP.R.items.length]')
+        assert lt == [3, 3, 4], f'a reader should leave letter tracing and be looked at after it: {lt}'
+        await pg.evaluate(SET_LEVEL, ['scriere', 1])
+        await pg.goto(BASE + '#/'); await pg.goto(BASE + '#/cursa/scriere'); await pg.wait_for_function(started)
+        assert (await pg.evaluate('window.PCP.S.lv.scriere')) == 1, 'a level chosen by hand must stay'
+        await pg.evaluate("() => { const S = window.PCP.S; S.lv.citire = 3; S.byHand = {}; }")
+        # the Start button picks the ride: numbers come fourth, so a sitting of four rides has met every track
         await pg.goto(BASE + '#/'); await pg.wait_for_timeout(300); await pg.click('#go'); await pg.wait_for_function('window.PCP.R && window.PCP.R.sub')
-        assert (await pg.evaluate('window.PCP.R.sub')) == 'citire', 'Start should pick reading after three rides'
+        assert (await pg.evaluate('window.PCP.R.sub')) == 'matematica', 'Start should pick numbers after three rides'
         # the showroom: his cars in colour, a tap shows one large; a car still to win stays an outline
         await pg.goto(BASE + '#/colectie'); await pg.wait_for_timeout(500)
         await pg.click('.card[data-car="bmw2002"]'); await pg.wait_for_timeout(200)
@@ -173,7 +202,7 @@ async def main():
         # wrong answers: two misses reveal the answer and bring the task back later in the ride
         await pg.evaluate(SET_LEVEL, ['matematica', 2]); await pg.evaluate("() => { const S = window.PCP.S; S.seenLevel.m3 = true; localStorage.setItem('turbo:state', JSON.stringify(S)); }")
         await pg.goto(BASE + '#/'); await pg.goto(BASE + '#/cursa/matematica')
-        await pg.wait_for_function('window.PCP.cur() && document.querySelector("#task").children.length')
+        await pg.wait_for_function('window.PCP.cur() && !window.PCP.R.gate && document.querySelector("#task").children.length')
         while await pg.evaluate("window.PCP.cur().kind") == 'teach':
             await pg.click('#ok'); await pg.wait_for_timeout(400)
         n0 = await pg.evaluate('window.PCP.R.items.length')
@@ -208,14 +237,111 @@ async def main():
             for (let k = 0; k < PARTS.length; k++) for (let n = 0; n < 6; n++) { const it = workTask(k, n); if (it.kind === 'choice' && it.hear && !it.signs) out.push(c + ':' + k + ':' + n); } }
           S.lv = lv0; return out; }""")
         assert not bad, f'workshop has listen-and-pick-photo tasks: {bad[:5]}'
-        # the first ride finds his level: a miss on the first task keeps him there and the ride goes on as a normal one
-        pl = await pg.evaluate("""async () => { const S = window.PCP.S, w = ms => new Promise(r => setTimeout(r, ms)); S.placed = {}; S.lv.citire = 0; S.units = {}; S.hist = {}; S.seenLevel = {};
-          location.hash = '#/'; await w(300); location.hash = '#/cursa/citire'; await w(2500);
-          const R = window.PCP.R, it = window.PCP.cur(), probes = R.items.filter(x => x.probe != null).length;
-          const bad = [...document.querySelectorAll('.opt')].find(b => b.dataset.id !== String(it.ans)); bad.click(); await w(400);
-          [...document.querySelectorAll('.opt')].find(b => b.dataset.id === String(it.ans)).click(); await w(2500);
-          return [probes, S.lv.citire, !!S.placed.citire, window.PCP.R.items.slice(1).filter(x => x.probe != null).length, window.PCP.R.items.length]; }""")
-        assert pl[0] == 8 and pl[1] == 0 and pl[2] and pl[3] == 0 and pl[4] >= 6, f'level finding after a miss: {pl}'
+        # finding his level: one miss is not yet his level (two right in a row after it pass the level, as a shaky pass); two misses at the next level end the search,
+        # and because he came to it over a shaky pass he starts on the level below it. The ride goes on there as a normal one.
+        await pg.evaluate("() => { const S = window.PCP.S; S.placed = {}; S.byHand = {}; S.lv.citire = 0; S.units = {}; S.hist = {}; S.seenLevel = {}; S.looked = {}; S.half = null; S.shaky = {}; S.prov = {}; }")
+        await pg.goto(BASE + '#/'); await pg.goto(BASE + '#/cursa/citire'); await pg.wait_for_function('window.PCP.R && window.PCP.R.sub === "citire" && window.PCP.R.items.length > 0')
+        probes = 'window.PCP.R.items.filter(x => x.probe != null).length'
+        pl = [await pg.evaluate(probes)]
+        await task(True); await task()            # one miss and one right at the first level
+        pl.append(await pg.evaluate(probes))
+        await task()                              # the third task from it, right: the level is passed
+        pl += await pg.evaluate('[window.PCP.S.lv.citire, !!window.PCP.S.placed.citire]')
+        await task(True); await task(True)        # two misses at the next level: the search ends
+        pl += await pg.evaluate('[window.PCP.S.lv.citire, !!window.PCP.S.placed.citire, window.PCP.R.items.slice(window.PCP.R.i).filter(x => x.probe != null).length, window.PCP.R.items.length]')
+        assert pl[:6] == [6, 7, 1, False, 0, True] and pl[6] == 0 and pl[7] >= 9, f'level finding: {pl}'
+
+        async def search(extra=''):
+            await pg.goto(BASE + '#/'); await pg.wait_for_timeout(200)
+            await pg.evaluate("() => { const S = window.PCP.S; S.placed = {}; S.byHand = {}; S.lv.citire = 0; S.units = {}; S.hist = {}; S.seenLevel = {}; S.looked = {}; S.half = null; S.shaky = {}; S.prov = {}; %s }" % extra)
+            await pg.goto(BASE + '#/cursa/citire'); await pg.wait_for_function('window.PCP.R && window.PCP.R.sub === "citire" && window.PCP.R.items.length > 0 && window.PCP.R.i === 0')
+        # a clean pass of the first level, then two misses at the next: that level is his, until the first ride on it has confirmed it
+        await search()
+        await task(); await task(); await task(True); await task(True)
+        pc = await pg.evaluate('[window.PCP.S.lv.citire, !!window.PCP.S.placed.citire, !!window.PCP.S.prov.citire]')
+        assert pc == [1, True, True], f'level finding after a clean pass: {pc}'
+        # his first three tasks at that fresh level all go wrong: one level down in the middle of the ride, the rest of the ride comes from there and the ride ends
+        keep = await pg.evaluate('JSON.stringify(window.PCP.S)')
+        async def to_task():
+            for _ in range(8):   # cards on the way are passed
+                await pg.wait_for_function("window.PCP.R && window.PCP.cur() && !window.PCP.R.locked && !window.PCP.R.gate && document.querySelector('#task').children.length", timeout=8000)
+                if not await pg.evaluate("['teach', 'meet'].includes(window.PCP.cur().kind)"): break
+                await task()
+        await to_task(); await task(True); await to_task(); await task(True)
+        eo = [await pg.evaluate('window.PCP.S.lv.citire')]
+        # a miss counts at the wrong tap itself: if he leaves the ride now, the level is already one lower
+        await to_task()
+        assert await pg.evaluate(MISS), 'no wrong answer to tap'
+        await pg.wait_for_timeout(300)
+        eo.append(await pg.evaluate('window.PCP.S.lv.citire'))
+        await task()
+        eo += await pg.evaluate("[window.PCP.S.lv.citire, !!window.PCP.S.prov.citire, window.PCP.R.items.slice(window.PCP.R.i).every(x => x.lv === 'c1' || x.levelTeach === 'c1'), window.PCP.R.items.length - window.PCP.R.i]")
+        for _ in range(8):   # the end screen comes a moment after the last task
+            try: await pg.wait_for_function("document.querySelector('.end') || (window.PCP.R && window.PCP.cur() && !window.PCP.R.locked && !window.PCP.R.gate && document.querySelector('#task').children.length)", timeout=12000)
+            except Exception: errs.append('after easing off the ride stood still: ' + await pg.evaluate("JSON.stringify([window.PCP.R.i, window.PCP.R.items.length, window.PCP.R.locked, !!window.PCP.R.gate, (window.PCP.cur() || {}).kind, (window.PCP.cur() || {}).lv, location.hash])")); break
+            if await pg.locator('.end').count(): break
+            await task()
+        eo.append(await pg.locator('.end').count())
+        assert eo[:5] == [1, 0, 0, True, True] and 2 <= eo[5] <= 5 and eo[6] == 1, f'three misses at a fresh level should ease off in the middle of the ride: {eo}'
+        await pg.evaluate("s => { const S = window.PCP.S; Object.keys(S).forEach(k => delete S[k]); Object.assign(S, JSON.parse(s)); }", keep)
+        # the same in single steps: in the middle of a ride only a fresh level with nothing right of three counts; between rides the whole rule does
+        rs = await pg.evaluate("""() => { const S = window.PCP.S, keep = JSON.stringify(S), id = LEVELS.citire[5].id, out = [];
+          for (const [h, prov, mid] of [[[0, 0, 0], true, true], [[0, 0], true, true], [[0, 0, 0], false, true], [[0, 1, 0, 0, 1, 0], false, true], [[0, 1, 0, 0, 1, 0], false, false]]) { S.lv.citire = 5; S.placed = { citire: true }; S.prov = { citire: prov }; S.byHand = {}; S.hist = { [id]: h }; out.push([stepBack('citire', mid), S.lv.citire]); }
+          Object.keys(S).forEach(k => delete S[k]); Object.assign(S, JSON.parse(keep)); return out; }""")
+        assert rs == [[True, 4], [False, 5], [False, 5], [False, 5], [True, 4]], f'stepping back in the middle of a ride and between rides: {rs}'
+        # a boy who left a ride that went badly: the next ride starts one level lower
+        await pg.goto(BASE + '#/'); await pg.wait_for_timeout(200)
+        await pg.evaluate("() => { const S = window.PCP.S; window.__keep = JSON.stringify(S); S.lv.citire = 5; S.placed = { citire: true }; S.prov = {}; S.byHand = {}; S.half = null; S.hist[LEVELS.citire[5].id] = [0, 1, 0, 0, 1, 0]; }")
+        await pg.goto(BASE + '#/cursa/citire'); await pg.wait_for_function('window.PCP.R && window.PCP.R.sub === "citire" && window.PCP.R.items.length > 0 && window.PCP.R.i === 0')
+        rl = await pg.evaluate("[window.PCP.S.lv.citire, window.PCP.R.items.some(x => x.lv === LEVELS.citire[5].id)]")
+        assert rl == [4, False], f'a ride after one that went badly should start a level lower: {rl}'
+        await pg.goto(BASE + '#/'); await pg.wait_for_timeout(200)
+        await pg.evaluate("() => { const S = window.PCP.S; Object.keys(S).forEach(k => delete S[k]); Object.assign(S, JSON.parse(window.__keep)); }")
+        # a level fresh from the search is taken back at three right of the first six; four right confirm it; fewer than six tasks decide nothing
+        pv = await pg.evaluate("""() => { const S = window.PCP.S, keep = JSON.stringify(S), id = LEVELS.citire[5].id, out = [];
+          for (const h of [[0, 1, 0, 1, 1, 0], [1, 1, 0, 1, 1, 0], [1, 0, 1]]) { S.lv.citire = 5; S.placed = { citire: true }; S.prov = { citire: true }; S.byHand = {}; S.hist = { [id]: h }; adjustLevel('citire'); out.push([S.lv.citire, S.prov.citire]); }
+          Object.keys(S).forEach(k => delete S[k]); Object.assign(S, JSON.parse(keep)); return out; }""")
+        assert pv == [[4, True], [5, False], [5, True]], f'the first ride after the search: {pv}'
+        # ten in a row before he has seen enough of a level to move up: the app looks again for his level, once (nine of ten do the same, eight do not)
+        la = await pg.evaluate("""() => { const S = window.PCP.S, keep = JSON.stringify(S); S.lv.citire = 0; S.placed = { citire: true }; S.looked = {}; S.byHand = {}; S.hist = { c1: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1] }; S.units = { 'c1:a': { b: 3, d: 0, n: 3 }, 'c1:m': { b: 3, d: 0, n: 3 } };
+          const a = [adjustLevel('citire'), S.placed.citire, S.lv.citire, !!S.looked.c1]; S.placed.citire = true; adjustLevel('citire'); a.push(S.placed.citire);
+          Object.keys(S).forEach(k => delete S[k]); Object.assign(S, JSON.parse(keep)); return a; }""")
+        assert la == [None, False, 0, True, True], f'ten in a row should make the app look again, once: {la}'
+        lb = await pg.evaluate("""() => { const S = window.PCP.S, keep = JSON.stringify(S), out = [];
+          for (const h of [[1, 1, 1, 0, 1, 1, 1, 1, 1, 1], [1, 0, 1, 1, 1, 0, 1, 1, 1, 1]]) { S.lv.citire = 0; S.placed = { citire: true }; S.looked = {}; S.prov = {}; S.byHand = {}; S.hist = { c1: h }; S.units = { 'c1:a': { b: 3, d: 0, n: 3 }, 'c1:m': { b: 3, d: 0, n: 3 } }; adjustLevel('citire'); out.push(S.placed.citire); }
+          Object.keys(S).forEach(k => delete S[k]); Object.assign(S, JSON.parse(keep)); return out; }""")
+        assert lb == [False, True], f'nine of ten look again, eight of ten do not: {lb}'
+        # a level that is plainly too hard (two right of the first six) steps back after one ride; three right of six does not
+        sb = await pg.evaluate("""() => { const S = window.PCP.S, keep = JSON.stringify(S), id = LEVELS.citire[5].id, out = [];
+          for (const h of [[0, 1, 0, 0, 1, 0], [0, 1, 0, 1, 1, 0], [1, 0, 0, 0, 1]]) { S.lv.citire = 5; S.placed = { citire: true }; S.prov = {}; S.byHand = {}; S.hist = { [id]: h }; adjustLevel('citire'); out.push(S.lv.citire); }
+          Object.keys(S).forEach(k => delete S[k]); Object.assign(S, JSON.parse(keep)); return out; }""")
+        assert sb == [4, 5, 5], f'the quick step back: {sb}'
+        # a ride he leaves goes on from the same place the same day; the lap bar shows the part already driven
+        await pg.evaluate("() => { const S = window.PCP.S; S.lv.matematica = 3; S.placed = { citire: true, matematica: true, scriere: true }; S.seenLevel.m4 = true; S.half = null; }")
+        await pg.goto(BASE + '#/'); await pg.goto(BASE + '#/cursa/matematica'); await pg.wait_for_function('window.PCP.R && window.PCP.R.sub === "matematica"')
+        await task(); await task(); await task()
+        done = await pg.evaluate('window.PCP.R.i')
+        await pg.goto(BASE + '#/'); await pg.wait_for_timeout(200); await pg.goto(BASE + '#/cursa/matematica')
+        await pg.wait_for_function('window.PCP.R && window.PCP.R.sub === "matematica" && document.querySelectorAll("#lap i").length > 0')
+        hf = await pg.evaluate('[window.PCP.R.pre, document.querySelectorAll("#lap i.on").length, window.PCP.R.items.filter(x => x.kind !== "teach").length]')
+        assert done == 3 and hf[0] == 3 and hf[1] == 3 and 1 <= hf[2] <= 3, f'a ride left halfway should go on where it stopped: {hf} after {done}'
+        if not await ride('half'): errs.append('the rest of a half ride did not finish')
+        assert (await pg.evaluate('window.PCP.S.half')) is None, 'a finished ride leaves nothing halfway'
+        # the number road: taps on the throttle faster than the voice finish the hops once, with no error
+        dbl = None
+        for _ in range(5):
+            await pg.goto(BASE + '#/'); await pg.goto(BASE + '#/cursa/matematica'); await pg.wait_for_function('window.PCP.R && window.PCP.R.sub === "matematica"')
+            for _ in range(12):
+                await pg.wait_for_function("document.querySelector('.end') || (window.PCP.R && window.PCP.cur() && !window.PCP.R.locked && !window.PCP.R.gate && document.querySelector('#task').children.length)", timeout=8000)
+                if await pg.locator('.end').count(): break
+                if await pg.evaluate("window.PCP.cur().kind === 'line' && window.PCP.cur().mode !== 'find'"):
+                    dbl = await pg.evaluate("""async () => { const it = window.PCP.cur(), w = ms => new Promise(r => setTimeout(r, ms));
+                      for (let k = 0; k < it.hops + 3; k++) { const g = document.querySelector('#gas'); if (g) g.click(); } await w(500);
+                      return [document.querySelectorAll('.ask').length, !!document.querySelector('#gas'), window.PCP.R.pos === +it.ans]; }""")
+                    break
+                await task()
+            if dbl: break
+        assert dbl == [1, False, True], f'the throttle tapped fast: {dbl}'
         await pg.evaluate("() => { const S = window.PCP.S; S.placed = { citire: true, matematica: true, scriere: true }; S.lv.citire = 10; }")
         # practice levels never show the same item twice in a ride
         rep = await pg.evaluate("() => { const S = window.PCP.S, keep = JSON.stringify(S); S.units = {}; S.seenLevel = { s1: true, m1: true }; const out = []; for (const sub of ['scriere', 'matematica']) { S.lv[sub] = 0; const u = window.PCP.pickRound(sub).map(x => x.unit); out.push(new Set(u).size === u.length && u.length === 6); } Object.assign(S, JSON.parse(keep)); return out; }")
@@ -226,6 +352,29 @@ async def main():
           const unasked = window.__said.length, b = document.querySelector('#sayBtn, #replay'); if (b) b.click(); await w(500);
           return [unasked, window.__said.length]; }""")
         assert q[0] == 0 and q[1] > 0, f'quiet mode: {q[0]} phrases said unasked, {q[1]} after a tap on the speaker'
+        # quiet mode, a listening task: its answers wait until he has tapped the speaker; a tap on one of them only points at the speaker
+        await pg.evaluate("() => { const S = window.PCP.S; S.talk = 'ask'; S.lv.scriere = 0; S.placed.scriere = true; S.half = null; }")
+        await pg.goto(BASE + '#/'); await pg.goto(BASE + '#/cursa/scriere'); await pg.wait_for_function('window.PCP.R && window.PCP.R.sub === "scriere"'); gate = None
+        for _ in range(60):
+            await pg.wait_for_timeout(150)
+            st = await pg.evaluate("() => { const P = window.PCP, R = P.R, it = P.cur(); return !R || !it || R.locked || !document.querySelector('#task').children.length ? 'wait' : it.hear && it.kind === 'choice' ? 'listen' : 'other'; }")
+            if st == 'wait': continue
+            if st == 'other': await pg.evaluate(ANSWER); continue
+            gate = await pg.evaluate("""async () => { const P = window.PCP, R = P.R, it = P.cur(), w = ms => new Promise(r => setTimeout(r, ms)), q = s => document.querySelector(s);
+              const look = () => [R.gate, q('.opts').classList.contains('wait'), q('#sayBtn').classList.contains('call')], before = look();
+              [...document.querySelectorAll('.opt')].find(b => b.dataset.id !== String(it.ans)).click(); await w(100);
+              const tapped = [R.tries, R.locked, R.gate, document.querySelectorAll('.opt.bad').length];
+              q('#sayBtn').click(); await w(400); const after = look();
+              [...document.querySelectorAll('.opt')].find(b => b.dataset.id === String(it.ans)).click(); await w(100);
+              const locked = R.locked;
+              // the next listening task: he never finds the speaker and taps a waiting answer twice; the second tap brings the voice
+              for (let k = 0; k < 80 && !(P.cur() !== it && P.R.gate && !P.R.locked && q('.opts.wait')); k++) await w(100);
+              const it2 = P.cur(), said0 = (window.__said || []).length, o = [...document.querySelectorAll('.opt')].find(b => b.dataset.id !== String(it2.ans));
+              o.click(); await w(80); const once = P.R.gate; o.click(); await w(600);
+              return [before, tapped, after, locked, [it2 !== it, once, P.R.gate, P.R.tries, (window.__said || []).length > said0]]; }""")
+            break
+        assert gate == [[True, True, True], [0, False, True, 0], [False, False, False], True, [True, True, False, 0, True]], f'the listening gate: {gate}'
+        await pg.evaluate("() => { window.PCP.S.talk = 'auto'; }")
         # sound effects are off by default too: the whole walk made no sound; switched on, the same call does
         snd = await pg.evaluate("""async () => { const S = window.PCP.S, before = window.__nodes; S.mute = false; SFX.beep(); await new Promise(r => setTimeout(r, 200)); const on = window.__nodes - before; S.mute = true; return [before, on]; }""")
         assert snd[0] == 0 and snd[1] > 0, f'sound effects: {snd[0]} sounds made while off, {snd[1]} when switched on'
