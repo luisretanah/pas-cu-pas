@@ -68,7 +68,7 @@ async () => {
   }
   if (it.kind === 'line') {
     if (it.mode !== 'find') { for (let k = 0; k < it.hops; k++) { q('#gas').click(); await sl(90); } for (let k = 0; k < 30 && q('.stop').disabled; k++) await sl(50); }
-    const b = qa('.stop').find(x => x.dataset.k === it.ans); if (!b || b.disabled) return 'MISSING line ' + it.key + ' ans=' + it.ans + ' pos=' + R.pos; b.click(); return 'line:' + it.mode;
+    const b = qa('.stop').find(x => x.dataset.k === it.ans); if (!b || b.disabled) return 'MISSING line ' + it.key + ' ans=' + it.ans + ' pos=' + R.pos; b.click(); await sl(80); const hb = q('#here'); if (hb && !hb.hidden) hb.click(); return 'line:' + it.mode;
   }
   if (it.kind === 'build') {
     if (R.slots && !R.slots.includes(null)) return 'busy'; // the trailer is being checked

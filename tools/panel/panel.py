@@ -168,7 +168,7 @@ ACT = """async () => {
     for (let k = 0; k < 60 && !qa('.stop').some(b => !b.disabled); k++) await sl(25);
     const s = qa('.stop').filter(b => !b.disabled), ok = s.find(b => b.dataset.k === String(it.ans));
     const near = s.filter(b => b !== ok).sort((a, b) => Math.abs(a.dataset.k - it.ans) - Math.abs(b.dataset.k - it.ans)).slice(0, 4);
-    if (!ok) err = 'no right stop'; else { if (!right && !near.length) right = true; (right ? ok : near[Math.floor(rnd() * near.length)]).click(); }
+    if (!ok) err = 'no right stop'; else { if (!right && !near.length) right = true; (right ? ok : near[Math.floor(rnd() * near.length)]).click(); await sl(40); const hb = q('#here'); if (hb && !hb.hidden) hb.click(); }
   } else if (it.kind === 'build') {
     const open = R.slots.map((x, k) => (x == null ? k : -1)).filter(k => k >= 0); let order = open.map(k => it.target[k]);
     if (!right) {

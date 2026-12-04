@@ -13,7 +13,7 @@ const STR = {
     citire: 'Citim', matematica: 'Socotim', scriere: 'Scriem', atelier: 'Atelierul',
     citireSub: 'Litere, silabe, cuvinte', matematicaSub: 'Numere, adunare, scădere', scriereSub: 'Litere, cuvinte, propoziții', atelierSub: 'Construiește mașina, piesă cu piesă',
     home: 'Garaj', again: 'Încă o cursă', gotit: 'Am înțeles', listenAgain: 'Ascultă din nou', pickRace: 'Alege cursa', collection: 'Colecția mea',
-    adults: 'Pentru adulți', hold: 'Ține apăsat', gas: 'Accelerează', clear: 'Șterge', clapWithMe: 'Bate cu mine', start: 'Pornește motorul', spin: 'Rotește cu degetul',
+    adults: 'Pentru adulți', hold: 'Ține apăsat', here: 'Aici', gas: 'Accelerează', clear: 'Șterge', clapWithMe: 'Bate cu mine', start: 'Pornește motorul', spin: 'Rotește cu degetul',
     finished: 'Cursă terminată', newCar: 'Mașină nouă în colecție', nextCar: 'Următoarea mașină', carDone: 'Mașina e gata!', allCars: 'Ai toată colecția.',
     newLevel: 'Nivel nou', pause: 'Pauză', longBreak: 'Ai condus mult azi. Acum fă o pauză mai lungă.',
     newLetter: 'Literă nouă', learn: 'Învățăm ceva nou', workshop: 'Atelierul', whatRead: 'Ce ai citit?', where: 'Unde a ajuns?',
@@ -24,7 +24,7 @@ const STR = {
     citire: 'Reading', matematica: 'Numbers', scriere: 'Writing', atelier: 'The workshop',
     citireSub: 'Letters, syllables, words', matematicaSub: 'Counting, adding, taking away', scriereSub: 'Letters, words, sentences', atelierSub: 'Build the car, part by part',
     home: 'Garage', again: 'One more ride', gotit: 'Got it', listenAgain: 'Listen again', pickRace: 'Pick a race', collection: 'My collection',
-    adults: 'For adults', hold: 'Press and hold', gas: 'Throttle', clear: 'Clear', clapWithMe: 'Clap with me', start: 'Start the engine', spin: 'Spin it with a finger',
+    adults: 'For adults', hold: 'Press and hold', here: 'Here', gas: 'Throttle', clear: 'Clear', clapWithMe: 'Clap with me', start: 'Start the engine', spin: 'Spin it with a finger',
     finished: 'Race finished', newCar: 'New car in the collection', nextCar: 'Next car', carDone: 'The car is ready!', allCars: 'You have the whole collection.',
     newLevel: 'New level', pause: 'Break', longBreak: 'You drove a lot today. Time for a longer break.',
     newLetter: 'New letter', learn: 'Something new', workshop: 'The workshop', whatRead: 'What did you read?', where: 'Where did it stop?',
@@ -695,18 +695,28 @@ function renderLine(it) {
     ${it.mode !== 'find' ? `<div class="eq big">${it.start} ${sym} ${it.hops} = <span id="lres">?</span></div><div class="hops" id="hops">${'<span></span>'.repeat(it.hops)}</div>` : ''}
     <div class="nline" id="nline" style="--n:${n};--k:${R.pos}"><div class="nl-road" aria-hidden="true"></div>${stops.map(k => `<button type="button" class="stop" data-k="${k}"${it.mode !== 'find' ? ' disabled' : ''}>${k}</button>`).join('')}
       <span class="nl-car" id="nlcar" aria-hidden="true">${veh('car')}</span><i class="nl-pin" aria-hidden="true"></i></div>
-    ${it.mode !== 'find' ? `<button type="button" class="gas" id="gas">${I.gas}<span data-t="gas">${t('gas')}</span></button>` : ''}`;
+    ${it.mode !== 'find' ? `<button type="button" class="gas" id="gas">${I.gas}<span data-t="gas">${t('gas')}</span></button>` : ''}
+    <button type="button" class="gas here" id="here" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-t="here">${t('here')}</span></button>`;
   const car = $('#nlcar'), road = $('#nline');
   const move = k => { R.pos = k; road.style.setProperty('--k', k); car.classList.add('driving'); setTimeout(() => car.classList.remove('driving'), 500); };
-  const stopsEl = $$('.stop');
+  const stopsEl = $$('.stop'), here = $('#here');
+  let sel = null;
+  // The numbers stand too close on a phone for a tap to count at once (a finger lands on the neighbour): a tap
+  // chooses a number, the button below answers.
   stopsEl.forEach(b => b.onclick = () => {
     if (R.locked || b.disabled) return; kick();
-    const k = +b.dataset.k;
+    sel = +b.dataset.k; stopsEl.forEach(x => x.classList.toggle('sel', x === b));
+    if (it.mode === 'find') move(sel);
+    here.hidden = false;
+  });
+  here.onclick = () => {
+    if (R.locked || sel == null) return; kick();
+    const k = sel, b = stopsEl[k]; sel = null; b.classList.remove('sel'); here.hidden = true;
     if (String(k) === it.ans) { b.classList.add('good'); if (it.mode === 'find') move(k); $('#lres') && ($('#lres').textContent = k); return success(it, String(k) + '.'); }
     b.classList.add('bad'); b.disabled = true;
     if (R.tries >= 1) { R.tries++; SFX.soft(); const ok = stopsEl[+it.ans]; ok.classList.add('show'); if (it.mode === 'find') move(+it.ans); return reveal(it); }
     tryAgain(it);
-  });
+  };
   if (it.mode !== 'find') $('#gas').onclick = async () => {
     if (R.hopsLeft <= 0 || R.locked) return; kick(); SFX.pop();
     R.hopsLeft--; move(R.pos + it.step);
@@ -767,7 +777,7 @@ async function renderTrace(it) {
   $('#task').innerHTML = `${promptRow(it)}<div class="trace" id="trace"><canvas id="cv" aria-label="${esc(it.glyph)}"></canvas><span class="atv" id="atv" aria-hidden="true">${veh('atv', '#F2A93B')}</span></div>
     <div class="t-actions"><button type="button" class="btn ghost" id="clr"><span data-t="clear">${t('clear')}</span></button></div>`;
   const wide = innerWidth >= 700, side = wide && innerWidth > innerHeight; // a tablet has room for a larger letter
-  const cv = $('#cv'), size = Math.min(wide ? 440 : 300, $('#task').clientWidth - 24, Math.round(innerHeight * (side ? 0.5 : 0.42))), dpr = window.devicePixelRatio || 1;
+  const cv = $('#cv'), size = Math.min(wide ? 440 : 340, $('#task').clientWidth - 24, Math.round(innerHeight * (side ? 0.5 : 0.42))), dpr = window.devicePixelRatio || 1;
   cv.style.width = cv.style.height = size + 'px'; cv.width = cv.height = Math.round(size * dpr);
   const g = cv.getContext('2d'); g.scale(dpr, dpr);
   const font = `700 ${Math.round(size * 0.74)}px Andika, "Trebuchet MS", sans-serif`;
@@ -783,8 +793,11 @@ async function renderTrace(it) {
   const css = getComputedStyle(document.body), mud = css.getPropertyValue('--mud').trim() || '#D9C2A0', track = css.getPropertyValue('--track').trim() || '#6B4A2B';
   const atv = $('#atv');
   let samples = 0, outside = 0, strokes = 0, last = null, drawing = false;
-  const paint = () => { g.clearRect(0, 0, size, size); g.font = font; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = mud; g.fillText(it.glyph, size / 2, y); };
+  // the letter is a dirt trail with a bright edge, like the one on the teaching card; the motorcycle waits where the letter begins
+  const paint = () => { g.clearRect(0, 0, size, size); g.font = font; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.lineJoin = 'round';
+    g.lineWidth = Math.max(3, size * 0.012); g.strokeStyle = track; g.strokeText(it.glyph, size / 2, y); g.fillStyle = mud; g.fillText(it.glyph, size / 2, y); };
   paint();
+  if (pts.length) { atv.style.transform = `translate(${pts[0][0]}px, ${pts[0][1]}px) translate(-50%, -78%)`; atv.classList.add('on'); }
   const mark = (x, yy) => {
     samples++; let nearAny = false;
     for (let i = 0; i < pts.length; i++) { const dx = pts[i][0] - x, dy = pts[i][1] - yy, d2 = dx * dx + dy * dy; if (d2 < reach * reach) covered[i] = 1; if (d2 < (size * 0.12) ** 2) nearAny = true; }
@@ -833,7 +846,7 @@ function finishRide() {
   const title = carDone ? t('carDone') : work && stDone ? t('stationDone') : perfect ? t('perfect') : t('finished');
   const draw = () => {
     $('#task').className = 'task k-end';
-    $('#task').innerHTML = `<div class="end"><p class="kicker${perfect ? ' gold' : ''}">${work && !carDone ? esc(STATIONS[station][L()]) : t(sub)}</p><h1>${title}</h1>
+    $('#task').innerHTML = `<div class="end">${work && !carDone ? `<p class="kicker${perfect ? ' gold' : ''}">${esc(STATIONS[station][L()])}</p>` : ''}<h1>${title}</h1>
       ${col.won ? `<div class="reward won"><p class="kicker gold">${t('newCar')}</p>${carCard(col.won, { big: true })}</div>`
         : col.next ? `<div class="reward"><p class="kicker">${t('nextCar')}</p>${carCard(col.next, { pips: col.k })}</div>`
         : `<p class="muted">${t('allCars')}</p>`}

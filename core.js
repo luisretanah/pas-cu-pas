@@ -2,7 +2,7 @@
 // Shared plumbing: state, words on screen, voice, sounds, small helpers.
 // DEMO_EN shows an RO/EN switch for adults reviewing the demo. Set it to false to remove English.
 const DEMO_EN = true;
-const APP_VERSION = '6.0';
+const APP_VERSION = '6.1';
 const KEY = 'turbo:';
 
 /* ---------- state ---------- */

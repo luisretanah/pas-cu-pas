@@ -706,3 +706,30 @@ body::before {
 .howbox .how { padding-bottom: 14px; }
 .adults-page .ver { margin-top: 28px; }
 .credit a { text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---------- 6.1 design gate (four screen sizes) ---------- */
+/* his cars under the bay: whole tiles, three at a time, never a sliced car */
+.mc-scroll { --g: 8px; scroll-snap-type: x mandatory; scroll-padding-left: 16px; -webkit-mask-image: none; mask-image: none; }
+.mc-scroll .mc { flex: 0 0 calc((100% - 2 * var(--g)) / 3); width: auto; scroll-snap-align: start; }
+@media (min-width: 700px) { .mc-scroll { --g: 12px; scroll-padding-left: 24px; } }
+@media (min-width: 900px) and (orientation: landscape) { #view > .mycars .mc-scroll { scroll-padding-left: 2px; } }
+/* the number road: a tap chooses, the button answers */
+.gas[hidden] { display: none; }
+.stop.sel { box-shadow: 0 0 0 3px var(--accent), 0 0 14px color-mix(in srgb, var(--accent) 55%, transparent); transform: translateY(-3px); }
+/* syllables take turns in colour (the dashes between them are spans too) */
+.word-big .syl:nth-child(odd of .syl) { color: var(--read); }
+.word-big .syl:nth-child(even of .syl) { color: var(--math); }
+.word-big .syl.gap { color: var(--muted); }
+.m-does, .cap, .t-line { text-wrap: balance; }
+/* a picture alone on the stage fills it */
+@media (max-width: 699px) { .stage .pic.photo.big:not(.part):not(.duo) { width: clamp(136px, 24vh, 200px); height: clamp(136px, 24vh, 200px); } }
+@media (min-width: 700px) { .opts.cards .pic.photo:not(.part) { width: 128px; height: 128px; } .objs.small .obj img { width: 72px; height: 72px; } }
+/* the start lights hang in a gantry */
+.lights { gap: 14px; }
+.lights::before { content: ""; position: absolute; left: 50%; top: 50%; width: 212px; height: 80px; transform: translate(-50%, -50%); border-radius: 18px; background: linear-gradient(180deg, #232A37, #0D1016); box-shadow: 0 0 0 2px #323B4D, inset 0 1px 0 rgba(255, 255, 255, .12), 0 16px 30px rgba(0, 0, 0, .6); }
+.lights span { position: relative; width: 46px; height: 46px; }
+.lights span.red { box-shadow: 0 0 26px #FF3B30, inset 0 -6px 10px rgba(0, 0, 0, .25); }
+.lights span.green { box-shadow: 0 0 26px #34C759, inset 0 -6px 10px rgba(0, 0, 0, .25); }
+/* the car he wins stands in the light of the pit box */
+.reward.won .card { background: radial-gradient(70% 46% at 50% 34%, rgba(190, 210, 255, .2), transparent 72%), linear-gradient(180deg, #2B3445 0%, #1D2431 48%, #12151C 100%); }
+.reward.won .card .carpic img { filter: drop-shadow(0 18px 14px rgba(0, 0, 0, .6)); }

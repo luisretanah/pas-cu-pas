@@ -457,12 +457,15 @@ function fit() {
   // the garage is seen a little wider and from closer than the ride and the lift: more room around the car
   renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = mode === 'show' ? 42 : 36; camera.updateProjectionMatrix();
   const tv = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-  R = mode === 'strip' ? Math.max(1.1 / tv, 3.7 / (tv * camera.aspect)) : mode === 'show' ? 6.7 / Math.min(1, camera.aspect) : Math.max(6.2, 8.4 / Math.min(1.3, camera.aspect));
+  R = mode === 'strip' ? Math.max(1.3 / tv, 3.7 / (tv * camera.aspect)) : mode === 'show' ? 6.7 / Math.min(1, camera.aspect) : Math.max(6.2, 8.4 / Math.min(1.3, camera.aspect));
   if (mode === 'show') {
     camera.position.set(0, CAM_Y, R); camera.lookAt(0, LOOK_Y, 0);
     // the lettering is painted where he can see it: between the cars' roofs and the top bar (60 px), whatever the screen
     const top = CAM_Y + (R - WALL_Z) * Math.tan(Math.atan(tv * (1 - 120 / h)) + Math.atan((LOOK_Y - CAM_Y) / R));
     if (Math.abs(top - inkTop) > 0.03) { inkTop = top; paintWall(); }
+    // the light strip hangs just above the top edge of what he sees: its glow falls into the picture, the tube never
+    // runs through the lettering or the top bar
+    strip.position.y = glow.position.y = CAM_Y + (R - strip.position.z) * Math.tan(Math.atan(tv) + Math.atan((LOOK_Y - CAM_Y) / R)) + 0.12;
     return;
   }
   if (mode === 'strip') {
