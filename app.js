@@ -690,6 +690,7 @@ function renderChoice(it) {
   const lens = it.opts.map(o => o.html.replace(/<[^>]+>/g, '').length);
   const stack = signs && (Math.max(...lens) > 6 || lens.reduce((a, b) => a + b, 0) > 14);
   const gates = R.game === 'pista' && signs && !stack && it.opts.length === 3;
+  if (R.game === 'magazin' && !it.claps) return renderShop(it, signs, stack);
   $('#task').innerHTML = `${promptRow(it)}${it.stage ? `<div class="stage">${it.stage}</div>` : ''}
     ${it.claps ? `<button type="button" class="btn ghost clap-btn" id="clapBtn"><span class="beats" aria-hidden="true"><i></i><i></i></span><span data-t="clapWithMe">${t('clapWithMe')}</span></button>` : ''}
     <div class="opts${signs ? ' signs' : ' cards'}${stack ? ' stack' : ''}${gates ? ' gates' : ''}">${it.opts.map(o => `<button type="button" class="opt" data-id="${esc(o.id)}">${signs ? ART.sign(o.html) : o.html}</button>`).join('')}${gates ? `<span class="g-kart" aria-hidden="true">${rearOf(S.proj.v)}</span>` : ''}</div>`;
@@ -947,8 +948,46 @@ function gameStep() {
   if (R.game === 'magazin') { const c = $('#crate'); if (c && R.done.length > c.children.length) { c.insertAdjacentHTML('beforeend', '<i></i>'); SFX.pop(); } }
   if (R.game === 'fabrica') { const c = $('#plates'); if (c && R.done.length > c.children.length) { c.insertAdjacentHTML('beforeend', '<i><b>RO</b></i>'); SFX.clunk(); } }
 }
+// The parts shop: the order slip on the counter is what he reads; the shelf holds the items; the crate takes the one he
+// carries over. A tap sends it flying there, so a child who does not drag is never stuck.
+function renderShop(it, signs, stack) {
+  $('#task').innerHTML = `${promptRow(it)}
+    <div class="shop">
+      <div class="opts shelf${signs ? ' signs' : ' cards'}${stack ? ' stack' : ''}">${it.opts.map(o => `<button type="button" class="opt" data-id="${esc(o.id)}">${signs ? ART.sign(o.html) : o.html}</button>`).join('')}</div>
+      <div class="counter"><div class="slip${it.stage ? '' : ' heard'}">${it.stage || I.speaker}</div><div class="drop" id="drop"><span class="crate-ic" aria-hidden="true"></span></div></div>
+    </div>`;
+  const drop = $('#drop'), over = e => { const r = drop.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top - 20 && e.clientY <= r.bottom; };
+  $$('.opts.shelf .opt').forEach(b => {
+    let st = null, ghost = null;
+    b.onpointerdown = e => { if (R.locked || b.disabled) return; st = { x: e.clientX, y: e.clientY }; try { b.setPointerCapture(e.pointerId); } catch (x) { /* none */ } };
+    b.onpointermove = e => {
+      if (!st) return; const dx = e.clientX - st.x, dy = e.clientY - st.y;
+      if (!ghost && Math.hypot(dx, dy) > 10) { const r = b.getBoundingClientRect(); ghost = b.cloneNode(true); ghost.className = 'opt ghost'; Object.assign(ghost.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' }); document.body.appendChild(ghost); b.classList.add('lifted'); kick(); }
+      if (ghost) { ghost.style.transform = `translate(${dx}px, ${dy}px) scale(1.06) rotate(${Math.max(-8, Math.min(8, dx / 12))}deg)`; drop.classList.toggle('over', over(e)); }
+    };
+    const end = e => {
+      if (!st) return; st = null; if (!ghost) return;
+      const hit = over(e); ghost.remove(); ghost = null; b.classList.remove('lifted'); drop.classList.remove('over'); b.dragged = true;
+      if (hit) { b.carried = true; choose(b, it); }
+    };
+    b.onpointerup = end; b.onpointercancel = end;
+    b.onclick = () => { if (b.dragged) { b.dragged = false; return; } choose(b, it); };
+  });
+}
+// The item goes into the crate: carried there already, or flown there from the shelf after a tap. A wrong one hops back out.
+function shopHit(btn, ok) {
+  const drop = $('#drop'); if (!drop) return;
+  const land = () => { if (!drop.isConnected) return; drop.classList.remove('nope', 'got'); void drop.offsetWidth;
+    if (ok) { drop.innerHTML = `<span class="held">${btn.innerHTML}</span>`; drop.classList.add('got'); } else drop.classList.add('nope'); };
+  if (btn.carried || reduceMotion) { btn.carried = false; return land(); }
+  const a = btn.getBoundingClientRect(), z = drop.getBoundingClientRect(), f = btn.cloneNode(true);
+  f.className = 'opt ghost fly'; Object.assign(f.style, { left: a.left + 'px', top: a.top + 'px', width: a.width + 'px', height: a.height + 'px' }); document.body.appendChild(f);
+  requestAnimationFrame(() => { f.style.transform = `translate(${z.left + z.width / 2 - a.left - a.width / 2}px, ${z.top + z.height / 2 - a.top - a.height / 2}px) scale(.7)`; });
+  setTimeout(() => { f.remove(); land(); }, 380);
+}
 // The answer he picked, acted out: on the track the kart steers into that lane and drives through, or bumps the cone.
 function gameHit(btn, ok) {
+  if (R && R.game === 'magazin') return shopHit(btn, ok);
   const k = $('.g-kart'), lane = $$('.opts.gates .opt').indexOf(btn); if (!k || lane < 0) return;
   k.classList.remove('thru', 'bump'); k.style.setProperty('--lane', lane);
   setTimeout(() => {
