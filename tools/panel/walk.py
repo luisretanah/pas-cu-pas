@@ -64,10 +64,13 @@ async def main():
             await pg.wait_for_selector('.end', timeout=20000); await pg.wait_for_timeout(700); await shot(f'{tag}-end')
 
         await pg.goto(B); await pg.wait_for_selector('.stage3d.live', timeout=60000); await pg.wait_for_timeout(1500); await shot('home-fresh')
-        await pg.click('#go'); await pg.wait_for_timeout(700); await shot('lights')
-        await ride('ride1', misses=((2, 1), (3, 2)))
-        await pg.click('#again'); await ride('ride2')
-        await pg.click('#again'); await ride('ride3')
+        await pg.click('#oNext'); await pg.wait_for_timeout(1500); await shot('opening-2')
+        await pg.click('#oNext'); await pg.wait_for_selector('.door'); await pg.wait_for_timeout(900); await shot('home-doors')
+        for i, g in enumerate(['pista', 'magazin', 'fabrica']):
+            await pg.goto(B + '#/'); await pg.wait_for_selector('.door'); await pg.click(f'.door[data-game="{g}"]'); await pg.wait_for_timeout(700)
+            if i == 0: await shot('lights')
+            await ride(f'ride{i + 1}-{g}', misses=((2, 1), (3, 2)) if i == 0 else ())
+            await pg.click('#fitnow'); await pg.wait_for_selector('.end .break'); await pg.wait_for_timeout(1200); await shot(f'ride{i + 1}-fitted')
         await pg.wait_for_timeout(3500); await shot('built')
         await pg.click('a[href="#/alege"]'); await pg.wait_for_selector('.card.pick'); await pg.wait_for_timeout(900); await shot('choose', full=True)
         await pg.click('.card.pick'); await pg.wait_for_selector('.stage3d.live', timeout=60000); await pg.wait_for_timeout(2200); await shot('home-after')

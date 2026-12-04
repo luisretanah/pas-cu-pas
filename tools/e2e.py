@@ -86,6 +86,7 @@ async () => {
     for (const want of it.target) { const b = qa('.tile:not(.used)').find(x => x.textContent === want); if (!b) return 'MISSING build ' + it.key + ' want=' + want + ' tiles=' + it.tiles.join('|'); b.click(); await sl(20); }
     return 'build:' + it.lv;
   }
+  if (it.kind === 'horn') { const h = q('#horn'); for (let k = 0; k < +it.ans; k++) { h.click(); await sl(40); } q('#hok').click(); return 'horn:' + it.lv; }
   if (it.kind === 'trace') { for (let k = 0; k < 40 && !R.autoTrace; k++) await sl(100); if (!R.autoTrace) return 'MISSING trace'; R.autoTrace(); return 'trace:' + it.lv; }
   return '?' + it.kind;
 }
@@ -138,7 +139,13 @@ async def main():
         S = await pg.evaluate('window.PCP.S')
         assert S['garage'] == [] and S['proj'] == {'v': 'kart', 'parts': []}, f"a fresh start: {S['garage']} {S['proj']}"
         assert S['mute'] is True, 'sound effects must be off on a fresh start'
-        assert (await pg.get_attribute('#go', 'href')) == '#/lucru' and 'ROȚILE' in (await pg.inner_text('#go')).upper(), 'the workshop button should name the first part'
+        # the opening, once: the kart whole, then without its parts, then the three game doors
+        assert await pg.locator('#opening').count() == 1 and await pg.locator('.door').count() == 0, 'a fresh start opens with the kart, before the doors'
+        await shot('01-opening'); await pg.click('#oNext'); await pg.wait_for_timeout(500); await shot('01-opening-2'); await pg.click('#oNext'); await pg.wait_for_selector('.door')
+        doors = await pg.evaluate("[...document.querySelectorAll('.door')].map(d => d.dataset.game)")
+        assert doors == ['pista', 'magazin', 'fabrica'], f'the kart needs a part from every game: {doors}'
+        await pg.wait_for_timeout(800); await shot('01-home')
+        await pg.goto(BASE + '#/'); await pg.wait_for_selector('.door'); assert await pg.locator('#opening').count() == 0, 'the opening comes only once'
         # the first ride on each track finds his level: this walk answers everything alone, so it climbs
         # (writing first: while he does not read words yet, it stops at letter tracing). Practice rides fit no part.
         for sub in ['scriere', 'citire', 'matematica']:
@@ -161,14 +168,17 @@ async def main():
         await pg.goto(BASE + '#/'); await pg.goto(BASE + '#/cursa/scriere'); await pg.wait_for_function(started)
         assert (await pg.evaluate('window.PCP.S.lv.scriere')) == 1, 'a level chosen by hand must stay'
         await pg.evaluate("() => { const S = window.PCP.S; S.lv.citire = 3; S.byHand = {}; }")
-        # the workshop: each job is the work its part takes (the wheels are counted), and the job done puts the part on
-        for k, (part, sub) in enumerate([('roata', 'matematica'), ('motor', 'citire'), ('volan', 'scriere')]):
-            await pg.goto(BASE + '#/'); await pg.wait_for_timeout(300); await pg.click('#go')
+        # the games: each door opens its game, which wins its part; at the end he fits the part himself
+        for k, (game, part, sub) in enumerate([('fabrica', 'volan', 'scriere'), ('magazin', 'motor', 'citire'), ('pista', 'roata', 'matematica')]):
+            await pg.goto(BASE + '#/'); await pg.wait_for_selector('.door'); await pg.click(f'.door[data-game="{game}"]')
             await pg.wait_for_function('window.PCP.R && window.PCP.R.job')
-            got = await pg.evaluate('[window.PCP.R.job, window.PCP.R.sub]')
-            assert got == [part, sub], f'job {k}: {got}'
-            if not await ride(f'job-{part}', shots=(k == 0)): errs.append(f'job did not finish: {part}')
-            await shot(f'03-job-end-{part}')
+            got = await pg.evaluate('[window.PCP.R.game, window.PCP.R.job, window.PCP.R.sub]')
+            assert got == [game, part, sub], f'game {k}: {got}'
+            assert await pg.locator(f'.gscene.{game}').count() == 1, f'the {game} scene is missing'
+            if not await ride(f'game-{game}', shots=True): errs.append(f'game did not finish: {game}')
+            await pg.wait_for_selector('#fitnow'); await pg.wait_for_timeout(600); await shot(f'03-won-{game}')
+            assert await pg.locator('.end .break').count() == 0, 'the movement break comes after he has fitted the part'
+            await pg.click('#fitnow'); await pg.wait_for_selector('.end .break'); await pg.wait_for_timeout(1500); await shot(f'03-fitted-{game}')
             S = await pg.evaluate('window.PCP.S')
             assert part in S['proj']['parts'], f'the part did not go on: {part} {S["proj"]}'
         assert S['garage'] == ['kart'] and S['car'] == 'kart', f"the finished kart should be in his garage: {S['garage']}"
@@ -176,7 +186,7 @@ async def main():
         await pg.click('a[href="#/alege"]'); await pg.wait_for_selector('.card.pick')
         assert await pg.locator('.card.pick').count() == 2, 'he should choose between two vehicles'
         await shot('04-choose')
-        await pg.click('.card.pick[data-car="quadzilla"]'); await pg.wait_for_selector('#go')
+        await pg.click('.card.pick[data-car="quadzilla"]'); await pg.wait_for_selector('.door')
         S = await pg.evaluate('window.PCP.S')
         assert S['proj'] == {'v': 'quadzilla', 'parts': []}, f"the chosen vehicle should be on the lift: {S['proj']}"
         await pg.wait_for_function("id => window.G3D.has(id)", arg='quadzilla', timeout=60000); await pg.wait_for_timeout(600); await shot('04-shop-quad')

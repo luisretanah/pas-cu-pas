@@ -18,7 +18,7 @@ const STR = {
     newLevel: 'Nivel nou', pause: 'Pauză', longBreak: 'Ai condus mult azi. Acum fă o pauză mai lungă.',
     newLetter: 'Literă nouă', learn: 'Învățăm ceva nou', workshop: 'Atelierul', whatRead: 'Ce ai citit?', where: 'Unde a ajuns?',
     noVoice: 'Nu găsesc o voce în limba română pe acest aparat.', loading: 'Se încarcă garajul',
-    go: 'Start', honk: 'Claxon', done: 'Gata', g_pista: 'Pista', g_magazin: 'Magazinul', g_fabrica: 'Fabrica', fitThe: 'Montează', myGarage: 'Garajul meu', pickNext: 'Ce construim acum?', partOn: 'Piesă montată', shop: 'Atelierul', toShop: 'La atelier', allBuilt: 'Ai construit toate mașinile.', newPart: 'Piesă nouă', perfect: 'Cursă perfectă', stationDone: 'Etapă terminată', tapCar: 'Atinge mașina', garage: 'Garaj', next: 'Mai departe', iRead: 'Am citit', yours: 'E a ta', want: 'Pe aceasta o vreau', drive: 'Pe aceasta o conduc', allCars: 'Toate', prevCar: 'Mașina dinainte', nextCar: 'Mașina următoare', target: 'Următoarea ta mașină', listen: 'Ascultă',
+    go: 'Start', wonPart: 'Ai câștigat piesa!', winParts: 'Joacă și câștigă piesele.', honk: 'Claxon', done: 'Gata', g_pista: 'Pista', g_magazin: 'Magazinul', g_fabrica: 'Fabrica', fitThe: 'Montează', myGarage: 'Garajul meu', pickNext: 'Ce construim acum?', partOn: 'Piesă montată', shop: 'Atelierul', toShop: 'La atelier', allBuilt: 'Ai construit toate mașinile.', newPart: 'Piesă nouă', perfect: 'Cursă perfectă', stationDone: 'Etapă terminată', tapCar: 'Atinge mașina', garage: 'Garaj', next: 'Mai departe', iRead: 'Am citit', yours: 'E a ta', want: 'Pe aceasta o vreau', drive: 'Pe aceasta o conduc', allCars: 'Toate', prevCar: 'Mașina dinainte', nextCar: 'Mașina următoare', target: 'Următoarea ta mașină', listen: 'Ascultă',
   },
   en: {
     citire: 'Reading', matematica: 'Numbers', scriere: 'Writing', atelier: 'The workshop',
@@ -29,7 +29,7 @@ const STR = {
     newLevel: 'New level', pause: 'Break', longBreak: 'You drove a lot today. Time for a longer break.',
     newLetter: 'New letter', learn: 'Something new', workshop: 'The workshop', whatRead: 'What did you read?', where: 'Where did it stop?',
     noVoice: 'No Romanian voice found on this device.', loading: 'Loading the garage',
-    go: 'Start', honk: 'Horn', done: 'Done', g_pista: 'The track', g_magazin: 'The shop', g_fabrica: 'The factory', fitThe: 'Fit the', myGarage: 'My garage', pickNext: 'What do we build next?', partOn: 'Part fitted', shop: 'The workshop', toShop: 'To the workshop', allBuilt: 'You have built every car.', newPart: 'New part', perfect: 'Perfect ride', stationDone: 'Stage finished', tapCar: 'Tap the car', garage: 'Garage', next: 'Next', iRead: 'I read it', yours: 'It is yours', want: 'I want this one', drive: 'I drive this one', allCars: 'All', prevCar: 'Previous car', nextCar: 'Next car', target: 'Your next car', listen: 'Listen',
+    go: 'Start', wonPart: 'You won the part!', winParts: 'Play to win the parts.', honk: 'Horn', done: 'Done', g_pista: 'The track', g_magazin: 'The shop', g_fabrica: 'The factory', fitThe: 'Fit the', myGarage: 'My garage', pickNext: 'What do we build next?', partOn: 'Part fitted', shop: 'The workshop', toShop: 'To the workshop', allBuilt: 'You have built every car.', newPart: 'New part', perfect: 'Perfect ride', stationDone: 'Stage finished', tapCar: 'Tap the car', garage: 'Garage', next: 'Next', iRead: 'I read it', yours: 'It is yours', want: 'I want this one', drive: 'I drive this one', allCars: 'All', prevCar: 'Previous car', nextCar: 'Next car', target: 'Your next car', listen: 'Listen',
   },
 };
 const t = k => STR[L()][k] ?? STR.ro[k];
@@ -343,6 +343,7 @@ function renderHome() {
   R = null; document.body.dataset.sub = ''; document.body.dataset.game = '';
   if (!S.proj || projDone()) return renderChoose();
   const v = carOf(S.proj.v), [b, m] = carParts(v), games = ['pista', 'magazin', 'fabrica'].filter(gamePart);
+  const opening = !S.opened && !S.garage.length && !S.proj.parts.length;
   view.innerHTML = `
     <section class="stage3d show shop" id="st3">${fallbackCar(v)}
       <div class="loading" data-t="loading">${t('loading')}</div>
@@ -350,10 +351,11 @@ function renderHome() {
       <div class="hud"><div class="plate" id="plate"><span class="brand">${esc(b)}</span><div class="name${m.length > 12 ? ' long' : ''}">${esc(m)}</div></div></div>
     </section>
     ${projRow('home')}
-    <nav class="doors n${games.length}">${games.map(g => door(g, v)).join('')}</nav>
+    ${opening ? '<div class="opening" id="opening"></div>' : `${S.garage.length ? '' : `<p class="d-hint" data-t="winParts">${t('winParts')}</p>`}<nav class="doors n${games.length}">${games.map(g => door(g, v)).join('')}</nav>`}
     ${S.garage.length ? `<a class="btn ghost garage-btn" href="#/garaj">${ART.icon('wrench')}<span data-t="myGarage">${t('myGarage')}</span></a>` : ''}
     <footer class="foot"><button type="button" id="adults" class="adults">${I.gear}<span data-t="adults">${t('adults')}</span></button></footer>`;
-  G3.show($('#st3'), 'lift', { paint: S.paint, paints: S.paints, car: v.id, build: { have: S.proj.parts, all: projList() } });
+  G3.show($('#st3'), 'lift', { paint: S.paint, paints: S.paints, car: v.id, build: { have: opening ? projList() : S.proj.parts, all: projList() } });
+  if (opening) runOpening(v);
   // the workshop speaks once, on the first touch that is not already a choice
   view.addEventListener('pointerdown', e => {
     if (greeted || e.target.closest('a, button')) return; greeted = true;
@@ -361,6 +363,23 @@ function renderHome() {
   });
   holdToOpen($('#adults'), () => { location.hash = '#/adulti'; });
   fitName(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitName);
+}
+// The opening, once: the vehicle whole, then without its parts. Then the doors, where he wins them back.
+function runOpening(v) {
+  const steps = [v.id === 'kart' ? say('Acesta este kartul tău.', 'This is your kart.') : say('Acesta este vehiculul tău.', 'This is your vehicle.'), say('Dar îi lipsesc piesele.', 'But it is missing its parts.')];
+  let k = 0;
+  const draw = () => {
+    const el = $('#opening'); if (!el) return;
+    el.innerHTML = `<p class="o-line">${esc(steps[k][L()])}</p><div class="t-actions"><button type="button" class="say small" id="oSay" aria-label="${t('listenAgain')}">${I.speaker}<span data-t="listen">${t('listen')}</span></button><button type="button" class="btn primary" id="oNext">${I.gas}<span data-t="next">${t('next')}</span></button></div>`;
+    if (k === 0) $$('.proj-row .ptile').forEach(p => p.classList.add('on'));
+    $('#oSay').onclick = () => asked(() => speak(steps[k].ro));
+    $('#oNext').onclick = () => {
+      hush(); k++;
+      if (k === 1) { G3.call('fit', [], projList(), null); $$('.proj-row .ptile').forEach((p, j) => setTimeout(() => { p.classList.toggle('on', false); bounce(p); }, 200 + j * 160)); SFX.pop(); return draw(); }
+      S.opened = true; save(); renderHome();
+    };
+  };
+  draw();
 }
 // A door into a game: what the game looks like, its name, and the part it wins (the tile in the corner).
 function door(g, v) {
@@ -926,11 +945,21 @@ function finishRide() {
   const many = sessionRides >= 3, br = pick(BREAKS), nx = job ? nextPart() : null;
   lap(); SFX.fanfare();
   // the part goes on; a finished vehicle comes down from the lift, the engine starts and it drives off
-  const fitted = job ? toLift(job).then(() => { SFX.clunk(job === 'roata'); return G3.call('fit', S.proj.parts, projList(), job); }) : Promise.resolve();
+  const game = R.game; let fitNow = null;
+  const tapped = game ? new Promise(res => { fitNow = res; }) : Promise.resolve();
+  const lifted = job ? toLift(job) : Promise.resolve();
+  const fitted = job ? Promise.all([lifted, tapped]).then(() => { SFX.clunk(job === 'roata'); return G3.call('fit', S.proj.parts, projList(), job); }) : Promise.resolve();
   if (carDone) fitted.then(() => sleep(job ? 500 : 0)).then(() => { G3.call('lower'); SFX.air(); setTimeout(() => { SFX.rev(true); G3.call('drive', 2.8); }, 1600); });
   const title = carDone ? t('carDone') : job ? t('partOn') : work && stDone ? t('stationDone') : perfect ? t('perfect') : t('finished');
   const draw = () => {
     $('#task').className = 'task k-end';
+    if (fitNow) { // the part he won, and the one tap that puts it on
+      $('#task').innerHTML = `<div class="end"><h1 data-t="wonPart">${t('wonPart')}</h1><div class="fitted">${partTile(job, 'on big')}<p>${esc(cap1(partName(job)))}</p></div>
+        <div class="actions"><button type="button" class="btn primary fit-now" id="fitnow">${ART.icon('wrench')}<span>${esc(t('fitThe'))} ${esc(partName(job))}</span></button></div></div>`;
+      $('#fitnow').onclick = () => { const f = fitNow; fitNow = null; hush(); f(); draw(); speakSeq(spoken); };
+      const lp = $('.lang'); if (lp) lp.outerHTML = langPill();
+      return;
+    }
     const acts = job
       ? (carDone ? `<a class="btn primary" href="#/alege">${I.gas}<span data-t="pickNext">${t('pickNext')}</span></a><a class="btn ghost" href="#/garaj" data-t="myGarage">${t('myGarage')}</a>`
         : `<a class="btn primary" id="toshop" href="#/">${I.gas}<span data-t="toShop">${t('toShop')}</span></a>`)
@@ -949,7 +978,8 @@ function finishRide() {
   draw();
   if (work && carDone) { S.build.parts = []; save(); } // the next workshop ride starts a new car
   const head = carDone ? 'Gata de drum! Ai construit totul tu.' : job ? `Am montat ${PT[job].the}.` : work && stDone ? 'Etapă terminată!' : perfect ? 'Cursă perfectă! Ai făcut totul singur.' : 'Cursă terminată!';
-  speakSeq([head, built ? carSay(built)[0] : '', up ? 'Ai trecut la un nivel nou.' : '', 'Acum, o pauză.', many ? 'Ai condus mult azi. Fă o pauză mai lungă.' : br.ro]);
+  const spoken = [head, built ? carSay(built)[0] : '', up ? 'Ai trecut la un nivel nou.' : '', 'Acum, o pauză.', many ? 'Ai condus mult azi. Fă o pauză mai lungă.' : br.ro];
+  speakSeq(fitNow ? ['Ai câștigat piesa!'] : spoken);
 }
 
 /* ---------- the games ---------- */
@@ -1046,7 +1076,7 @@ function renderAdults() {
       'Help is there when he asks: a tap on a syllable or word says it. A task solved with help or on a second try comes back sooner; a task read alone turns its piece of the lap gold.',
       'A new instruction is spoken at most three times (in the setting "By itself"); after that he reads it, and the speaker button says it if he is stuck.',
       'Reading goes piece by piece: each syllable he reads stays lit and the word grows (ma, mași, mașină), so he does not lose the first part. Every word ends with "what did you read?" and a picture.',
-      'The workshop is the app. A vehicle stands on the lift, and every part is a job of about six short tasks: the work that part takes. Reading for the engine, the radiator and the lights; numbers for the wheels, the brakes and the fuel; writing for the seat, the steering wheel and the body. When the job is done the part goes on. A finished vehicle drives into his garage and he picks the next one, a little bigger. Every job ends with a movement break; a job he leaves halfway goes on from the same place if he comes back the same day.',
+      'A vehicle stands on the lift with parts missing, and he wins each part in one of three games, each its own way of playing. The track is numbers: his vehicle drives a lap and every answer is a lane he steers into. The parts shop is reading: he reads the order slip and carries the right item into the crate. The plate factory is writing: he stamps words onto a number plate, paints letters with the spray gun and honks once for each syllable. The workshop offers only the games that still have a part to win, never more than three. A game is about six short tasks; then he fits the part himself, and a finished vehicle drives into his garage and he picks the next one, a little bigger. Every game ends with a movement break; a game he leaves halfway goes on from the same place if he comes back the same day.',
       'Each job opens with its part: the photo, the name to read in syllables, and what it does (the first two times), then a task with its name. A task he misses twice shows the answer, and he taps it himself before going on; it comes back later.',
       'A new letter or word comes up three times in its first ride, with less help each time. Practice tasks (counting, clapping syllables) show a different item every time. Mistakes come back in the same ride and on the next days.',
       'No timers, no lives, no scores against others, no ads, no account. Everything stays on this device.']
@@ -1056,7 +1086,7 @@ function renderAdults() {
       'Ajutorul vine când îl cere: o atingere pe o silabă sau pe un cuvânt o spune cu voce tare. O sarcină rezolvată cu ajutor sau din a doua încercare revine mai repede; una citită singur colorează bucata de tur în auriu.',
       'O instrucțiune nouă este spusă cel mult de trei ori (în setarea „Singură”); apoi o citește el, iar butonul cu difuzor o spune dacă se blochează.',
       'Cititul merge bucată cu bucată: fiecare silabă citită rămâne aprinsă și cuvântul crește (ma, mași, mașină), ca să nu uite începutul. Fiecare cuvânt se încheie cu „ce ai citit?” și o imagine.',
-      'Atelierul este aplicația. Pe elevator stă un vehicul, iar fiecare piesă este o lucrare de vreo șase sarcini scurte: munca pe care o cere piesa. Citit pentru motor, radiator și faruri; numere pentru roți, frâne și benzină; scris pentru scaun, volan și caroserie. Când lucrarea e gata, piesa se montează. Vehiculul terminat intră în garajul lui și își alege următorul, puțin mai mare. Fiecare lucrare se încheie cu o pauză de mișcare; o lucrare lăsată la jumătate continuă din același loc dacă revine în aceeași zi.',
+      'Pe elevator stă un vehicul căruia îi lipsesc piese, iar fiecare piesă o câștigă într-unul din trei jocuri, fiecare jucat altfel. Pista înseamnă numere: vehiculul lui face un tur, iar fiecare răspuns este o bandă în care virează. Magazinul de piese înseamnă citit: citește comanda și duce piesa potrivită în ladă. Fabrica de plăcuțe înseamnă scris: pune cuvinte pe o plăcuță de înmatriculare, vopsește litere și claxonează o dată la fiecare silabă. Atelierul arată doar jocurile care mai au o piesă de câștigat, niciodată mai mult de trei. Un joc are cam șase sarcini scurte; apoi montează singur piesa, iar vehiculul terminat intră în garajul lui și își alege următorul, puțin mai mare. Fiecare joc se încheie cu o pauză de mișcare; un joc lăsat la jumătate continuă din același loc dacă revine în aceeași zi.',
       'Fiecare lucrare începe cu piesa ei: fotografia, numele de citit pe silabe și la ce folosește (primele două dăți), apoi o sarcină cu numele ei. Când greșește o sarcină de două ori, apare răspunsul, iar el îl atinge singur înainte să meargă mai departe; sarcina revine mai târziu.',
       'O literă sau un cuvânt nou apare de trei ori în prima cursă, de fiecare dată cu mai puțin ajutor. La exerciții (numărat, bătut silabele) fiecare sarcină are alt cuvânt sau alt număr. Greșelile revin în aceeași cursă și în zilele următoare.',
       'Fără cronometru, fără vieți, fără clasamente, fără reclame, fără cont. Totul rămâne pe acest aparat.'];
