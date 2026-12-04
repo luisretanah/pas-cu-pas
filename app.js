@@ -18,7 +18,7 @@ const STR = {
     newLevel: 'Nivel nou', pause: 'Pauză', longBreak: 'Ai condus mult azi. Acum fă o pauză mai lungă.',
     newLetter: 'Literă nouă', learn: 'Învățăm ceva nou', workshop: 'Atelierul', whatRead: 'Ce ai citit?', where: 'Unde a ajuns?',
     noVoice: 'Nu găsesc o voce în limba română pe acest aparat.', loading: 'Se încarcă garajul',
-    go: 'Start', wonPart: 'Ai câștigat piesa!', winParts: 'Joacă și câștigă piesele.', honk: 'Claxon', done: 'Gata', g_pista: 'Pista', g_magazin: 'Magazinul', g_fabrica: 'Fabrica', fitThe: 'Montează', myGarage: 'Garajul meu', pickNext: 'Ce construim acum?', partOn: 'Piesă montată', shop: 'Atelierul', toShop: 'La atelier', allBuilt: 'Ai construit toate mașinile.', newPart: 'Piesă nouă', perfect: 'Cursă perfectă', stationDone: 'Etapă terminată', tapCar: 'Atinge mașina', garage: 'Garaj', next: 'Mai departe', iRead: 'Am citit', yours: 'E a ta', want: 'Pe aceasta o vreau', drive: 'Pe aceasta o conduc', allCars: 'Toate', prevCar: 'Mașina dinainte', nextCar: 'Mașina următoare', target: 'Următoarea ta mașină', listen: 'Ascultă',
+    go: 'Start', winParts: 'Joacă și câștigă piesele.', honk: 'Claxon', done: 'Gata', g_pista: 'Cursa', g_magazin: 'Magazinul de piese', g_fabrica: 'Fabrica de plăcuțe', g_boxe: 'La boxe', playToday: 'Ce jucăm azi?', menu: 'Alege un joc', playAgain: 'Încă o dată', youWon: 'Ai câștigat', inGarage: 'E în garajul tău.', myVehicles: 'Vehiculele mele', end_pista: 'Ai terminat cursa!', end_magazin: 'Comanda e gata!', end_fabrica: 'Plăcuțele sunt gata!', end_boxe: 'Roțile sunt schimbate!', myGarage: 'Garajul meu', pickNext: 'Ce construim acum?', partOn: 'Piesă montată', shop: 'Atelierul', toShop: 'La atelier', allBuilt: 'Ai construit toate mașinile.', newPart: 'Piesă nouă', perfect: 'Cursă perfectă', stationDone: 'Etapă terminată', tapCar: 'Atinge mașina', garage: 'Garaj', next: 'Mai departe', iRead: 'Am citit', yours: 'E a ta', want: 'Pe aceasta o vreau', drive: 'Pe aceasta o conduc', allCars: 'Toate', prevCar: 'Mașina dinainte', nextCar: 'Mașina următoare', target: 'Următoarea ta mașină', listen: 'Ascultă',
   },
   en: {
     citire: 'Reading', matematica: 'Numbers', scriere: 'Writing', atelier: 'The workshop',
@@ -29,18 +29,25 @@ const STR = {
     newLevel: 'New level', pause: 'Break', longBreak: 'You drove a lot today. Time for a longer break.',
     newLetter: 'New letter', learn: 'Something new', workshop: 'The workshop', whatRead: 'What did you read?', where: 'Where did it stop?',
     noVoice: 'No Romanian voice found on this device.', loading: 'Loading the garage',
-    go: 'Start', wonPart: 'You won the part!', winParts: 'Play to win the parts.', honk: 'Horn', done: 'Done', g_pista: 'The track', g_magazin: 'The shop', g_fabrica: 'The factory', fitThe: 'Fit the', myGarage: 'My garage', pickNext: 'What do we build next?', partOn: 'Part fitted', shop: 'The workshop', toShop: 'To the workshop', allBuilt: 'You have built every car.', newPart: 'New part', perfect: 'Perfect ride', stationDone: 'Stage finished', tapCar: 'Tap the car', garage: 'Garage', next: 'Next', iRead: 'I read it', yours: 'It is yours', want: 'I want this one', drive: 'I drive this one', allCars: 'All', prevCar: 'Previous car', nextCar: 'Next car', target: 'Your next car', listen: 'Listen',
+    go: 'Start', winParts: 'Play to win the parts.', honk: 'Horn', done: 'Done', g_pista: 'The race', g_magazin: 'Parts shop', g_fabrica: 'Plate factory', g_boxe: 'Pit stop', playToday: 'What do we play today?', menu: 'Pick a game', playAgain: 'Once more', youWon: 'You won', inGarage: 'It is in your garage.', myVehicles: 'My vehicles', end_pista: 'You finished the race!', end_magazin: 'The order is ready!', end_fabrica: 'The plates are ready!', end_boxe: 'The tires are changed!', myGarage: 'My garage', pickNext: 'What do we build next?', partOn: 'Part fitted', shop: 'The workshop', toShop: 'To the workshop', allBuilt: 'You have built every car.', newPart: 'New part', perfect: 'Perfect ride', stationDone: 'Stage finished', tapCar: 'Tap the car', garage: 'Garage', next: 'Next', iRead: 'I read it', yours: 'It is yours', want: 'I want this one', drive: 'I drive this one', allCars: 'All', prevCar: 'Previous car', nextCar: 'Next car', target: 'Your next car', listen: 'Listen',
   },
 };
 const t = k => STR[L()][k] ?? STR.ro[k];
 const PRAISE = [['Bravo!', 'Well done!'], ['Foarte bine!', 'Very good!'], ['Super!', 'Super!'], ['Ai reușit!', 'You did it!'], ['Excelent!', 'Excellent!'], ['Ca un campion!', 'Like a champion!']];
 const TRY = [['Mai încearcă.', 'Try again.'], ['Aproape! Mai încearcă o dată.', 'Almost! Try once more.']];
 // Turbo 8: each kind of work is its own game, and every game wins a part for the vehicle on the lift.
-const GAMES = { matematica: 'pista', citire: 'magazin', scriere: 'fabrica' };
-const GAME_SUB = { pista: 'matematica', magazin: 'citire', fabrica: 'scriere' };
-const GAME_SAY = { pista: 'Pe pistă. Pornim!', magazin: 'Magazinul de piese. Citim comanda.', fabrica: 'Fabrica de plăcuțe. Scriem.' };
-// the part a game wins next: the first one still missing on the vehicle whose work is that game's
-const gamePart = g => (S.proj ? projList().find(p => !S.proj.parts.includes(p) && JOB[p] === GAME_SUB[g]) || null : null);
+const GAME_LIST = ['pista', 'magazin', 'fabrica', 'boxe'];
+const GAME_SUB = { pista: 'matematica', magazin: 'citire', fabrica: 'scriere', boxe: 'matematica' };
+const GAME_SAY = { pista: 'Pe pistă. Pornim!', magazin: 'Magazinul de piese. Citim comanda.', fabrica: 'Fabrica de plăcuțe. Scriem.', boxe: 'La boxe. Schimbăm roțile.' };
+const END_SAY = { pista: 'Ai terminat cursa!', magazin: 'Comanda e gata!', fabrica: 'Plăcuțele sunt gata!', boxe: 'Roțile sunt schimbate!' };
+// the vehicle his games show: the one he is building, else the last one he built
+const gameCar = () => (S.proj ? S.proj.v : S.garage[S.garage.length - 1] || LADDER[0].id);
+// What a game wins besides its own finish: a part still missing on the vehicle he is building, first one of the game's own subject.
+function prizeFor(g) {
+  if (!S.proj || projDone()) return null;
+  const left = projList().filter(p => !S.proj.parts.includes(p));
+  return left.find(p => JOB[p] === GAME_SUB[g]) || left[0] || null;
+}
 // his vehicle seen from the side (nose right) and from behind, rendered from its 3D model (tools/pics/render3d.py)
 const sideOf = id => `<img src="pics/side/${id}.webp" alt="" draggable="false">`, rearOf = id => `<img src="pics/rear/${id}.webp" alt="" draggable="false">`;
 const TRACK_SAY = { citire: 'Citim. Pornim!', matematica: 'Socotim. Pornim!', scriere: 'Scriem. Pornim!', atelier: 'Atelierul. Construim mașina.' };
@@ -57,7 +64,7 @@ const partName = p => (L() === 'en' ? EN_PL[p] || PT[p].en : PT[p].the);
 const partTile = (p, cls = '') => `<span class="ptile ${cls}"><img src="pics/parts/${p}.webp" alt="" draggable="false"></span>`;
 function projRow(cls = '') {
   const nx = nextPart();
-  const now = cls === 'home' ? null : R && R.job ? R.job : nx;
+  const now = cls === 'home' || cls === 'gg' ? null : R && R.job ? R.job : nx;
   return `<div class="proj-row ${cls}" aria-hidden="true">${projList().map(p => partTile(p, S.proj.parts.includes(p) ? 'on' : p === now ? 'now' : '')).join('')}</div>`;
 }
 // He reads the instruction himself once he reads sentences; before that, and whenever the voice is the task, it is spoken.
@@ -338,56 +345,50 @@ function holdToOpen(btn, fn) {
 }
 
 /* ---------- the workshop (home): the vehicle on the lift and the next job ---------- */
-let greeted = false;
+// The pit stop: a fuel pump, and a tyre beside it on the menu.
+const PUMP = '<svg class="pump" viewBox="0 0 64 92" aria-hidden="true"><rect x="6" y="6" width="40" height="78" rx="7" fill="#1A1F29"/><rect x="12" y="13" width="28" height="17" rx="3" fill="#F5C542"/><rect x="14" y="16" width="14" height="4" rx="1" fill="#1A1F29" opacity=".55"/><rect x="12" y="36" width="28" height="5" rx="2.5" fill="#3A4252"/><rect x="12" y="45" width="28" height="5" rx="2.5" fill="#3A4252"/><rect x="2" y="82" width="48" height="8" rx="3" fill="#10131A"/><path d="M46 26h5q7 0 7 8v30q0 6-5 6" fill="none" stroke="#1A1F29" stroke-width="4.5" stroke-linecap="round"/><path d="M45 62h10l2 9H45z" fill="#1A1F29"/></svg>';
+const TYRE = '<svg class="tyre" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#14171D"/><circle cx="32" cy="32" r="25" fill="none" stroke="#2A2F38" stroke-width="5" stroke-dasharray="4 4"/><circle cx="32" cy="32" r="17" fill="#C9D0DB"/><circle cx="32" cy="32" r="12" fill="#9AA4B4"/><circle cx="32" cy="32" r="4.5" fill="#5B6475"/></svg>';
+// What each game looks like on its tile: his vehicle on the track, a shelf of parts with the order slip, number plates, the pump.
+function tileArt(g) {
+  if (g === 'pista') return `<span class="ta-track">${sideOf(gameCar())}</span><i class="ta-flag"></i>`;
+  if (g === 'magazin') return `<span class="ta-shelf">${['roata', 'motor', 'volan'].map(p => `<img src="pics/parts/${p}.webp" alt="" draggable="false">`).join('')}</span><span class="ta-slip"><i></i><i></i><i></i></span>`;
+  if (g === 'fabrica') return '<span class="ta-plate back"><i>RO</i><b>CJ 23 RTA</b></span><span class="ta-plate"><i>RO</i><b>B 09 TRB</b></span>';
+  return `<span class="ta-pit">${PUMP}${TYRE}</span>`;
+}
+// The menu: four games he can see and pick, each saying what it is; his garage below.
 function renderHome() {
   R = null; document.body.dataset.sub = ''; document.body.dataset.game = '';
+  const building = S.proj && !projDone();
+  view.innerHTML = `
+    <header class="top">${mark()}${langPill()}</header>
+    <section class="menu">
+      <div class="m-ask"><button type="button" class="say small" id="homeSay" aria-label="${t('listen')}">${I.speaker}</button><h1 data-t="playToday">${t('playToday')}</h1></div>
+      <nav class="gtiles">${GAME_LIST.map(g => `<a class="gtile g-${g}" href="#/joc/${g}" data-game="${g}"><span class="gt-art" aria-hidden="true">${tileArt(g)}</span><span class="gt-txt"><b data-t="g_${g}">${t('g_' + g)}</b><small data-t="${GAME_SUB[g]}">${t(GAME_SUB[g])}</small></span></a>`).join('')}</nav>
+      <a class="gtile garage" href="#/garaj"><span class="gg-car" aria-hidden="true">${sideOf(gameCar())}</span><span class="gt-txt"><b data-t="myGarage">${t('myGarage')}</b>${building ? projRow('gg') : `<small data-t="pickNext">${t('pickNext')}</small>`}</span>${CHEV}</a>
+    </section>
+    <footer class="foot"><button type="button" id="adults" class="adults">${I.gear}<span data-t="adults">${t('adults')}</span></button></footer>`;
+  $('#homeSay').onclick = () => asked(() => speakSeq(['Ce jucăm azi?', 'Alege un joc.']));
+  holdToOpen($('#adults'), () => { location.hash = '#/adulti'; });
+}
+// His garage: the vehicle he is building on the lift with the parts he has won, and the vehicles he has built.
+function renderWorkshop() {
+  R = null; document.body.dataset.sub = ''; document.body.dataset.game = '';
   if (!S.proj || projDone()) return renderChoose();
-  const v = carOf(S.proj.v), [b, m] = carParts(v), games = ['pista', 'magazin', 'fabrica'].filter(gamePart);
-  const opening = !S.opened && !S.garage.length && !S.proj.parts.length;
+  const v = carOf(S.proj.v), [b, m] = carParts(v);
   view.innerHTML = `
     <section class="stage3d show shop" id="st3">${fallbackCar(v)}
       <div class="loading" data-t="loading">${t('loading')}</div>
-      <header class="top">${mark()}${langPill()}</header>
+      <header class="top"><a class="icon-btn" href="#/" aria-label="${t('menu')}">${I.back}</a>${langPill()}</header>
       <div class="hud"><div class="plate" id="plate"><span class="brand">${esc(b)}</span><div class="name${m.length > 12 ? ' long' : ''}">${esc(m)}</div></div></div>
     </section>
     ${projRow('home')}
-    ${opening ? '<div class="opening" id="opening"></div>' : `${S.garage.length ? '' : `<p class="d-hint" data-t="winParts">${t('winParts')}</p>`}<nav class="doors n${games.length}">${games.map(g => door(g, v)).join('')}</nav>`}
-    ${S.garage.length ? `<a class="btn ghost garage-btn" href="#/garaj">${ART.icon('wrench')}<span data-t="myGarage">${t('myGarage')}</span></a>` : ''}
+    <p class="d-hint" data-t="winParts">${t('winParts')}</p>
+    <a class="btn primary to-menu" href="#/">${I.gas}<span data-t="menu">${t('menu')}</span></a>
+    ${S.garage.length ? `<h2 class="mv-h" data-t="myVehicles">${t('myVehicles')}</h2><div class="mycars"><div class="mc-scroll">${S.garage.map(id => `<a class="mc" href="#/garaj/${id}" aria-label="${esc(carOf(id).name)}">${carPic(carOf(id), 1, true)}</a>`).join('')}</div></div>` : ''}
     <footer class="foot"><button type="button" id="adults" class="adults">${I.gear}<span data-t="adults">${t('adults')}</span></button></footer>`;
-  G3.show($('#st3'), 'lift', { paint: S.paint, paints: S.paints, car: v.id, build: { have: opening ? projList() : S.proj.parts, all: projList() } });
-  if (opening) runOpening(v);
-  // the workshop speaks once, on the first touch that is not already a choice
-  view.addEventListener('pointerdown', e => {
-    if (greeted || e.target.closest('a, button')) return; greeted = true;
-    setTimeout(() => { if (!R && !location.hash.replace(/^#\/?/, '')) speakSeq(['Bine ai venit în atelier!', 'Alege un joc.']); }, 1500);
-  });
+  G3.show($('#st3'), 'lift', { paint: S.paint, paints: S.paints, car: v.id, build: { have: S.proj.parts, all: projList() } });
   holdToOpen($('#adults'), () => { location.hash = '#/adulti'; });
   fitName(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitName);
-}
-// The opening, once: the vehicle whole, then without its parts. Then the doors, where he wins them back.
-function runOpening(v) {
-  const steps = [v.id === 'kart' ? say('Acesta este kartul tău.', 'This is your kart.') : say('Acesta este vehiculul tău.', 'This is your vehicle.'), say('Dar îi lipsesc piesele.', 'But it is missing its parts.')];
-  let k = 0;
-  const draw = () => {
-    const el = $('#opening'); if (!el) return;
-    el.innerHTML = `<p class="o-line">${esc(steps[k][L()])}</p><div class="t-actions"><button type="button" class="say small" id="oSay" aria-label="${t('listenAgain')}">${I.speaker}<span data-t="listen">${t('listen')}</span></button><button type="button" class="btn primary" id="oNext">${I.gas}<span data-t="next">${t('next')}</span></button></div>`;
-    if (k === 0) $$('.proj-row .ptile').forEach(p => p.classList.add('on'));
-    $('#oSay').onclick = () => asked(() => speak(steps[k].ro));
-    $('#oNext').onclick = () => {
-      hush(); k++;
-      if (k === 1) { G3.call('fit', [], projList(), null); $$('.proj-row .ptile').forEach((p, j) => setTimeout(() => { p.classList.toggle('on', false); bounce(p); }, 200 + j * 160)); SFX.pop(); return draw(); }
-      S.opened = true; save(); renderHome();
-    };
-  };
-  draw();
-}
-// A door into a game: what the game looks like, its name, and the part it wins (the tile in the corner).
-function door(g, v) {
-  const p = gamePart(g), others = PARTS.map(x => x.id).filter(x => x !== p && x !== 'caroserie').slice(3, 5);
-  const art = g === 'pista' ? `<span class="d-track"><i class="d-flag"></i>${sideOf(v.id)}</span>`
-    : g === 'magazin' ? `<span class="d-shelf">${[others[0], p, others[1]].map(x => `<img src="pics/parts/${x}.webp" alt="" draggable="false">`).join('')}</span>`
-    : '<span class="d-plate"><i>RO</i><b>TURBO</b></span>';
-  return `<a class="door g-${g}" href="#/joc/${g}" data-game="${g}" aria-label="${esc(t('g_' + g))}: ${esc(partName(p))}"><span class="d-art" aria-hidden="true">${art}</span><b data-t="g_${g}">${t('g_' + g)}</b>${partTile(p, 'win')}</a>`;
 }
 // The next vehicle: he picks one of two, each a little bigger than the last.
 function renderChoose() {
@@ -395,33 +396,34 @@ function renderChoose() {
   const opts = choices();
   if (!opts.length) { if (S.proj) { S.proj = null; save(); } return renderGarage(); }
   view.innerHTML = `
-    <header class="top">${mark()}${langPill()}</header>
+    <header class="top"><a class="icon-btn" href="#/" aria-label="${t('menu')}">${I.back}</a>${langPill()}</header>
     <section class="choose"><h1 data-t="pickNext">${t('pickNext')}</h1>
       ${opts.map(x => { const c = carOf(x.id); return `<button type="button" class="card big own pick" data-car="${c.id}">${carPic(c, 1)}<span class="n">${esc(c.name)}</span>
         <span class="spec"><span>${c.year}</span><span>${esc(c.eng)}</span><span>${c.cp} CP</span></span>
         <span class="proj-row mini" aria-hidden="true">${x.parts.map(p => partTile(p)).join('')}</span></button>`; }).join('')}
     </section>
-    ${S.garage.length ? `<a class="btn ghost garage-btn" href="#/garaj">${ART.icon('wrench')}<span data-t="myGarage">${t('myGarage')}</span></a>` : ''}
+    ${S.garage.length ? `<a class="btn ghost garage-btn" href="#/garaj/${S.garage[S.garage.length - 1]}">${ART.icon('wrench')}<span data-t="myVehicles">${t('myVehicles')}</span></a>` : ''}
     <footer class="foot"><button type="button" id="adults" class="adults">${I.gear}<span data-t="adults">${t('adults')}</span></button></footer>`;
   $$('.card.pick').forEach(btn => btn.onclick = () => {
     const c = carOf(btn.dataset.car);
     S.proj = { v: c.id, parts: [] }; save(); SFX.good(); speakSeq(carSay(c));
-    if (location.hash.replace(/^#\/?/, '')) location.hash = '#/'; else renderHome();
+    if (location.hash.replace(/^#\/?/, '') !== 'garaj') location.hash = '#/garaj'; else renderWorkshop(); // the new vehicle stands on the lift
   });
   holdToOpen($('#adults'), () => { location.hash = '#/adulti'; });
   speak('Ce construim acum?');
 }
 /* ---------- his garage: the vehicles he has built, in 3D ---------- */
-function renderGarage() {
-  R = null; document.body.dataset.sub = '';
-  if (!S.garage.length) { location.hash = '#/'; return; }
+function renderGarage(id) {
+  R = null; document.body.dataset.sub = ''; document.body.dataset.game = '';
+  if (!S.garage.length) { location.hash = '#/garaj'; return; }
+  if (id && S.garage.includes(id)) S.car = id;
   let c = myCar();
   const many = S.garage.length > 1, allDone = !choices().length;
   const plate = () => { const [b, m] = carParts(c); return `<span class="brand">${esc(b)}</span><div class="name${m.length > 12 ? ' long' : ''}">${esc(m)}</div><div class="spec"><span>${c.year}</span><span>${esc(c.eng)}</span><span>${c.cp} CP</span></div>`; };
   view.innerHTML = `
     <section class="stage3d show" id="st3">${fallbackCar(c)}
       <div class="loading" data-t="loading">${t('loading')}</div>
-      <header class="top"><a class="icon-btn" href="#/" aria-label="${t('toShop')}">${I.back}</a>${langPill()}</header>
+      <header class="top"><a class="icon-btn" href="#/garaj" aria-label="${t('myGarage')}">${I.back}</a>${langPill()}</header>
       ${many ? `<button type="button" class="nav prev" id="prev" aria-label="${t('prevCar')}">${CHEV}</button>
       <button type="button" class="nav next" id="next" aria-label="${t('nextCar')}">${CHEV}</button>` : ''}
       <div class="hud">
@@ -430,7 +432,7 @@ function renderGarage() {
       </div>
     </section>
     ${many ? `<div class="mycars"><div class="mc-scroll" id="mycars">${S.garage.map(id => `<button type="button" class="mc${id === c.id ? ' on' : ''}" data-mc="${id}" aria-label="${esc(carOf(id).name)}" aria-pressed="${id === c.id}">${carPic(carOf(id), 1, true)}</button>`).join('')}</div></div>` : ''}
-    ${allDone ? `<p class="muted center" data-t="allBuilt">${t('allBuilt')}</p>` : `<a class="go-btn small" href="#/"><span class="go-ring" aria-hidden="true">${ART.icon('wrench')}</span><b data-t="toShop">${t('toShop')}</b></a>`}
+    ${allDone ? `<p class="muted center" data-t="allBuilt">${t('allBuilt')}</p>` : ''}
     <footer class="foot"><button type="button" id="adults" class="adults">${I.gear}<span data-t="adults">${t('adults')}</span></button></footer>`;
   G3.show($('#st3'), 'show', { paint: S.paint, paints: S.paints, car: c.id, tag: wallTag(c) });
   const st = $('#st3');
@@ -488,23 +490,23 @@ function bounce(el) { if (reduceMotion || !el) return; el.classList.remove('boun
 let R = null;
 let sessionRides = 0;
 const cur = () => (R && R.items ? R.items[R.i] : null);
-function startRide(sub, job = null) {
+function startRide(sub, job = null, game = null) {
   hush(); clearIdle();
-  const work = sub === 'atelier', lift = work || !!job; if (!work) { leaveTracing(sub); if ((S.placed || {})[sub]) stepBack(sub); }
+  const work = sub === 'atelier', lift = work || (!!job && !game); if (!work) { leaveTracing(sub); if ((S.placed || {})[sub]) stepBack(sub); }
   // a job is short: about six tasks with its part; on his first vehicle the work card and three tasks, so he finishes it in his first sitting;
   // its level search looks at two levels at a time and goes on in the next job of the same kind
-  const first = job && !S.garage.length, size = job ? (first ? 4 : ROUND) : ROUND;
-  const probe = work ? null : probeRound(sub, job ? 2 : PROBE_LEVELS);
+  // a game is about six tasks; his very first one is four, so he finishes it in his first sitting
+  const first = game && !S.rides, size = first ? 4 : ROUND;
+  const probe = work ? null : probeRound(sub, game ? 2 : PROBE_LEVELS);
   // a ride he left today goes on where it stopped: the lap bar shows the part already driven and only the rest is asked
-  const pre = !work && !probe && S.half && S.half.sub === sub && (S.half.job || null) === job && S.half.d === today() ? Math.min(S.half.n, ROUND - 2) : 0;
-  const lead = job ? jobLead(job, first) : [];
-  const game = job ? GAMES[sub] : null;
+  const pre = !work && !probe && S.half && S.half.sub === sub && (S.half.g || null) === game && S.half.d === today() ? Math.min(S.half.n, ROUND - 2) : 0;
+  const lead = [];
   R = { sub, work, job, game, items: work ? workRound() : [...lead, ...(probe || pickRound(sub, Math.max(3, size - pre - lead.length)))], i: 0, pre, lead: lead.length, size: Math.max(3, size - lead.length), requeued: new Set(), done: [], res: {}, pr: {} };
   if (work) R.station = PARTS[Math.min(S.build.parts.length, PARTS.length - 1)].st;
   const my = R;
   document.body.dataset.sub = sub; document.body.dataset.game = game || '';
   view.innerHTML = `<div class="ride${work ? ' work' : ''}${job ? ' job' : ''}${game ? ` game g-${game}` : ''}">
-    <header class="rtop"><a class="icon-btn" href="#/" aria-label="${t('home')}">${I.back}</a>${game ? `<span class="r-title job"><span data-t="g_${game}">${t('g_' + game)}</span>${partTile(job)}</span>` : `<span class="r-title" data-t="${sub}">${t(sub)}</span>`}${langPill()}</header>
+    <header class="rtop"><a class="icon-btn" href="#/" aria-label="${t('home')}">${I.back}</a>${game ? `<span class="r-title job"><span data-t="g_${game}">${t('g_' + game)}</span>${job ? partTile(job) : ''}</span>` : `<span class="r-title" data-t="${sub}">${t(sub)}</span>`}${langPill()}</header>
     ${game ? gameScene(game) : `<div class="stage3d ${lift ? 'lift' : 'strip'}" id="st3" aria-hidden="true">${fallbackCar(work ? null : job ? carOf(S.proj.v) : myCar())}
       ${work ? stationStrip() : job ? projRow('on-lift') : ''}<div class="lap" id="lap"></div>
       <div class="lights" id="lights"><span></span><span></span><span></span></div>
@@ -603,7 +605,7 @@ function renderCard() {
 function next(it) {
   if (!R || cur() !== it) return;
   const my = R; R.i++; R.locked = true; hideFb(); drive();
-  if (!R.work) { S.half = { sub: R.sub, job: R.job, n: (R.pre || 0) + R.i, d: today() }; save(); }
+  if (!R.work) { S.half = { sub: R.sub, g: R.game || null, n: (R.pre || 0) + R.i, d: today() }; save(); }
   setTimeout(() => { if (R === my) renderCard(); }, reduceMotion ? 150 : 750);
 }
 function fb(pair, cls = 'try') { const el = $('#fb'); if (!el) return; el.className = `fb on ${cls}`; el.textContent = L() === 'en' ? pair[1] : pair[0]; }
@@ -711,13 +713,16 @@ function renderChoice(it) {
   const stack = signs && (Math.max(...lens) > 6 || lens.reduce((a, b) => a + b, 0) > 14);
   const gates = R.game === 'pista' && signs && !stack && it.opts.length === 3;
   if (R.game === 'magazin' && !it.claps) return renderShop(it, signs, stack);
+  if (R.game === 'boxe' && signs && !stack && it.opts.length <= 4) return renderPit(it);
   $('#task').innerHTML = `${promptRow(it)}${it.stage ? `<div class="stage">${it.stage}</div>` : ''}
     ${it.claps ? `<button type="button" class="btn ghost clap-btn" id="clapBtn"><span class="beats" aria-hidden="true"><i></i><i></i></span><span data-t="clapWithMe">${t('clapWithMe')}</span></button>` : ''}
-    <div class="opts${signs ? ' signs' : ' cards'}${stack ? ' stack' : ''}${gates ? ' gates' : ''}">${it.opts.map(o => `<button type="button" class="opt" data-id="${esc(o.id)}">${signs ? ART.sign(o.html) : o.html}</button>`).join('')}${gates ? `<span class="g-kart" aria-hidden="true">${rearOf(S.proj.v)}</span>` : ''}</div>`;
+    <div class="opts${signs ? ' signs' : ' cards'}${stack ? ' stack' : ''}${gates ? ' gates' : ''}">${it.opts.map(o => `<button type="button" class="opt" data-id="${esc(o.id)}">${signs ? ART.sign(o.html) : o.html}</button>`).join('')}${gates ? `<span class="g-kart" aria-hidden="true">${rearOf(gameCar())}</span>` : ''}</div>`;
   $$('.opt').forEach(b => b.onclick = () => choose(b, it));
   if (it.claps) $('#clapBtn').onclick = () => { kick(); playClaps(it.claps, true).then(() => openGate(it)); };
-  if (it.count) { let k = 0; $$('.stage .obj:not(.gone)').forEach(o => o.onclick = () => { kick(); if (o.classList.contains('lit')) return; o.classList.add('lit'); k++; o.dataset.n = k; speak(String(k)); }); }
+  bindCount(it);
 }
+// counting tasks: each thing he taps lights up and says its number
+function bindCount(it) { if (it.count) { let k = 0; $$('.stage .obj:not(.gone)').forEach(o => o.onclick = () => { kick(); if (o.classList.contains('lit')) return; o.classList.add('lit'); k++; o.dataset.n = k; speak(String(k)); }); } }
 function choose(btn, it, before) {
   if (R.locked || btn.disabled) return; kick();
   if (R.gate) { if (++R.gateTaps >= 2) sayTask(it); else nudge(); return; } // waiting answers: the first tap points at the speaker, the second brings the voice
@@ -791,7 +796,7 @@ function renderLine(it) {
   $('#task').innerHTML = `${promptRow(it)}
     ${it.mode !== 'find' ? `<div class="eq big">${it.start} ${sym} ${it.hops} = <span id="lres">?</span></div><div class="hops" id="hops">${'<span></span>'.repeat(it.hops)}</div>` : ''}
     <div class="nline" id="nline" style="--n:${n};--k:${R.pos}"><div class="nl-road" aria-hidden="true"></div>${stops.map(k => `<button type="button" class="stop" data-k="${k}"${it.mode !== 'find' ? ' disabled' : ''}>${k}</button>`).join('')}
-      <span class="nl-car${R.game ? ' side' : ''}" id="nlcar" aria-hidden="true">${R.game ? sideOf(S.proj.v) : veh('car')}</span><i class="nl-pin" aria-hidden="true"></i></div>
+      <span class="nl-car${R.game ? ' side' : ''}" id="nlcar" aria-hidden="true">${R.game ? sideOf(gameCar()) : veh('car')}</span><i class="nl-pin" aria-hidden="true"></i></div>
     ${it.mode !== 'find' ? `<button type="button" class="gas" id="gas">${I.gas}<span data-t="gas">${t('gas')}</span></button>` : ''}
     <button type="button" class="gas here" id="here" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-t="here">${t('here')}</span></button>`;
   const car = $('#nlcar'), road = $('#nline');
@@ -930,11 +935,12 @@ function finishRide() {
   clearIdle(); S.rides++; sessionRides++; S.half = null;
   const day = today(); S.days = S.days || {}; S.days[day] = (S.days[day] || 0) + 1; // for the adults page: rides per day, a month back
   Object.keys(S.days).forEach(k => { if (day - k > 31) delete S.days[k]; });
-  const sub = R.sub, work = R.work, job = R.job, station = R.station;
+  const sub = R.sub, work = R.work, job = R.job, station = R.station, game = R.game;
   const perfect = !work && R.done.length >= 3 && R.done.every(Boolean);
   const stDone = work && PARTS.filter(x => x.st === station).every(x => S.build.parts.includes(x.id));
   let carDone = false, built = null;
   if (work && S.build.parts.length >= PARTS.length) { carDone = true; S.build.done++; }
+  // the part he won goes to his garage; with the last one the vehicle is built
   if (job && S.proj) {
     if (!S.proj.parts.includes(job)) S.proj.parts.push(job);
     S.jobs = (S.jobs || 0) + 1;
@@ -942,54 +948,43 @@ function finishRide() {
   }
   const up = work ? null : adjustLevel(sub);
   save();
-  const many = sessionRides >= 3, br = pick(BREAKS), nx = job ? nextPart() : null;
+  const many = sessionRides >= 3, br = pick(BREAKS);
   lap(); SFX.fanfare();
-  // the part goes on; a finished vehicle comes down from the lift, the engine starts and it drives off
-  const game = R.game; let fitNow = null;
-  const tapped = game ? new Promise(res => { fitNow = res; }) : Promise.resolve();
-  const lifted = job ? toLift(job) : Promise.resolve();
-  const fitted = job ? Promise.all([lifted, tapped]).then(() => { SFX.clunk(job === 'roata'); return G3.call('fit', S.proj.parts, projList(), job); }) : Promise.resolve();
-  if (carDone) fitted.then(() => sleep(job ? 500 : 0)).then(() => { G3.call('lower'); SFX.air(); setTimeout(() => { SFX.rev(true); G3.call('drive', 2.8); }, 1600); });
-  const title = carDone ? t('carDone') : job ? t('partOn') : work && stDone ? t('stationDone') : perfect ? t('perfect') : t('finished');
+  if (game) { const gs = $('#gs'); if (gs) gs.classList.add('won'); }
+  else if (carDone) { G3.call('lower'); SFX.air(); setTimeout(() => { SFX.rev(true); G3.call('drive', 2.8); }, 1600); }
+  const tkey = game ? 'end_' + game : carDone ? 'carDone' : work && stDone ? 'stationDone' : perfect ? 'perfect' : 'finished';
   const draw = () => {
     $('#task').className = 'task k-end';
-    if (fitNow) { // the part he won, and the one tap that puts it on
-      $('#task').innerHTML = `<div class="end"><h1 data-t="wonPart">${t('wonPart')}</h1><div class="fitted">${partTile(job, 'on big')}<p>${esc(cap1(partName(job)))}</p></div>
-        <div class="actions"><button type="button" class="btn primary fit-now" id="fitnow">${ART.icon('wrench')}<span>${esc(t('fitThe'))} ${esc(partName(job))}</span></button></div></div>`;
-      $('#fitnow').onclick = () => { const f = fitNow; fitNow = null; hush(); f(); draw(); speakSeq(spoken); };
-      const lp = $('.lang'); if (lp) lp.outerHTML = langPill();
-      return;
-    }
-    const acts = job
-      ? (carDone ? `<a class="btn primary" href="#/alege">${I.gas}<span data-t="pickNext">${t('pickNext')}</span></a><a class="btn ghost" href="#/garaj" data-t="myGarage">${t('myGarage')}</a>`
-        : `<a class="btn primary" id="toshop" href="#/">${I.gas}<span data-t="toShop">${t('toShop')}</span></a>`)
+    const acts = game
+      ? `${built ? `<a class="btn primary" href="#/garaj/${built.id}">${ART.icon('wrench')}<span data-t="myGarage">${t('myGarage')}</span></a>` : `<a class="btn primary" id="tomenu" href="#/">${I.gas}<span data-t="menu">${t('menu')}</span></a>`}<button type="button" class="btn ghost" id="again" data-t="playAgain">${t('playAgain')}</button>`
       : `<button type="button" class="btn primary" id="again">${I.gas}<span>${t('again')}</span></button><a class="btn ghost" href="#/">${t('home')}</a>`;
-    $('#task').innerHTML = `<div class="end">${work && !carDone ? `<p class="kicker${perfect ? ' gold' : ''}">${esc(STATIONS[station][L()])}</p>` : ''}<h1>${title}</h1>
-      ${job && !carDone ? `<div class="fitted">${partTile(job, 'on big')}<p>${esc(cap1(partName(job)))}</p></div>` : ''}
-      ${built ? `<div class="reward won"><div class="card big own">${carPic(built, 1)}<span class="n">${esc(built.name)}</span><span class="spec"><span>${built.year}</span><span>${esc(built.eng)}</span><span>${built.cp} CP</span></span></div></div>` : ''}
+    $('#task').innerHTML = `<div class="end">${work && !carDone ? `<p class="kicker${perfect ? ' gold' : ''}">${esc(STATIONS[station][L()])}</p>` : ''}<h1 data-t="${tkey}">${t(tkey)}</h1>
+      ${job ? `<div class="fitted won-part">${partTile(job, 'on big')}<div><p class="kicker" data-t="youWon">${t('youWon')}</p><p class="wp-name">${esc(cap1(partName(job)))}</p><p class="wp-where" data-t="inGarage">${t('inGarage')}</p></div></div>` : ''}
+      ${built ? `<p class="kicker gold" data-t="carDone">${t('carDone')}</p><div class="reward won"><div class="card big own">${carPic(built, 1)}<span class="n">${esc(built.name)}</span><span class="spec"><span>${built.year}</span><span>${esc(built.eng)}</span><span>${built.cp} CP</span></span></div></div>` : ''}
       ${up ? `<p class="lvl">${t('newLevel')}: <strong>${esc(up[L()])}</strong></p>` : ''}
       <div class="break"><span class="b-ic" aria-hidden="true">${ART.icon(br.ic)}</span><div><p class="kicker">${t('pause')}</p><p>${esc(many ? t('longBreak') : br[L()])}</p></div></div>
-      <div class="actions${job ? ' stack' : ''}">${acts}</div></div>`;
-    const ag = $('#again'); if (ag) ag.onclick = () => { hush(); if (job) startRide(JOB[nx], nx); else startRide(sub); };
+      <div class="actions${game ? ' stack' : ''}">${acts}</div></div>`;
+    const ag = $('#again'); if (ag) ag.onclick = () => { hush(); if (game) startRide(sub, prizeFor(game), game); else startRide(sub); };
     const lp = $('.lang'); if (lp) lp.outerHTML = langPill();
     footFade();
   };
   R.items = []; R.i = 0; R.endDraw = draw;
   draw();
   if (work && carDone) { S.build.parts = []; save(); } // the next workshop ride starts a new car
-  const head = carDone ? 'Gata de drum! Ai construit totul tu.' : job ? `Am montat ${PT[job].the}.` : work && stDone ? 'Etapă terminată!' : perfect ? 'Cursă perfectă! Ai făcut totul singur.' : 'Cursă terminată!';
-  const spoken = [head, built ? carSay(built)[0] : '', up ? 'Ai trecut la un nivel nou.' : '', 'Acum, o pauză.', many ? 'Ai condus mult azi. Fă o pauză mai lungă.' : br.ro];
-  speakSeq(fitNow ? ['Ai câștigat piesa!'] : spoken);
+  const head = game ? END_SAY[game] : carDone ? 'Gata de drum! Ai construit totul tu.' : work && stDone ? 'Etapă terminată!' : perfect ? 'Cursă perfectă! Ai făcut totul singur.' : 'Cursă terminată!';
+  speakSeq([head, job ? `Ai câștigat ${PT[job].the}.` : '', job ? 'E în garajul tău.' : '', built ? 'Gata de drum! Ai construit totul tu.' : '', built ? carSay(built)[0] : '',
+    up ? 'Ai trecut la un nivel nou.' : '', 'Acum, o pauză.', many ? 'Ai condus mult azi. Fă o pauză mai lungă.' : br.ro]);
 }
 
 /* ---------- the games ---------- */
 // What stands above the task: the track with his vehicle on its lap, the parts shop with its delivery crate, the plate
 // factory with its belt. --k is how far the game has come (it never shows a number).
 function gameScene(g) {
-  const v = S.proj.v, k = R ? R.i / Math.max(1, R.items.length) : 0;
+  const v = gameCar(), k = R ? R.i / Math.max(1, R.items.length) : 0;
   const inner = g === 'pista' ? `<i class="gs-stands"></i><i class="gs-road"><i class="gs-dash"></i></i><i class="gs-start"></i><i class="gs-finish"></i><span class="gs-car">${sideOf(v)}</span>`
     : g === 'magazin' ? `<span class="gs-shelves">${PARTS.slice(0, 12).map(x => `<img src="pics/parts/${x.id}.webp" alt="" draggable="false">`).join('')}</span><i class="gs-counter"></i><span class="gs-crate" id="crate"></span>`
-    : `<i class="gs-press"><i></i></i><i class="gs-belt"></i><span class="gs-plates" id="plates"></span>`;
+    : g === 'fabrica' ? `<i class="gs-press"><i></i></i><i class="gs-belt"></i><span class="gs-plates" id="plates"></span>`
+    : `<i class="pb-box"></i><span class="pb-pump">${PUMP}</span><span class="pb-car">${sideOf(v)}<i class="pb-jack"></i></span><span class="pb-gauge"><i></i></span>`;
   return `<div class="gscene ${g}" id="gs" style="--k:${k}" aria-hidden="true">${inner}
     ${g === 'pista' ? '<div class="lights" id="lights"><span></span><span></span><span></span></div>' : ''}<div class="fb" id="fb" role="status" aria-live="polite"></div></div>`;
 }
@@ -998,6 +993,7 @@ function gameStep() {
   gs.style.setProperty('--k', Math.min(1, R.i / Math.max(1, R.items.length)));
   if (R.game === 'pista') { gs.classList.remove('go'); void gs.offsetWidth; gs.classList.add('go'); SFX.rev(); }
   if (R.game === 'magazin') { const c = $('#crate'); if (c && R.done.length > c.children.length) { c.insertAdjacentHTML('beforeend', '<i></i>'); SFX.pop(); } }
+  if (R.game === 'boxe') { gs.classList.remove('go'); void gs.offsetWidth; gs.classList.add('go'); SFX.clunk(true); }
   if (R.game === 'fabrica') { const c = $('#plates'); if (c && R.done.length > c.children.length) { gs.classList.remove('stamp'); void gs.offsetWidth; gs.classList.add('stamp'); setTimeout(() => { if (c.isConnected) c.insertAdjacentHTML('beforeend', '<i><b>RO</b></i>'); }, reduceMotion ? 0 : 260); SFX.clunk(); } }
 }
 // The parts shop: the order slip on the counter is what he reads; the shelf holds the items; the crate takes the one he
@@ -1008,8 +1004,20 @@ function renderShop(it, signs, stack) {
       <div class="opts shelf${signs ? ' signs' : ' cards'}${stack ? ' stack' : ''}">${it.opts.map(o => `<button type="button" class="opt" data-id="${esc(o.id)}">${signs ? ART.sign(o.html) : o.html}</button>`).join('')}</div>
       <div class="counter"><div class="slip${it.stage ? '' : ' heard'}">${it.stage || I.speaker}</div><div class="drop" id="drop"><span class="crate-ic" aria-hidden="true"></span></div></div>
     </div>`;
+  bindCarry('.opts.shelf .opt', it);
+}
+// The pit stop: the question above, three tyres with numbers, and the empty hub. He puts the right tyre on (drag or tap).
+function renderPit(it) {
+  $('#task').innerHTML = `${promptRow(it)}${it.stage ? `<div class="stage">${it.stage}</div>` : ''}
+    <div class="pit"><div class="opts tires">${it.opts.map(o => `<button type="button" class="opt" data-id="${esc(o.id)}"><span class="tn">${o.html}</span></button>`).join('')}</div>
+      <div class="drop hub" id="drop"><span class="hub-arch" aria-hidden="true"></span><span class="hub-spot" aria-hidden="true"><i></i></span></div></div>`;
+  bindCarry('.opts.tires .opt', it);
+  bindCount(it);
+}
+// Dragging an answer onto the target; a tap sends it flying there, so a child who does not drag is never stuck.
+function bindCarry(sel, it) {
   const drop = $('#drop'), over = e => { const r = drop.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top - 20 && e.clientY <= r.bottom; };
-  $$('.opts.shelf .opt').forEach(b => {
+  $$(sel).forEach(b => {
     let st = null, ghost = null;
     b.onpointerdown = e => { if (R.locked || b.disabled) return; st = { x: e.clientX, y: e.clientY }; try { b.setPointerCapture(e.pointerId); } catch (x) { /* none */ } };
     b.onpointermove = e => {
@@ -1030,7 +1038,7 @@ function renderShop(it, signs, stack) {
 function shopHit(btn, ok) {
   const drop = $('#drop'); if (!drop) return;
   const land = () => { if (!drop.isConnected) return; drop.classList.remove('nope', 'got'); void drop.offsetWidth;
-    if (ok) { drop.innerHTML = `<span class="held">${btn.innerHTML}</span>`; drop.classList.add('got'); } else drop.classList.add('nope'); };
+    if (ok) { drop.innerHTML = `${drop.classList.contains('hub') ? '<span class="hub-arch" aria-hidden="true"></span>' : ''}<span class="held">${btn.innerHTML}</span>`; drop.classList.add('got'); } else drop.classList.add('nope'); };
   if (btn.carried || reduceMotion) { btn.carried = false; return land(); }
   const a = btn.getBoundingClientRect(), z = drop.getBoundingClientRect(), f = btn.cloneNode(true);
   f.className = 'opt ghost fly'; Object.assign(f.style, { left: a.left + 'px', top: a.top + 'px', width: a.width + 'px', height: a.height + 'px' }); document.body.appendChild(f);
@@ -1039,7 +1047,7 @@ function shopHit(btn, ok) {
 }
 // The answer he picked, acted out: on the track the kart steers into that lane and drives through, or bumps the cone.
 function gameHit(btn, ok) {
-  if (R && R.game === 'magazin') return shopHit(btn, ok);
+  if (R && (R.game === 'magazin' || R.game === 'boxe')) return shopHit(btn, ok);
   const k = $('.g-kart'), lane = $$('.opts.gates .opt').indexOf(btn); if (!k || lane < 0) return;
   k.classList.remove('thru', 'bump'); k.style.setProperty('--lane', lane);
   setTimeout(() => {
@@ -1047,16 +1055,6 @@ function gameHit(btn, ok) {
     if (!ok) setTimeout(() => { if (k.isConnected) { k.classList.remove('bump'); k.style.setProperty('--lane', 1); } }, 650);
   }, reduceMotion ? 0 : 280);
 }
-// After a game the vehicle stands on the lift again and the part he won goes on.
-function toLift(job) {
-  const gs = $('#gs'); if (!gs) return Promise.resolve();
-  const v = carOf(S.proj.v);
-  gs.outerHTML = `<div class="stage3d lift" id="st3" aria-hidden="true">${fallbackCar(v)}<div class="lap" id="lap"></div><div class="fb" id="fb" role="status" aria-live="polite"></div></div>`;
-  G3.show($('#st3'), 'lift', { paint: S.paint, paints: S.paints, car: v.id, build: { have: S.proj.parts.filter(p => p !== job), all: projList() } });
-  const t0 = Date.now();
-  return new Promise(res => { const tick = () => ((window.G3D && G3D.has(v.id)) || G3.failed || Date.now() - t0 > 6000 ? setTimeout(res, 400) : setTimeout(tick, 150)); tick(); });
-}
-
 /* idle nudge: if nothing happens for a while, say the task once more */
 function armIdle() { clearIdle(); if (!R) return; const it = cur(); if (!it) return; R.idleT = setTimeout(() => { if (cur() === it && !R.idleUsed && !R.locked) { R.idleUsed = true; if (quiet()) invite(); else speakSeq(autoSay(it) ? ['Ascultă din nou.', it.say] : [it.say]); } }, it.kind === 'meet' || it.kind === 'teach' ? 60000 : autoSay(it) ? 25000 : 15000); }
 function clearIdle() { if (R && R.idleT) clearTimeout(R.idleT); }
@@ -1076,7 +1074,7 @@ function renderAdults() {
       'Help is there when he asks: a tap on a syllable or word says it. A task solved with help or on a second try comes back sooner; a task read alone turns its piece of the lap gold.',
       'A new instruction is spoken at most three times (in the setting "By itself"); after that he reads it, and the speaker button says it if he is stuck.',
       'Reading goes piece by piece: each syllable he reads stays lit and the word grows (ma, mași, mașină), so he does not lose the first part. Every word ends with "what did you read?" and a picture.',
-      'A vehicle stands on the lift with parts missing, and he wins each part in one of three games, each its own way of playing. The track is numbers: his vehicle drives a lap and every answer is a lane he steers into. The parts shop is reading: he reads the order slip and carries the right item into the crate. The plate factory is writing: he stamps words onto a number plate, paints letters with the spray gun and honks once for each syllable. The workshop offers only the games that still have a part to win, never more than three. A game is about six short tasks; then he fits the part himself, and a finished vehicle drives into his garage and he picks the next one, a little bigger. Every game ends with a movement break; a game he leaves halfway goes on from the same place if he comes back the same day.',
+      'The app opens on a menu of four games, each its own way of playing, and he picks one. The race is numbers: his vehicle drives a lap and every answer is a lane he steers into. The parts shop is reading: he reads the order slip and carries the right item into the crate. The plate factory is writing: he stamps words onto a number plate, paints letters with the spray gun and honks once for each syllable. The pit stop is numbers too: he puts the tyre with the right number on the hub. A game is about six short tasks and ends with its own finish and a movement break. Each finished game also wins a part for the vehicle he is building in his garage; with all its parts the vehicle is his, and he picks the next one, a little bigger. A game he leaves halfway goes on from the same place if he comes back the same day.',
       'Each job opens with its part: the photo, the name to read in syllables, and what it does (the first two times), then a task with its name. A task he misses twice shows the answer, and he taps it himself before going on; it comes back later.',
       'A new letter or word comes up three times in its first ride, with less help each time. Practice tasks (counting, clapping syllables) show a different item every time. Mistakes come back in the same ride and on the next days.',
       'No timers, no lives, no scores against others, no ads, no account. Everything stays on this device.']
@@ -1086,7 +1084,7 @@ function renderAdults() {
       'Ajutorul vine când îl cere: o atingere pe o silabă sau pe un cuvânt o spune cu voce tare. O sarcină rezolvată cu ajutor sau din a doua încercare revine mai repede; una citită singur colorează bucata de tur în auriu.',
       'O instrucțiune nouă este spusă cel mult de trei ori (în setarea „Singură”); apoi o citește el, iar butonul cu difuzor o spune dacă se blochează.',
       'Cititul merge bucată cu bucată: fiecare silabă citită rămâne aprinsă și cuvântul crește (ma, mași, mașină), ca să nu uite începutul. Fiecare cuvânt se încheie cu „ce ai citit?” și o imagine.',
-      'Pe elevator stă un vehicul căruia îi lipsesc piese, iar fiecare piesă o câștigă într-unul din trei jocuri, fiecare jucat altfel. Pista înseamnă numere: vehiculul lui face un tur, iar fiecare răspuns este o bandă în care virează. Magazinul de piese înseamnă citit: citește comanda și duce piesa potrivită în ladă. Fabrica de plăcuțe înseamnă scris: pune cuvinte pe o plăcuță de înmatriculare, vopsește litere și claxonează o dată la fiecare silabă. Atelierul arată doar jocurile care mai au o piesă de câștigat, niciodată mai mult de trei. Un joc are cam șase sarcini scurte; apoi montează singur piesa, iar vehiculul terminat intră în garajul lui și își alege următorul, puțin mai mare. Fiecare joc se încheie cu o pauză de mișcare; un joc lăsat la jumătate continuă din același loc dacă revine în aceeași zi.',
+      'Aplicația se deschide cu un meniu de patru jocuri, fiecare jucat altfel, iar el alege unul. Cursa înseamnă numere: vehiculul lui face un tur, iar fiecare răspuns este o bandă în care virează. Magazinul de piese înseamnă citit: citește comanda și duce piesa potrivită în ladă. Fabrica de plăcuțe înseamnă scris: pune cuvinte pe o plăcuță de înmatriculare, vopsește litere și claxonează o dată la fiecare silabă. La boxe înseamnă tot numere: pune pe butuc roata cu numărul potrivit. Un joc are cam șase sarcini scurte și se încheie cu propriul final și o pauză de mișcare. Fiecare joc terminat câștigă și o piesă pentru vehiculul pe care îl construiește în garajul lui; cu toate piesele vehiculul este al lui și își alege următorul, puțin mai mare. Un joc lăsat la jumătate continuă din același loc dacă revine în aceeași zi.',
       'Fiecare lucrare începe cu piesa ei: fotografia, numele de citit pe silabe și la ce folosește (primele două dăți), apoi o sarcină cu numele ei. Când greșește o sarcină de două ori, apare răspunsul, iar el îl atinge singur înainte să meargă mai departe; sarcina revine mai târziu.',
       'O literă sau un cuvânt nou apare de trei ori în prima cursă, de fiecare dată cu mai puțin ajutor. La exerciții (numărat, bătut silabele) fiecare sarcină are alt cuvânt sau alt număr. Greșelile revin în aceeași cursă și în zilele următoare.',
       'Fără cronometru, fără vieți, fără clasamente, fără reclame, fără cont. Totul rămâne pe acest aparat.'];
@@ -1147,10 +1145,9 @@ function route() {
   hush(); clearIdle();
   const [p, a] = location.hash.replace(/^#\/?/, '').split('/');
   if (p === 'cursa' && SUBS.includes(a)) return startRide(a); // a practice ride on one track (adults, tests)
-  if (p === 'lucru' && nextPart()) { const x = nextPart(); return startRide(JOB[x], x); } // the next job on the vehicle
-  if (p === 'joc' && GAME_SUB[a] && gamePart(a)) return startRide(GAME_SUB[a], gamePart(a)); // a door: its game wins its next part
+  if (p === 'joc' && GAME_SUB[a]) return startRide(GAME_SUB[a], prizeFor(a), a); // a game from the menu, and the part it wins
   if (p === 'alege') return renderChoose();
-  if (p === 'garaj') return renderGarage();
+  if (p === 'garaj') return a ? renderGarage(a) : renderWorkshop();
   if (p === 'adulti') return renderAdults();
   renderHome();
 }

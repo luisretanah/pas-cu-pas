@@ -39,7 +39,7 @@ HARVEST = r"""
   }
   S.lv = lv0; S.build.done = 0;
   // Turbo 7: the workshop loop names each job, and every syllable of a word he reads can be tapped to hear it
-  PARTS.forEach(x => { add(`Montăm ${x.the}.`); add(`${cap1(x.w)}.`); x.s.forEach(add); });
+  PARTS.forEach(x => { add(`Montăm ${x.the}.`); add(`Ai câștigat ${x.the}.`); add(`${cap1(x.w)}.`); x.s.forEach(add); });
   WORDS.forEach(x => x.s.forEach(add));
   ['Bine ai venit în atelier!', 'Ce construim acum?'].forEach(add);
   // fixed phrases of the screens
@@ -49,7 +49,7 @@ HARVEST = r"""
   PAINTS.forEach(p => add(p[1]));
   CARS.forEach(c => { carSay(c).forEach(add); add(`${carName(c)}.`); });
   ['Bine ai venit în garajul tău!', 'Apasă pe butonul roșu și pornim.', 'Etapă terminată!', 'Cursă perfectă! Ai făcut totul singur.', 'Mașină nouă în colecție!',
-   'O câștigi dacă mai faci curse.', 'Uite răspunsul.', 'Ce ai citit? Alege imaginea.', 'Unde ai ajuns? Atinge numărul.', 'Alege un joc.', 'Acesta este kartul tău.', 'Acesta este vehiculul tău.', 'Dar îi lipsesc piesele.', 'Ai câștigat piesa!', 'Pe pistă. Pornim!', 'Magazinul de piese. Citim comanda.', 'Fabrica de plăcuțe. Scriem.', 'Rămâi pe traseu. Mai încearcă.',
+   'O câștigi dacă mai faci curse.', 'Uite răspunsul.', 'Ce ai citit? Alege imaginea.', 'Unde ai ajuns? Atinge numărul.', 'Alege un joc.', 'Ce jucăm azi?', 'E în garajul tău.', ...Object.values(GAME_SAY), ...Object.values(END_SAY), 'Rămâi pe traseu. Mai încearcă.',
    'Gata de drum! Ai construit totul tu.', 'Cursă terminată!', 'Încă puțin și primești o mașină nouă.', 'Ai trecut la un nivel nou.', 'Acum, o pauză.',
    'Ai condus mult azi. Fă o pauză mai lungă.', 'Citește numele piesei. Apoi apasă pe buton.', 'Ascultă din nou.', 'Așa vorbesc acum.', 'Bună! Eu sunt vocea care te ajută să înveți. Unu, doi, trei.'].forEach(add);
   for (let n = 0; n <= 100; n++) { add(String(n)); add(`${n}.`); }

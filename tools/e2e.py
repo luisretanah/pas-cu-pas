@@ -134,18 +134,17 @@ async def main():
                 await pg.wait_for_timeout(120)
             await pg.wait_for_function(f"document.querySelector('.end') || window.PCP.R.i > {i0}", timeout=8000)
 
-        await pg.goto(BASE); await pg.wait_for_selector('.stage3d.live', timeout=40000); await pg.wait_for_timeout(1200); await shot('01-home')
+        await pg.goto(BASE); await pg.wait_for_selector('.gtile', timeout=40000); await pg.wait_for_timeout(1200); await shot('01-home')
         # a fresh start: an empty garage and the first vehicle on the lift, three parts to fit
         S = await pg.evaluate('window.PCP.S')
         assert S['garage'] == [] and S['proj'] == {'v': 'kart', 'parts': []}, f"a fresh start: {S['garage']} {S['proj']}"
         assert S['mute'] is True, 'sound effects must be off on a fresh start'
-        # the opening, once: the kart whole, then without its parts, then the three game doors
-        assert await pg.locator('#opening').count() == 1 and await pg.locator('.door').count() == 0, 'a fresh start opens with the kart, before the doors'
-        await shot('01-opening'); await pg.click('#oNext'); await pg.wait_for_timeout(500); await shot('01-opening-2'); await pg.click('#oNext'); await pg.wait_for_selector('.door')
-        doors = await pg.evaluate("[...document.querySelectorAll('.door')].map(d => d.dataset.game)")
-        assert doors == ['pista', 'magazin', 'fabrica'], f'the kart needs a part from every game: {doors}'
-        await pg.wait_for_timeout(800); await shot('01-home')
-        await pg.goto(BASE + '#/'); await pg.wait_for_selector('.door'); assert await pg.locator('#opening').count() == 0, 'the opening comes only once'
+        # the menu: four games he can pick straight away, and his garage; nothing in between
+        tiles = await pg.evaluate("[...document.querySelectorAll('.gtile[data-game]')].map(d => d.dataset.game)")
+        assert tiles == ['pista', 'magazin', 'fabrica', 'boxe'], f'the menu should offer the four games: {tiles}'
+        assert await pg.locator('.gtile.garage').count() == 1 and await pg.locator('.stage3d').count() == 0, 'the menu shows the garage as a tile, no 3D'
+        await pg.click('.gtile.garage'); await pg.wait_for_selector('.stage3d.live', timeout=40000); await pg.wait_for_timeout(800); await shot('01-garage')
+        assert await pg.locator('.proj-row .ptile').count() == 3, 'the garage shows the parts to win'
         # the first ride on each track finds his level: this walk answers everything alone, so it climbs
         # (writing first: while he does not read words yet, it stops at letter tracing). Practice rides fit no part.
         for sub in ['scriere', 'citire', 'matematica']:
@@ -168,31 +167,39 @@ async def main():
         await pg.goto(BASE + '#/'); await pg.goto(BASE + '#/cursa/scriere'); await pg.wait_for_function(started)
         assert (await pg.evaluate('window.PCP.S.lv.scriere')) == 1, 'a level chosen by hand must stay'
         await pg.evaluate("() => { const S = window.PCP.S; S.lv.citire = 3; S.byHand = {}; }")
-        # the games: each door opens its game, which wins its part; at the end he fits the part himself
+        # the games: each tile opens its game; its finish wins a part, which goes to his garage
         for k, (game, part, sub) in enumerate([('fabrica', 'volan', 'scriere'), ('magazin', 'motor', 'citire'), ('pista', 'roata', 'matematica')]):
-            await pg.goto(BASE + '#/'); await pg.wait_for_selector('.door'); await pg.click(f'.door[data-game="{game}"]')
-            await pg.wait_for_function('window.PCP.R && window.PCP.R.job')
+            await pg.goto(BASE + '#/'); await pg.wait_for_selector('.gtile'); await pg.click(f'.gtile[data-game="{game}"]')
+            await pg.wait_for_function('window.PCP.R && window.PCP.R.game')
             got = await pg.evaluate('[window.PCP.R.game, window.PCP.R.job, window.PCP.R.sub]')
             assert got == [game, part, sub], f'game {k}: {got}'
             assert await pg.locator(f'.gscene.{game}').count() == 1, f'the {game} scene is missing'
             if not await ride(f'game-{game}', shots=True): errs.append(f'game did not finish: {game}')
-            await pg.wait_for_selector('#fitnow'); await pg.wait_for_timeout(600); await shot(f'03-won-{game}')
-            assert await pg.locator('.end .break').count() == 0, 'the movement break comes after he has fitted the part'
-            await pg.click('#fitnow'); await pg.wait_for_selector('.end .break'); await pg.wait_for_timeout(1500); await shot(f'03-fitted-{game}')
+            await pg.wait_for_selector('.end .break'); await pg.wait_for_timeout(900); await shot(f'03-end-{game}')
+            assert await pg.locator('.won-part').count() == 1, f'the end of {game} should show the part he won'
             S = await pg.evaluate('window.PCP.S')
             assert part in S['proj']['parts'], f'the part did not go on: {part} {S["proj"]}'
         assert S['garage'] == ['kart'] and S['car'] == 'kart', f"the finished kart should be in his garage: {S['garage']}"
         # the next vehicle: he picks one of two, and it goes on the lift
-        await pg.click('a[href="#/alege"]'); await pg.wait_for_selector('.card.pick')
+        await pg.goto(BASE + '#/garaj'); await pg.wait_for_selector('.card.pick')
         assert await pg.locator('.card.pick').count() == 2, 'he should choose between two vehicles'
         await shot('04-choose')
-        await pg.click('.card.pick[data-car="quadzilla"]'); await pg.wait_for_selector('.door')
+        await pg.click('.card.pick[data-car="quadzilla"]'); await pg.wait_for_selector('.to-menu')
         S = await pg.evaluate('window.PCP.S')
         assert S['proj'] == {'v': 'quadzilla', 'parts': []}, f"the chosen vehicle should be on the lift: {S['proj']}"
         await pg.wait_for_function("id => window.G3D.has(id)", arg='quadzilla', timeout=60000); await pg.wait_for_timeout(600); await shot('04-shop-quad')
+        # the pit stop: numbers on tyres, the right one goes on the hub; it wins a numbers part of the new vehicle
+        await pg.goto(BASE + '#/'); await pg.wait_for_selector('.gtile'); await pg.click('.gtile[data-game="boxe"]')
+        await pg.wait_for_function('window.PCP.R && window.PCP.R.game')
+        got = await pg.evaluate('[window.PCP.R.game, window.PCP.R.sub, window.PCP.R.job]')
+        assert got[:2] == ['boxe', 'matematica'] and got[2], f'the pit stop: {got}'
+        if not await ride('game-boxe', shots=True): errs.append('game did not finish: boxe')
+        await pg.wait_for_selector('.end .break'); await pg.wait_for_timeout(900); await shot('04-end-boxe')
+        S = await pg.evaluate('window.PCP.S')
+        assert got[2] in S['proj']['parts'], f"the pit stop's part did not go to the garage: {S['proj']}"
         # his garage: the vehicles he built, in 3D; the paint chips show where a car's panels take a colour, and only there
         await pg.evaluate("() => { const S = window.PCP.S; S.garage.push('bmwm3', 'f458'); localStorage.setItem('turbo:state', JSON.stringify(S)); }")
-        await pg.goto(BASE + '#/garaj'); await pg.wait_for_timeout(400)
+        await pg.goto(BASE + '#/garaj/kart'); await pg.wait_for_timeout(400)
         assert (await pg.evaluate('window.PCP.S.car')) == 'kart' and not await pg.is_visible('#paints'), 'the kart should stand in the bay, without paint chips'
         await pg.click('[data-mc="bmwm3"]'); await pg.wait_for_function("id => window.G3D.has(id)", arg='bmwm3', timeout=60000)
         mine = await pg.evaluate('window.PCP.S.paint')

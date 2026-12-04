@@ -782,28 +782,11 @@ body::before {
 
 /* ---------- Turbo 8: the games ---------- */
 /* home: one door per game that still has a part to win (at most three) */
-.doors { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
-.doors.n1 { --n: 1; } .doors.n2 { --n: 2; }
-.door { --c: var(--math); position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 8px; min-height: 150px; padding: 10px 6px 12px;
   border-radius: 18px; color: #fff; text-decoration: none; overflow: hidden; isolation: isolate;
   background: linear-gradient(180deg, color-mix(in srgb, var(--c) 30%, #151921) 0%, #151921 82%); border: 2px solid color-mix(in srgb, var(--c) 75%, transparent);
   box-shadow: 0 12px 24px -14px var(--c), inset 0 1px 0 rgba(255, 255, 255, .12); transition: transform .08s; }
-.door:active { transform: translateY(2px) scale(.98); }
-.door.g-magazin { --c: var(--read); } .door.g-fabrica { --c: var(--write); }
-.door > b { font: italic 800 21px/1 var(--cond); letter-spacing: .05em; text-transform: uppercase; }
-.door .ptile.win { position: absolute; top: 7px; right: 7px; width: 36px; height: 36px; border-radius: 9px; padding: 2px; box-shadow: 0 0 0 2px var(--c); }
 .d-art { flex: 1; width: 100%; display: grid; place-items: end center; min-height: 70px; }
-.d-track { position: relative; width: 100%; height: 56px; display: grid; place-items: end center; background: linear-gradient(transparent 62%, #3A3F49 62%); border-bottom: 3px solid #fff; }
-.d-track img { width: 76%; max-height: 50px; object-fit: contain; object-position: bottom; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .6)); margin-bottom: 2px; }
 .d-flag { position: absolute; right: 4px; bottom: 0; width: 12px; height: 34%; background: conic-gradient(#fff 25%, #111 0 50%, #fff 0 75%, #111 0) 0 0 / 6px 6px; }
-.d-shelf { display: flex; align-items: flex-end; justify-content: center; gap: 2px; width: 92%; padding-bottom: 4px; border-bottom: 5px solid #8A5A35; }
-.d-shelf img { width: 31%; aspect-ratio: 1; object-fit: contain; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .5)); }
-.d-shelf img:nth-child(2) { width: 36%; }
-.d-plate { display: flex; align-items: stretch; width: 92%; height: 34px; margin-bottom: 10px; border-radius: 5px; background: #F4F6F9; box-shadow: 0 0 0 2px #1A1F29, 0 5px 10px rgba(0, 0, 0, .5); overflow: hidden; color: #111; }
-.d-plate i { display: grid; place-items: end center; width: 18%; padding-bottom: 3px; background: #1F4FB5; color: #fff; font: 700 9px var(--cond); font-style: normal; }
-.d-plate b { flex: 1; display: grid; place-items: center; font: 800 17px/1 var(--cond); letter-spacing: .08em; }
-.doors.n1 .door { flex-direction: row; justify-content: flex-start; min-height: 96px; padding: 10px 18px; gap: 16px; }
-.doors.n1 .door > b { font-size: 34px; } .doors.n1 .d-art { flex: 0 0 44%; min-height: 0; }
 
 /* a game's scene stands where the lift stands in the workshop */
 .gscene { position: relative; overflow: hidden; flex: none; height: clamp(140px, 22vh, 220px); margin: 4px -16px 0; }
@@ -916,8 +899,102 @@ body[data-game="fabrica"] { --mud: #D6DCE4; --track: #1F4FB5; }
 .task.k-horn .horn { width: 124px; height: 124px; }
 
 /* the opening and the line above the doors on the first vehicle */
-.opening { display: flex; flex-direction: column; gap: 18px; margin-top: 14px; padding: 18px 16px 16px; border-radius: 18px; background: linear-gradient(#1D2230, #151921); border: 1px solid var(--line); animation: pop .4s cubic-bezier(.2, .8, .3, 1.2); }
-.o-line { margin: 0; text-align: center; font: 800 30px/1.15 var(--cond); letter-spacing: .01em; }
-.opening .t-actions { margin: 0; }
 .d-hint { margin: 12px 0 -2px; text-align: center; color: var(--dim); font: 600 17px/1.3 var(--sans, inherit); }
-.btn.fit-now svg { width: 26px; height: 26px; }
+
+/* ---------- Turbo 9: the menu. Four games, each its own colour and picture; his garage below. ---------- */
+.menu { display: flex; flex-direction: column; gap: 14px; margin-top: 4px; }
+.m-ask { display: flex; align-items: center; gap: 12px; }
+.m-ask .say.small { flex: none; width: 52px; height: 52px; min-height: 0; padding: 0; border-radius: 50%; }
+.m-ask .say.small svg { width: 24px; height: 24px; }
+.m-ask h1 { margin: 0; font: italic 800 32px/1.02 var(--cond); letter-spacing: .01em; }
+.gtiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.gtile { --c: var(--math); --deep: #04224A; position: relative; display: flex; flex-direction: column; min-height: clamp(184px, 26vh, 250px); border-radius: 22px; overflow: hidden;
+  background: var(--c); color: var(--deep); text-decoration: none; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 12px 26px rgba(0, 0, 0, .38); transition: transform .12s; }
+.gtile:active { transform: translateY(2px) scale(.975); }
+.gtile.g-magazin { --c: var(--read); --deep: #3B1102; }
+.gtile.g-fabrica { --c: var(--write); --deep: #022E1C; }
+.gtile.g-boxe { --c: var(--work); --deep: #3A2900; }
+.gt-art { position: relative; flex: 1; min-height: 104px; margin: 8px 8px 0; border-radius: 15px; background: rgba(0, 0, 0, .2); overflow: hidden; }
+.gt-txt { display: flex; flex-direction: column; gap: 2px; padding: 9px 13px 12px; }
+.gt-txt b { font: italic 800 23px/.98 var(--cond); letter-spacing: .02em; text-transform: uppercase; }
+.gt-txt small { font: 700 14px/1.1 var(--cond); letter-spacing: .12em; text-transform: uppercase; opacity: .72; }
+/* the race: his vehicle on the asphalt, kerb behind, chequered flag */
+.gtile.g-pista .gt-art { background: linear-gradient(#123A78, #1F5BB8 60%); }
+.ta-track { position: absolute; inset: auto 0 0 0; height: 46%; background: #2F333B; border-top: 5px solid transparent;
+  border-image: repeating-linear-gradient(90deg, #E5322D 0 12px, #F4F6F9 12px 24px) 5; }
+.ta-track img { position: absolute; left: 8%; bottom: 16%; width: 74%; filter: drop-shadow(0 5px 4px rgba(0, 0, 0, .55)); }
+.ta-flag { position: absolute; right: 9%; top: 12%; width: 4px; height: 52%; background: #E8ECF2; border-radius: 2px; }
+.ta-flag::after { content: ""; position: absolute; left: 4px; top: 0; width: 30px; height: 20px; background: conic-gradient(#fff 25%, #111 0 50%, #fff 0 75%, #111 0) 0 0 / 10px 10px; border-radius: 0 3px 3px 0; }
+/* the parts shop: three parts on the shelf, the order slip pinned beside */
+.ta-shelf { position: absolute; left: 6%; right: 30%; bottom: 18%; display: flex; align-items: flex-end; justify-content: space-around; padding: 0 4px 2px; border-bottom: 6px solid #8A5A35; }
+.ta-shelf img { width: 31%; aspect-ratio: 1; object-fit: contain; filter: drop-shadow(0 4px 3px rgba(0, 0, 0, .45)); }
+.ta-slip { position: absolute; right: 7%; top: 14%; width: 21%; height: 58%; display: flex; flex-direction: column; gap: 5px; padding: 9px 5px 0; background: #FBF6EA; border-radius: 3px; transform: rotate(5deg); box-shadow: 0 5px 10px rgba(0, 0, 0, .35); }
+.ta-slip i { height: 4px; border-radius: 2px; background: #3A3530; opacity: .55; } .ta-slip i:nth-child(2) { width: 70%; } .ta-slip i:nth-child(3) { width: 85%; }
+/* the plate factory: number plates */
+.ta-plate { position: absolute; left: 8%; right: 10%; top: 44%; display: flex; height: 36%; border-radius: 6px; overflow: hidden; background: #F4F6F9; color: #10131A; box-shadow: 0 0 0 2px #10131A, 0 8px 14px rgba(0, 0, 0, .4); transform: rotate(-4deg); }
+.ta-plate.back { top: 9%; left: 18%; right: 5%; transform: rotate(6deg); opacity: .6; }
+.ta-plate i { flex: 0 0 15%; display: grid; place-items: end center; padding-bottom: 3px; background: #1F4FB5; color: #fff; font: normal 700 9px var(--cond); }
+.ta-plate b { flex: 1; display: grid; place-items: center; font: 800 clamp(15px, 5vw, 21px)/1 var(--cond); letter-spacing: .06em; white-space: nowrap; }
+/* the pit stop: the pump and a tyre */
+.ta-pit { position: absolute; inset: 10% 10% 8%; display: flex; align-items: flex-end; justify-content: center; gap: 6%; }
+.ta-pit .pump { height: 100%; width: auto; }
+.ta-pit .tyre { height: 64%; width: auto; filter: drop-shadow(0 5px 4px rgba(0, 0, 0, .4)); }
+/* the garage: his vehicle and the parts he has won */
+.gtile.garage { flex-direction: row; align-items: center; min-height: 0; padding: 10px 12px 10px 10px; gap: 10px; background: linear-gradient(#222836, #1A1F2A); color: var(--ink); border: 1px solid var(--line2); box-shadow: 0 10px 22px rgba(0, 0, 0, .3); }
+.gg-car { flex: 0 0 36%; align-self: stretch; display: grid; place-items: center; border-radius: 14px; background: rgba(0, 0, 0, .28); padding: 6px; }
+.gg-car img { width: 100%; filter: drop-shadow(0 4px 4px rgba(0, 0, 0, .5)); }
+.gtile.garage .gt-txt { flex: 1; min-width: 0; padding: 4px 0; }
+.gtile.garage .gt-txt b { font-size: 24px; color: var(--work); }
+.gtile.garage > svg { flex: none; width: 22px; height: 22px; color: var(--muted); }
+.proj-row.gg { justify-content: flex-start; gap: 5px; margin-top: 6px; }
+.proj-row.gg .ptile { width: 30px; height: 30px; border-radius: 7px; padding: 2px; }
+.to-menu { flex: none !important; margin-top: 16px; min-height: 64px; }
+.mv-h { margin: 22px 0 0; font: italic 800 20px/1 var(--cond); letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+a.mc { display: grid; place-items: center; }
+/* the end of a game: what he won and where it went */
+.fitted.won-part { flex-direction: row; justify-content: center; gap: 16px; text-align: left; }
+.fitted.won-part p { margin: 0; }
+.end .fitted.won-part { justify-content: flex-start; }
+.end .won-part .kicker { font: 800 14px/1.2 var(--cond); letter-spacing: .14em; color: var(--gold); margin-bottom: 4px; }
+.end .won-part .wp-name { font: italic 800 34px/1 var(--cond); text-transform: uppercase; }
+.end .won-part .wp-where { margin-top: 6px; font: 500 17px/1.3 Barlow, system-ui, sans-serif; text-transform: none; color: var(--muted); }
+.gscene.won .gs-car { left: 72%; }
+
+/* ---------- the pit stop ---------- */
+.gscene.boxe { background: linear-gradient(#1E232D 0 62%, #3A3E46 62%); }
+.pb-box { position: absolute; left: 22%; right: 12%; bottom: 0; height: 38%; border: 4px solid #F5C542; border-bottom: 0; border-radius: 4px 4px 0 0; opacity: .8; }
+.pb-pump { position: absolute; left: 4%; bottom: 10%; height: 62%; }
+.pb-pump svg { height: 100%; width: auto; }
+.pb-car { position: absolute; left: 50%; bottom: 14%; width: min(44%, 230px); transform: translateX(-46%); }
+.pb-car img { width: 100%; display: block; filter: drop-shadow(0 6px 5px rgba(0, 0, 0, .55)); }
+.pb-jack { position: absolute; left: 12%; bottom: -8%; width: 20%; height: 9%; border-radius: 3px; background: #E5322D; opacity: 0; }
+.gscene.go .pb-car { animation: pb-lift .9s cubic-bezier(.3, .1, .3, 1); }
+.gscene.go .pb-jack { animation: pb-jack .9s; }
+@keyframes pb-lift { 25%, 70% { transform: translate(-46%, -10px); } }
+@keyframes pb-jack { 20%, 75% { opacity: 1; } }
+.pb-gauge { position: absolute; right: 4%; top: 14%; width: 18px; height: 66%; border-radius: 9px; background: #10131A; box-shadow: 0 0 0 2px #3A4252; overflow: hidden; }
+.pb-gauge i { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--k, 0) * 100%); background: linear-gradient(#FFD866, #F59E23); transition: height .8s ease; }
+.gscene.won .pb-gauge i { height: 100%; }
+.pit { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 1.2fr); align-items: center; gap: 10px; margin-top: 8px; }
+.opts.tires { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; justify-items: center; margin: 0; }
+.opts.tires .opt { width: 100%; max-width: 108px; aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; touch-action: none;
+  background: radial-gradient(circle closest-side, #DDE2EA 0 56%, #8F98A8 57% 60%, #1B1F26 61% 76%, #2A2F38 77% 80%, #15181E 81%);
+  box-shadow: 0 0 0 2px #39425A, 0 8px 14px rgba(0, 0, 0, .45); transition: transform .12s; }
+.opts.tires .opt:active { transform: scale(.95); }
+.tn .num, .held .tn .num { font-size: clamp(26px, 8vw, 36px); color: #10131A; line-height: 1; }
+.opts.tires .opt.bad { opacity: .35; }
+.opts.tires .opt.good, .opts.tires .opt.show { box-shadow: 0 0 0 4px var(--good), 0 8px 14px rgba(0, 0, 0, .45); }
+.opts.tires .opt.lifted { opacity: .3; }
+.drop.hub { min-height: 0; aspect-ratio: .82; border: 0; border-radius: 18px; background: linear-gradient(#2A3040, #1E2330); overflow: hidden; }
+.hub-arch { position: absolute; left: 50%; bottom: -30%; width: 120%; height: 86%; transform: translateX(-50%); border-radius: 50% 50% 0 0; background: #0E1116; box-shadow: 0 -6px 0 #3A4560; }
+.hub-spot { position: relative; width: 78%; aspect-ratio: 1; border-radius: 50%; border: 3px dashed rgba(245, 197, 66, .8); display: grid; place-items: center; }
+.hub-spot i { width: 24%; height: 24%; border-radius: 50%; background: #5B6475; box-shadow: 0 0 0 7px #3A4252; }
+.drop.hub.over { background: linear-gradient(#34405A, #232A3B); transform: none; }
+.drop.hub.over .hub-spot { border-style: solid; border-color: var(--work); }
+.drop.hub .held { position: relative; width: 82%; aspect-ratio: 1; height: auto; border-radius: 50%; display: grid; place-items: center;
+  background: radial-gradient(circle closest-side, #DDE2EA 0 56%, #8F98A8 57% 60%, #1B1F26 61% 76%, #2A2F38 77% 80%, #15181E 81%); animation: tyre-on .5s cubic-bezier(.2, .8, .3, 1.2); }
+@keyframes tyre-on { from { transform: translateX(-60px) rotate(-200deg); opacity: .4; } }
+.drop.hub.got { background: linear-gradient(#21362E, #1A2620); }
+.opt.ghost .tn .num { color: #10131A; }
+.opt.ghost:has(.tn) { border-radius: 50%; background: radial-gradient(circle closest-side, #DDE2EA 0 56%, #8F98A8 57% 60%, #1B1F26 61% 76%, #2A2F38 77% 80%, #15181E 81%); border: 0; }
+@media (prefers-reduced-motion: reduce) { .drop.hub .held, .gscene.go .pb-car, .gscene.go .pb-jack { animation: none; } }

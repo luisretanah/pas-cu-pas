@@ -65,7 +65,6 @@ SETUP = """(P) => {
 
 STATE = """() => {
   const PC = window.PCP, R = PC && PC.R;
-  const fn = document.querySelector('#fitnow'); if (fn) { fn.click(); return { wait: true }; } // the part he won: he fits it
   if (document.querySelector('.end')) return { end: true, won: !!document.querySelector('.reward.won'), up: !!document.querySelector('.end .lvl'), long: (PC.S.rides || 0) };
   if (R && R.fixing) { const f = document.querySelector('.opt.tapme'); if (f) f.click(); return { wait: true }; } // the answer was shown: he taps it
   if (!R || !R.items || !R.items.length) return { wait: true };
@@ -196,7 +195,7 @@ async def session(ctx, P, k, day, mem, log):
     await ctx.add_init_script(INIT % json.dumps({'seed': P['seed'] * 13 + k, 'warp': WARP, 'day': day}))
     pg = await ctx.new_page(); errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)[:200]) if 'no webgl' not in str(e) else None)   # the panel plays without the 3D picture on purpose
-    await pg.goto(BASE); await pg.wait_for_selector('.door, .card.pick, #oNext', timeout=40000)
+    await pg.goto(BASE); await pg.wait_for_selector('.gtile', timeout=40000)
     if mem.get('auto'): await pg.evaluate("() => { const S = window.PCP.S; S.talk = 'auto'; localStorage.setItem('turbo:state', JSON.stringify(S)); }")
     await pg.evaluate(SETUP, dict(P, session=k, spk=mem.get('spk', False), gateKnown=mem.get('gateKnown', False), known=mem.get('known', {}), muted=P['muted'] and not mem.get('unmuted')))
     r = random.Random(P['seed'] * 101 + k)
@@ -204,12 +203,13 @@ async def session(ctx, P, k, day, mem, log):
     streak = 0; easy = 0
 
     async def start():
-        # 8.0: the opening once, then a game door of his choice; with a vehicle just finished, he first picks the next one
-        while await pg.query_selector('#oNext'): await pg.click('#oNext'); await pg.wait_for_timeout(60)
+        # 9.0: the menu; with a vehicle just finished he first picks the next one in his garage, then a game of his choice
+        if (await pg.evaluate('!window.PCP.S.proj || !window.PCP.nextPart()')) and not await pg.query_selector('.card.pick'):
+            await pg.goto(BASE + '#/garaj'); await pg.wait_for_timeout(200)
         if await pg.query_selector('.card.pick'):
-            cards = await pg.query_selector_all('.card.pick'); await cards[r.randrange(len(cards))].click()
-        await pg.wait_for_selector('.door'); doors = await pg.query_selector_all('.door')
-        await doors[r.randrange(len(doors))].click()
+            cards = await pg.query_selector_all('.card.pick'); await cards[r.randrange(len(cards))].click(); await pg.wait_for_timeout(200)
+        await pg.goto(BASE + '#/'); await pg.wait_for_selector('.gtile[data-game]'); tiles = await pg.query_selector_all('.gtile[data-game]')
+        await tiles[r.randrange(len(tiles))].click()
     await start()
     idle = 0
     while True:
@@ -225,8 +225,7 @@ async def session(ctx, P, k, day, mem, log):
             if easy >= 10 and r.random() < 0.6: out['quit'] = 'bored: everything was too easy'; break
             if out['rides'] >= 3 and P['ctx'] == 'parent beside' and r.random() < 0.6: out['quit'] = 'the parent took the long break the app asked for'; break
             if r.random() > (0.92 if st['won'] else 0.78): out['quit'] = 'stopped after a ride'; break
-            if await pg.query_selector('#toshop'): await pg.click('#toshop'); await start()
-            else: await pg.click('a[href="#/alege"]'); await pg.wait_for_selector('.card.pick'); await start()
+            await start()
             await pg.wait_for_timeout(40); continue
         a = await pg.evaluate(ACT)
         if a.get('card'):
