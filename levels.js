@@ -168,10 +168,11 @@ function lineTask(mode, a, b, max = 10) {
   // The numbered road, like a board game: the car moves along the numbers.
   const target = mode === 'find' ? a : mode === 'fwd' ? a + b : a - b;
   const pas = n => (n === 1 ? 'un pas' : `${n} pași`);
-  const sayTxt = mode === 'find' ? `Du mașina la numărul ${a}.` : mode === 'fwd' ? `Mașina este la ${a}. Merge înainte ${pas(b)}. Unde ajunge?` : `Mașina este la ${a}. Dă înapoi ${pas(b)}. Unde ajunge?`;
-  const capEn = mode === 'find' ? `Drive the car to number ${a}.` : mode === 'fwd' ? `The car is at ${a}. It moves ${b} forward. Where does it stop?` : `The car is at ${a}. It backs up ${b}. Where does it stop?`;
+  // he is the driver, whatever he drives (a kart, a bike, a car)
+  const sayTxt = mode === 'find' ? `Mergi la numărul ${a}.` : mode === 'fwd' ? `Ești la ${a}. Mergi înainte ${pas(b)}. Unde ajungi?` : `Ești la ${a}. Dai înapoi ${pas(b)}. Unde ajungi?`;
+  const capEn = mode === 'find' ? `Drive to number ${a}.` : mode === 'fwd' ? `You are at ${a}. Drive ${b} forward. Where do you stop?` : `You are at ${a}. Back up ${b}. Where do you stop?`;
   return { kind: 'line', mode, start: mode === 'find' ? 0 : a, step: mode === 'back' ? -1 : 1, hops: mode === 'find' ? 0 : b, max, ans: String(target),
-    say: sayTxt, cap: say(mode === 'find' ? `Du mașina la ${a}.` : mode === 'fwd' ? `${a} + ${b} = ?` : `${a} − ${b} = ?`, capEn),
+    say: sayTxt, cap: say(mode === 'find' ? `Mergi la ${a}.` : mode === 'fwd' ? `${a} + ${b} = ?` : `${a} − ${b} = ?`, capEn),
     reveal: mode === 'find' ? `Aici este ${a}.` : `${a} ${mode === 'fwd' ? 'plus' : 'minus'} ${b} fac ${target}.` };
 }
 // A vehicle with one tire per wheel under it: a car shows two wheels from the side but has four.

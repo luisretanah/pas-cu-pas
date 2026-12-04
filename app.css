@@ -779,3 +779,81 @@ body::before {
 @media (prefers-reduced-motion: reduce) { .opt.tapme { animation: none; box-shadow: 0 0 0 4px var(--gold); } }
 /* 7.0: the finished vehicle's card leaves room for the movement break above the buttons on a phone */
 .k-end .reward .card.big .carpic { width: 64%; margin-inline: auto; }
+
+/* ---------- Turbo 8: the games ---------- */
+/* home: one door per game that still has a part to win (at most three) */
+.doors { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+.doors.n1 { --n: 1; } .doors.n2 { --n: 2; }
+.door { --c: var(--math); position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 8px; min-height: 150px; padding: 10px 6px 12px;
+  border-radius: 18px; color: #fff; text-decoration: none; overflow: hidden; isolation: isolate;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 30%, #151921) 0%, #151921 82%); border: 2px solid color-mix(in srgb, var(--c) 75%, transparent);
+  box-shadow: 0 12px 24px -14px var(--c), inset 0 1px 0 rgba(255, 255, 255, .12); transition: transform .08s; }
+.door:active { transform: translateY(2px) scale(.98); }
+.door.g-magazin { --c: var(--read); } .door.g-fabrica { --c: var(--write); }
+.door > b { font: italic 800 21px/1 var(--cond); letter-spacing: .05em; text-transform: uppercase; }
+.door .ptile.win { position: absolute; top: 7px; right: 7px; width: 36px; height: 36px; border-radius: 9px; padding: 2px; box-shadow: 0 0 0 2px var(--c); }
+.d-art { flex: 1; width: 100%; display: grid; place-items: end center; min-height: 70px; }
+.d-track { position: relative; width: 100%; height: 56px; display: grid; place-items: end center; background: linear-gradient(transparent 62%, #3A3F49 62%); border-bottom: 3px solid #fff; }
+.d-track img { width: 76%; max-height: 50px; object-fit: contain; object-position: bottom; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .6)); margin-bottom: 2px; }
+.d-flag { position: absolute; right: 4px; bottom: 0; width: 12px; height: 34%; background: conic-gradient(#fff 25%, #111 0 50%, #fff 0 75%, #111 0) 0 0 / 6px 6px; }
+.d-shelf { display: flex; align-items: flex-end; justify-content: center; gap: 2px; width: 92%; padding-bottom: 4px; border-bottom: 5px solid #8A5A35; }
+.d-shelf img { width: 31%; aspect-ratio: 1; object-fit: contain; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .5)); }
+.d-shelf img:nth-child(2) { width: 36%; }
+.d-plate { display: flex; align-items: stretch; width: 92%; height: 34px; margin-bottom: 10px; border-radius: 5px; background: #F4F6F9; box-shadow: 0 0 0 2px #1A1F29, 0 5px 10px rgba(0, 0, 0, .5); overflow: hidden; color: #111; }
+.d-plate i { display: grid; place-items: end center; width: 18%; padding-bottom: 3px; background: #1F4FB5; color: #fff; font: 700 9px var(--cond); font-style: normal; }
+.d-plate b { flex: 1; display: grid; place-items: center; font: 800 17px/1 var(--cond); letter-spacing: .08em; }
+.doors.n1 .door { flex-direction: row; justify-content: flex-start; min-height: 96px; padding: 10px 18px; gap: 16px; }
+.doors.n1 .door > b { font-size: 34px; } .doors.n1 .d-art { flex: 0 0 44%; min-height: 0; }
+
+/* a game's scene stands where the lift stands in the workshop */
+.gscene { position: relative; overflow: hidden; flex: none; height: clamp(140px, 22vh, 220px); margin: 4px -16px 0; }
+/* the track: his vehicle drives one lap, start line left, chequered flag right */
+.gscene.pista { background: linear-gradient(#1B2333 0%, #26324A 46%, #0F1218 46.5%); }
+.gs-stands { position: absolute; left: 0; right: 0; top: 22%; height: 24%; background: repeating-linear-gradient(90deg, #343F55 0 14px, #2B3447 14px 28px); opacity: .7;
+  -webkit-mask: linear-gradient(transparent, #000 30%); mask: linear-gradient(transparent, #000 30%); }
+.gs-road { position: absolute; left: 0; right: 0; bottom: 0; height: 52%; background: #2F333B; border-top: 6px solid transparent;
+  border-image: repeating-linear-gradient(90deg, #E5322D 0 18px, #F4F6F9 18px 36px) 6; }
+.gs-dash { position: absolute; left: 0; right: 0; top: 52%; height: 4px; background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .6) 0 26px, transparent 26px 56px); }
+.gscene.go .gs-dash { animation: gs-dash .9s cubic-bezier(.3, .1, .3, 1); }
+@keyframes gs-dash { from { background-position: 0 0; } to { background-position: -168px 0; } }
+.gs-start, .gs-finish { position: absolute; bottom: 0; height: 52%; width: 14px; }
+.gs-start { left: 5%; background: rgba(255, 255, 255, .85); width: 4px; }
+.gs-finish { right: 4%; background: conic-gradient(#fff 25%, #111 0 50%, #fff 0 75%, #111 0) 0 0 / 14px 14px; }
+.gs-car { position: absolute; bottom: 9%; left: calc(4% + var(--k) * 68%); width: min(30%, 170px); transition: left .9s cubic-bezier(.3, .1, .3, 1); }
+.gs-car img { width: 100%; display: block; filter: drop-shadow(0 6px 5px rgba(0, 0, 0, .6)); }
+.gscene.go .gs-car img { animation: gs-bob .9s ease-out; }
+@keyframes gs-bob { 30% { transform: translateY(-2px) rotate(-1deg); } 60% { transform: translateY(1px); } }
+/* the shop: shelves of parts; each order he fills goes into the delivery crate */
+.gscene.magazin { background: linear-gradient(#2B2320, #1C1715 70%, #3A2A1F 70%); }
+.gs-shelves { position: absolute; left: 4%; right: 32%; top: 8%; bottom: 34%; display: grid; grid-template-columns: repeat(6, 1fr); align-items: end; gap: 2px 6px;
+  background: repeating-linear-gradient(transparent 0 calc(50% - 5px), #8A5A35 calc(50% - 5px) 50%); }
+.gs-shelves img { width: 100%; aspect-ratio: 1; object-fit: contain; opacity: .85; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .5)); }
+.gs-counter { position: absolute; left: 0; right: 0; bottom: 0; height: 30%; background: linear-gradient(#6B4A2B, #4A3320); border-top: 4px solid #9A6A42; }
+.gs-crate { position: absolute; right: 5%; bottom: 14%; width: 24%; height: 52%; display: flex; flex-wrap: wrap-reverse; align-content: flex-start; gap: 3px; padding: 6px;
+  border: 4px solid #C08A4E; border-top: 0; background: rgba(0, 0, 0, .25); border-radius: 0 0 6px 6px; }
+.gs-crate i { width: calc(33% - 2px); aspect-ratio: 1; border-radius: 3px; background: #C99B62; box-shadow: inset 0 0 0 2px #8A5A35; animation: drop .45s cubic-bezier(.3, .8, .4, 1.2) both; }
+@keyframes drop { from { transform: translateY(-60px); opacity: 0; } }
+/* the plate factory: the press stamps, finished plates line up on the belt */
+.gscene.fabrica { background: linear-gradient(#18262A, #10191C 68%); }
+.gs-press { position: absolute; left: 50%; top: 0; width: 34%; height: 44%; transform: translateX(-50%); background: linear-gradient(#5B6470, #3A414B); border-radius: 0 0 8px 8px; }
+.gs-press i { position: absolute; left: 20%; right: 20%; bottom: -16%; height: 20%; background: #8E98A6; border-radius: 3px; }
+.gs-belt { position: absolute; left: 0; right: 0; bottom: 12%; height: 16%; background: repeating-linear-gradient(90deg, #1E2328 0 22px, #2A3037 22px 26px); border-block: 3px solid #4A525C; }
+.gs-plates { position: absolute; left: 4%; right: 4%; bottom: 30%; display: flex; flex-direction: row-reverse; gap: 6px; }
+.gs-plates i { flex: 0 0 15%; height: 26px; border-radius: 4px; background: #F4F6F9; box-shadow: 0 0 0 2px #0B0D11; display: flex; overflow: hidden; animation: slide .6s ease-out both; }
+.gs-plates i b { width: 22%; background: #1F4FB5; color: #fff; font: 700 7px var(--cond); display: grid; place-items: end center; padding-bottom: 2px; }
+@keyframes slide { from { transform: translateX(-160%); opacity: 0; } }
+
+/* the track's answers: three lanes under their number boards; his vehicle, seen from behind, steers into one */
+.opts.gates { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin-top: auto; padding: 0; border-radius: 16px; overflow: hidden;
+  background: radial-gradient(60% 46% at 50% 100%, rgba(255, 255, 255, .16), transparent 70%), linear-gradient(#3A3F48, #30353D); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .06); }
+.opts.gates .opt { padding: 10px 6px 74px; align-self: stretch; place-items: start center; }
+.opts.gates .opt + .opt { border-left: 3px dashed rgba(255, 255, 255, .4); }
+.g-kart { --lane: 1; position: absolute; bottom: 8px; left: calc((var(--lane) + .5) * 33.333%); width: 26%; max-width: 110px; transform: translateX(-50%); pointer-events: none;
+  transition: left .28s ease-out, transform .5s cubic-bezier(.5, 0, .7, .4), opacity .5s; }
+.g-kart img { display: block; width: 100%; max-height: 58px; object-fit: contain; object-position: bottom; filter: drop-shadow(0 5px 4px rgba(0, 0, 0, .6)); }
+.g-kart.thru { transform: translate(-50%, -90px) scale(.55); opacity: 0; }
+.g-kart.bump { animation: bump .45s; }
+@keyframes bump { 25% { transform: translate(-50%, -14px) rotate(-6deg); } 50% { transform: translate(-50%, 0) rotate(5deg); } 75% { transform: translate(-50%, -4px) rotate(-2deg); } }
+.nl-car.side img { transform: none; }
+@media (prefers-reduced-motion: reduce) { .gs-car, .g-kart { transition: none; } .gscene.go .gs-dash, .gscene.go .gs-car img, .gs-crate i, .gs-plates i, .g-kart.bump { animation: none; } }
+@media (min-width: 700px) and (orientation: landscape) { .ride > .gscene { grid-column: 1; grid-row: 2; height: auto; margin: 4px 0 0; border-radius: 22px; } }

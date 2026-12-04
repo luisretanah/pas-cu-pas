@@ -16,12 +16,15 @@ scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
 const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(-3, 6, -2); scene.add(sun);
 const draco = new DRACOLoader(); draco.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/');
 const loader = new GLTFLoader(); loader.setDRACOLoader(draco);
-window.render = async id => {
-  const g = await loader.loadAsync(`../../models/${id}.glb`); scene.add(g.scene);
+// side: a plain side view, nose to the right (the picture that drives along the track in the games)
+window.render = async (id, side) => {
+  const g = await loader.loadAsync(id === 'f458' ? 'https://cdn.jsdelivr.net/gh/mrdoob/three.js@r160/examples/models/gltf/ferrari.glb' : `../../models/${id}.glb`); scene.add(g.scene);
   const box = new THREE.Box3().setFromObject(g.scene), c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());
   const d = Math.max(s.x, s.y, s.z);
   const cam = new THREE.PerspectiveCamera(24, W / H, 0.01, 100);
-  cam.position.set(c.x - d * 1.55, c.y + d * 0.55, c.z - d * 1.35); cam.lookAt(c.x, c.y - s.y * 0.05, c.z);
+  if (side === 'rear') { cam.position.set(c.x, c.y + d * 0.42, c.z + d * 3.2); cam.lookAt(c.x, c.y, c.z); }
+  else if (side) { cam.position.set(c.x + d * (side === 'flip' ? -3.2 : 3.2), c.y + d * 0.28, c.z); cam.lookAt(c.x, c.y, c.z); }
+  else { cam.position.set(c.x - d * 1.55, c.y + d * 0.55, c.z - d * 1.35); cam.lookAt(c.x, c.y - s.y * 0.05, c.z); }
   r.render(scene, cam); return r.domElement.toDataURL('image/png');
 };
 window.ok = true;
