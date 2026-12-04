@@ -136,7 +136,7 @@ async def main():
         await pg.goto(BASE); await pg.wait_for_selector('.stage3d.live', timeout=40000); await pg.wait_for_timeout(1200); await shot('01-home')
         # a fresh start: an empty garage and the first vehicle on the lift, three parts to fit
         S = await pg.evaluate('window.PCP.S')
-        assert S['garage'] == [] and S['proj'] == {'v': 'dacia1300', 'parts': []}, f"a fresh start: {S['garage']} {S['proj']}"
+        assert S['garage'] == [] and S['proj'] == {'v': 'kart', 'parts': []}, f"a fresh start: {S['garage']} {S['proj']}"
         assert S['mute'] is True, 'sound effects must be off on a fresh start'
         assert (await pg.get_attribute('#go', 'href')) == '#/lucru' and 'ROȚILE' in (await pg.inner_text('#go')).upper(), 'the workshop button should name the first part'
         # the first ride on each track finds his level: this walk answers everything alone, so it climbs
@@ -162,7 +162,7 @@ async def main():
         assert (await pg.evaluate('window.PCP.S.lv.scriere')) == 1, 'a level chosen by hand must stay'
         await pg.evaluate("() => { const S = window.PCP.S; S.lv.citire = 3; S.byHand = {}; }")
         # the workshop: each job is the work its part takes (the wheels are counted), and the job done puts the part on
-        for k, (part, sub) in enumerate([('roata', 'matematica'), ('motor', 'citire'), ('scaun', 'scriere')]):
+        for k, (part, sub) in enumerate([('roata', 'matematica'), ('motor', 'citire'), ('volan', 'scriere')]):
             await pg.goto(BASE + '#/'); await pg.wait_for_timeout(300); await pg.click('#go')
             await pg.wait_for_function('window.PCP.R && window.PCP.R.job')
             got = await pg.evaluate('[window.PCP.R.job, window.PCP.R.sub]')
@@ -171,19 +171,19 @@ async def main():
             await shot(f'03-job-end-{part}')
             S = await pg.evaluate('window.PCP.S')
             assert part in S['proj']['parts'], f'the part did not go on: {part} {S["proj"]}'
-        assert S['garage'] == ['dacia1300'] and S['car'] == 'dacia1300', f"the finished Dacia should be in his garage: {S['garage']}"
+        assert S['garage'] == ['kart'] and S['car'] == 'kart', f"the finished kart should be in his garage: {S['garage']}"
         # the next vehicle: he picks one of two, and it goes on the lift
         await pg.click('a[href="#/alege"]'); await pg.wait_for_selector('.card.pick')
         assert await pg.locator('.card.pick').count() == 2, 'he should choose between two vehicles'
         await shot('04-choose')
-        await pg.click('.card.pick[data-car="mustang"]'); await pg.wait_for_selector('#go')
+        await pg.click('.card.pick[data-car="quadzilla"]'); await pg.wait_for_selector('#go')
         S = await pg.evaluate('window.PCP.S')
-        assert S['proj'] == {'v': 'mustang', 'parts': []}, f"the chosen vehicle should be on the lift: {S['proj']}"
-        await pg.wait_for_function("id => window.G3D.has(id)", arg='mustang', timeout=60000); await pg.wait_for_timeout(600); await shot('04-shop-mustang')
+        assert S['proj'] == {'v': 'quadzilla', 'parts': []}, f"the chosen vehicle should be on the lift: {S['proj']}"
+        await pg.wait_for_function("id => window.G3D.has(id)", arg='quadzilla', timeout=60000); await pg.wait_for_timeout(600); await shot('04-shop-quad')
         # his garage: the vehicles he built, in 3D; the paint chips show where a car's panels take a colour, and only there
         await pg.evaluate("() => { const S = window.PCP.S; S.garage.push('bmwm3', 'f458'); localStorage.setItem('turbo:state', JSON.stringify(S)); }")
         await pg.goto(BASE + '#/garaj'); await pg.wait_for_timeout(400)
-        assert (await pg.evaluate('window.PCP.S.car')) == 'dacia1300' and not await pg.is_visible('#paints'), 'the Dacia should stand in the bay, without paint chips'
+        assert (await pg.evaluate('window.PCP.S.car')) == 'kart' and not await pg.is_visible('#paints'), 'the kart should stand in the bay, without paint chips'
         await pg.click('[data-mc="bmwm3"]'); await pg.wait_for_function("id => window.G3D.has(id)", arg='bmwm3', timeout=60000)
         mine = await pg.evaluate('window.PCP.S.paint')
         await pg.click('#paints button:nth-child(5)'); await pg.wait_for_timeout(200); S2 = await pg.evaluate('window.PCP.S')

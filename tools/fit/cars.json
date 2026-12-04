@@ -253,5 +253,61 @@
    "author": "SINNIK",
    "url": "https://sketchfab.com/3d-models/1989-lamborghini-countach-525b7214f99247758f6532e4e8f79605"
   }
+ },
+ "kart": {
+  "len": 1.82,
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "wheels": {
+   "all": "Rims|Tyre"
+  },
+  "tex": 512,
+  "tris": 40000,
+  "wheelTris": 3000,
+  "credit": {
+   "car": "IAME KA100 kart",
+   "title": "KA100 Go Kart (IAME)",
+   "author": "jessehuggan70",
+   "url": "https://sketchfab.com/3d-models/ka100-go-kart-iame-512f52e056b542b8822626e967c9f392"
+  }
+ },
+ "crf450": {
+  "len": 2.18,
+  "rot": [
+   0,
+   180,
+   0
+  ],
+  "wheels": {
+   "fl": "FRONT-WHEEL-DEF",
+   "rl": "REAR-WHEEL-DEF"
+  },
+  "tex": 512,
+  "tris": 60000,
+  "wheelTris": 10000,
+  "credit": {
+   "car": "Honda CRF 450",
+   "title": "(FREE) Honda CRF 450",
+   "author": "Jacobdesigns",
+   "url": "https://sketchfab.com/3d-models/free-honda-crf-450-c80f0e732e844580af412958c9d67315"
+  }
+ },
+ "quadzilla": {
+  "len": 1.85,
+  "rot": [
+   0,
+   90,
+   0
+  ],
+  "tris": 50000,
+  "credit": {
+   "car": "Suzuki Quadzilla 500",
+   "title": "Suzuki quadzilla 500",
+   "author": "Res1n",
+   "url": "https://sketchfab.com/3d-models/suzuki-quadzilla-500-2eb658cc24074f158e47395493bd6308"
+  }
  }
 }

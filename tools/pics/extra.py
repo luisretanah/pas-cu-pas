@@ -118,4 +118,5 @@ if __name__ == '__main__':
     elif sys.argv[1:2] == ['--credits']: credits()
     else:
         for e in json.load(open(LIST)):
+            if e.get('rendered'): continue   # its picture comes from its 3D model (render3d.py)
             if not sys.argv[1:] or e['id'] in sys.argv[1:]: build(e)

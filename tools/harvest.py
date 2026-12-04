@@ -49,7 +49,7 @@ HARVEST = r"""
   CARS.forEach(c => { carSay(c).forEach(add); add(`${carName(c)}.`); });
   ['Bine ai venit în garajul tău!', 'Apasă pe butonul roșu și pornim.', 'Etapă terminată!', 'Cursă perfectă! Ai făcut totul singur.', 'Mașină nouă în colecție!',
    'O câștigi dacă mai faci curse.', 'Uite răspunsul.', 'Ce ai citit? Alege imaginea.', 'Unde a ajuns mașina? Atinge numărul.', 'Rămâi pe traseu. Mai încearcă.',
-   'Mașina e gata! Ai construit-o tu.', 'Cursă terminată!', 'Încă puțin și primești o mașină nouă.', 'Ai trecut la un nivel nou.', 'Acum, o pauză.',
+   'Gata de drum! Ai construit totul tu.', 'Cursă terminată!', 'Încă puțin și primești o mașină nouă.', 'Ai trecut la un nivel nou.', 'Acum, o pauză.',
    'Ai condus mult azi. Fă o pauză mai lungă.', 'Citește numele piesei. Apoi apasă pe buton.', 'Ascultă din nou.', 'Așa vorbesc acum.', 'Bună! Eu sunt vocea care te ajută să înveți. Unu, doi, trei.'].forEach(add);
   for (let n = 0; n <= 100; n++) { add(String(n)); add(`${n}.`); }
   SENTENCES.forEach(x => x.t.split(' ').forEach(w => add(w.replace(/[.,!?]/g, ''))));

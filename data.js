@@ -215,11 +215,11 @@ const STATIONS = [
   { ro: 'Interiorul', en: 'The inside' }, { ro: 'Caroseria', en: 'The body' }, { ro: 'Luminile', en: 'The lights' },
 ];
 const PARTS = [
-  { id: 'sasiu', st: 0, w: 'șasiu', s: ['șa', 'siu'], the: 'șasiul', en: 'chassis', does: 'Șasiul este scheletul mașinii. El ține toate piesele.', q: 'Care piesă este scheletul mașinii?' },
-  { id: 'suspensie', st: 0, w: 'suspensie', s: ['sus', 'pen', 'si', 'e'], the: 'suspensia', en: 'suspension', does: 'Suspensia are arcuri. Cu ea, mașina trece lin peste gropi.', q: 'Care piesă are arcuri?' },
+  { id: 'sasiu', st: 0, w: 'șasiu', s: ['șa', 'siu'], the: 'șasiul', en: 'chassis', does: 'Șasiul este scheletul. El ține toate piesele.', q: 'Care piesă este scheletul?' },
+  { id: 'suspensie', st: 0, w: 'suspensie', s: ['sus', 'pen', 'si', 'e'], the: 'suspensia', en: 'suspension', does: 'Suspensia are arcuri. Cu ea, treci lin peste gropi.', q: 'Care piesă are arcuri?' },
   { id: 'frana', st: 0, w: 'frână', s: ['frâ', 'nă'], the: 'frânele', en: 'brake', does: 'Frânele opresc mașina.', q: 'Care piesă oprește mașina?' },
-  { id: 'roata', st: 0, w: 'roată', s: ['roa', 'tă'], the: 'roțile', en: 'wheel', does: 'Roțile se învârt și duc mașina pe drum.', q: 'Care piese se învârt pe drum?' },
-  { id: 'motor', st: 1, w: 'motor', s: ['mo', 'tor'], the: 'motorul', en: 'engine', does: 'Motorul dă putere. El învârte roțile.', q: 'Care piesă dă putere mașinii?' },
+  { id: 'roata', st: 0, w: 'roată', s: ['roa', 'tă'], the: 'roțile', en: 'wheel', does: 'Roțile se învârt și te duc pe drum.', q: 'Care piese se învârt pe drum?' },
+  { id: 'motor', st: 1, w: 'motor', s: ['mo', 'tor'], the: 'motorul', en: 'engine', does: 'Motorul dă putere. El învârte roțile.', q: 'Care piesă dă putere?' },
   { id: 'cutie', st: 1, w: 'cutie', s: ['cu', 'ti', 'e'], the: 'cutia de viteze', en: 'gearbox', does: 'Cutia de viteze schimbă vitezele: mai încet sau mai repede.', q: 'Care piesă schimbă vitezele?' },
   { id: 'esapament', st: 1, w: 'eșapament', s: ['e', 'șa', 'pa', 'ment'], the: 'eșapamentul', en: 'exhaust', does: 'Pe eșapament iese fumul de la motor.', q: 'Pe unde iese fumul de la motor?' },
   { id: 'radiator', st: 2, w: 'radiator', s: ['ra', 'di', 'a', 'tor'], the: 'radiatorul', en: 'radiator', does: 'Radiatorul răcește motorul.', q: 'Care piesă răcește motorul?' },
@@ -245,6 +245,10 @@ const CARS = [
   { id: 'bmw2002', g: 'bmw', name: 'BMW 2002 Turbo', year: 1973, eng: '4 cil. turbo', cp: 170 },
   { id: 'golf', g: 'vw', name: 'Volkswagen Golf GTI', year: 1976, eng: '4 cil.', cp: 110 },
   { id: 'dacia1300', g: 'ro', name: 'Dacia 1300', year: 1969, eng: '4 cil.', cp: 54 },
+  // the small vehicles he builds first; their picture is rendered from their 3D model (tools/pics/render3d.py)
+  { id: 'kart', g: 'it', name: 'Kart IAME KA100', year: 2014, eng: '1 cil.', cp: 22 },
+  { id: 'crf450', g: 'jp', name: 'Honda CRF450R', year: 2021, eng: '1 cil.', cp: 55 },
+  { id: 'quadzilla', g: 'jp', name: 'Suzuki LT500R Quadzilla', year: 1987, eng: '1 cil.', cp: 50 },
   { id: 'bmwm3', g: 'bmw', name: 'BMW M3 E30', year: 1986, eng: '4 cil.', cp: 195 },
   { id: 'beetle', g: 'vw', name: 'Volkswagen Broscuță', year: 1938, eng: '4 cil.', cp: 24 },
   { id: 'mustang', g: 'us', name: 'Ford Mustang', year: 1964, eng: 'V8', cp: 213 },
@@ -322,10 +326,13 @@ const JOB = {
   scaun: 'scriere', caroserie: 'scriere', geam: 'citire', stergator: 'scriere', far: 'citire', stop: 'citire',
 };
 // The vehicles he builds, in order, each a little bigger than the one before; every one mixes all three kinds of work.
-// The first has three parts, so he finishes it in his first sitting. All have a 3D model (models.js, or the Ferrari).
+// The first (a kart) has three parts, so he finishes it in his first sitting; then a dirt bike or a quad, then the cars. All have a 3D model (models.js, or the Ferrari).
 const LADDER = [
-  { id: 'dacia1300', parts: ['roata', 'motor', 'scaun'] },
-  { id: 'mini', parts: ['sasiu', 'roata', 'motor', 'volan'] },
+  { id: 'kart', parts: ['roata', 'motor', 'volan'] },
+  { id: 'crf450', parts: ['sasiu', 'roata', 'motor', 'esapament'] },
+  { id: 'quadzilla', parts: ['suspensie', 'roata', 'motor', 'scaun'] },
+  { id: 'dacia1300', parts: ['sasiu', 'roata', 'motor', 'scaun', 'far'] },
+  { id: 'mini', parts: ['sasiu', 'roata', 'motor', 'volan', 'caroserie'] },
   { id: 'mustang', parts: ['sasiu', 'roata', 'motor', 'esapament', 'far'] },
   { id: 'quattro', parts: ['suspensie', 'roata', 'motor', 'radiator', 'scaun', 'geam'] },
   { id: 'delta', parts: ['sasiu', 'frana', 'motor', 'baterie', 'volan', 'caroserie'] },

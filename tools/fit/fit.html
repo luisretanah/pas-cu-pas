@@ -270,7 +270,11 @@ window.build = async cfg => {
     if (cfg.drop && rx(cfg.drop).test(path)) return;
     const mats = Array.isArray(o.material) ? o.material : [o.material];
     if (cfg.dropMat && mats.every(m => rx(cfg.dropMat).test(m.name))) return;
-    const src = o.geometry, mirrored = o.matrixWorld.determinant() < 0;
+    let src = o.geometry; const mirrored = o.matrixWorld.determinant() < 0;
+    // a rigged model: its skinned pieces are baked in the pose they show, so they sit where the rest of the model is
+    if (o.isSkinnedMesh) { o.skeleton.update(); src = src.clone(); const pa = src.attributes.position, v = new THREE.Vector3();
+      for (let i = 0; i < pa.count; i++) { v.fromBufferAttribute(pa, i); o.applyBoneTransform(i, v); pa.setXYZ(i, v.x, v.y, v.z); }
+      src.deleteAttribute('skinIndex'); src.deleteAttribute('skinWeight'); if (src.attributes.normal) src.computeVertexNormals(); }
     const take = (tri, mat) => { const g = compact(src, tri); if (!g.index.count) return; g.applyMatrix4(o.matrixWorld); if (mirrored) flip(g); parts.push({ geo: g, mat, path }); };
     if (mats.length > 1 && src.groups.length) { const all = src.index ? src.index.array : Uint32Array.from({ length: src.attributes.position.count }, (_, i) => i); src.groups.forEach(gr => take(all.slice(gr.start, gr.start + gr.count), mats[gr.materialIndex])); }
     else take(null, mats[0]);

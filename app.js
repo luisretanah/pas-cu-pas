@@ -14,7 +14,7 @@ const STR = {
     citireSub: 'Litere, silabe, cuvinte', matematicaSub: 'Numere, adunare, scădere', scriereSub: 'Litere, cuvinte, propoziții', atelierSub: 'Construiește mașina, piesă cu piesă',
     home: 'Garaj', again: 'Încă o cursă', gotit: 'Am înțeles', listenAgain: 'Ascultă din nou', pickRace: 'Alege cursa', collection: 'Colecția mea',
     adults: 'Pentru adulți', hold: 'Ține apăsat', here: 'Aici', gas: 'Accelerează', clear: 'Șterge', clapWithMe: 'Bate cu mine', start: 'Pornește motorul', spin: 'Rotește cu degetul',
-    finished: 'Cursă terminată', newCar: 'Mașină nouă în colecție', nextCar: 'Următoarea mașină', carDone: 'Mașina e gata!', allCars: 'Ai toată colecția.',
+    finished: 'Cursă terminată', newCar: 'Mașină nouă în colecție', nextCar: 'Următoarea mașină', carDone: 'Gata de drum!', allCars: 'Ai toată colecția.',
     newLevel: 'Nivel nou', pause: 'Pauză', longBreak: 'Ai condus mult azi. Acum fă o pauză mai lungă.',
     newLetter: 'Literă nouă', learn: 'Învățăm ceva nou', workshop: 'Atelierul', whatRead: 'Ce ai citit?', where: 'Unde a ajuns?',
     noVoice: 'Nu găsesc o voce în limba română pe acest aparat.', loading: 'Se încarcă garajul',
@@ -25,7 +25,7 @@ const STR = {
     citireSub: 'Letters, syllables, words', matematicaSub: 'Counting, adding, taking away', scriereSub: 'Letters, words, sentences', atelierSub: 'Build the car, part by part',
     home: 'Garage', again: 'One more ride', gotit: 'Got it', listenAgain: 'Listen again', pickRace: 'Pick a race', collection: 'My collection',
     adults: 'For adults', hold: 'Press and hold', here: 'Here', gas: 'Throttle', clear: 'Clear', clapWithMe: 'Clap with me', start: 'Start the engine', spin: 'Spin it with a finger',
-    finished: 'Race finished', newCar: 'New car in the collection', nextCar: 'Next car', carDone: 'The car is ready!', allCars: 'You have the whole collection.',
+    finished: 'Race finished', newCar: 'New car in the collection', nextCar: 'Next car', carDone: 'Ready to ride!', allCars: 'You have the whole collection.',
     newLevel: 'New level', pause: 'Break', longBreak: 'You drove a lot today. Time for a longer break.',
     newLetter: 'New letter', learn: 'Something new', workshop: 'The workshop', whatRead: 'What did you read?', where: 'Where did it stop?',
     noVoice: 'No Romanian voice found on this device.', loading: 'Loading the garage',
@@ -71,7 +71,7 @@ const canPaint = id => id === 'f458' || !!(M3[id] && M3[id].paint);
 const paintOf = id => (id === 'f458' ? S.paint : S.paints[id] || null);
 // What is painted on the garage wall behind each car: the short name enthusiasts use.
 const TAGS = {
-  f458: '458', bmw2002: '2002', golf: 'GTI', dacia1300: '1300', bmwm3: 'M3', beetle: 'BEETLE', mustang: 'MUSTANG', quattro: 'QUATTRO', rx7: 'RX-7', p911: '911', mini: 'MINI',
+  f458: '458', bmw2002: '2002', golf: 'GTI', dacia1300: '1300', kart: 'KART', crf450: 'CRF', quadzilla: 'QUAD', bmwm3: 'M3', beetle: 'BEETLE', mustang: 'MUSTANG', quattro: 'QUATTRO', rx7: 'RX-7', p911: '911', mini: 'MINI',
   delta: 'DELTA', bmwcsl: 'CSL', gtr34: 'GT-R', fiat500: '500', evo2: 'EVO II', countach: 'COUNTACH', aro: '240', auditt: 'TT', corvette: 'CORVETTE', p944: '944', p205: '205', nsx: 'NSX',
   bmwm3e36: 'M3', isetta: 'ISETTA', charger: 'R/T', rs2: 'RS2', testarossa: 'TESTAROSSA', ds: 'DS', supra: 'SUPRA', pagoda: '280 SL', bmwm1: 'M1', escort: 'COSWORTH', p356: '356',
   impreza: '22B', delorean: 'DMC-12', bmwm5e28: 'M5', etype: 'E-TYPE', r5turbo: '5 TURBO', sportquattro: 'QUATTRO', diablo: 'DIABLO', giulia: 'GTA', bmwm3e46: 'M3', e500: '500 E',
@@ -904,7 +904,7 @@ function finishRide() {
   R.items = []; R.i = 0; R.endDraw = draw;
   draw();
   if (work && carDone) { S.build.parts = []; save(); } // the next workshop ride starts a new car
-  const head = carDone ? 'Mașina e gata! Ai construit-o tu.' : job ? `Am montat ${PT[job].the}.` : work && stDone ? 'Etapă terminată!' : perfect ? 'Cursă perfectă! Ai făcut totul singur.' : 'Cursă terminată!';
+  const head = carDone ? 'Gata de drum! Ai construit totul tu.' : job ? `Am montat ${PT[job].the}.` : work && stDone ? 'Etapă terminată!' : perfect ? 'Cursă perfectă! Ai făcut totul singur.' : 'Cursă terminată!';
   speakSeq([head, built ? carSay(built)[0] : '', up ? 'Ai trecut la un nivel nou.' : '', 'Acum, o pauză.', many ? 'Ai condus mult azi. Fă o pauză mai lungă.' : br.ro]);
 }
 

@@ -217,6 +217,8 @@ function setCar(id, dir = 0, tag) {
       else { prev.visible = false; prev.position.x = 0; }
     }
     idleAt = performance.now() + 1200; setLive(); applyBuild();
+    // a kart or a bike is half a car long: the lift camera comes closer, so it fills the picture like a car does
+    if (next && is3d(next)) { const L = new THREE.Box3().setFromObject(next).getSize(new THREE.Vector3()).z; const k = THREE.MathUtils.clamp(L / 4.4, 0.55, 1); if (Math.abs(k - sizeK) > 0.01) { sizeK = k; fit(); } }
   };
   if (MODELS[id]) return place(car);
   if (M3D[id]) {
@@ -455,7 +457,7 @@ function dropModel(id) {
 }
 
 /* ---------- camera per place ---------- */
-let R = 8, view = null; // view: a camera move in progress { th, ph, r, until }
+let R = 8, sizeK = 1, view = null; // view: a camera move in progress { th, ph, r, until }
 const HOME = [2.36, 1.24];
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 // In the garage the camera stays put and the car turns: spin is its angle, SPIN0 nose towards him and to the right, SIDE the side view.
@@ -483,7 +485,7 @@ function fit() {
     controls.target.set(0, 0.5, 0);
     camera.position.set(0.15, 0.8, R); camera.lookAt(0, 0.5, 0);
   } else {
-    controls.target.set(0, 0.5 + carY, 0);
+    R *= sizeK; controls.target.set(0, 0.35 + 0.15 * sizeK + carY, 0);
     camera.position.sub(controls.target).setLength(R).add(controls.target);
   }
   controls.update();
@@ -610,7 +612,7 @@ function fitPart(have, all, id) {
 function lower() {
   return new Promise(res => {
     const y0 = carY, t0 = performance.now();
-    const step = now => { const k = Math.min(1, (now - t0) / 1600), e = k * k * (3 - 2 * k); carY = y0 * (1 - e); setLift(); controls.target.y = 0.5 + carY; if (k < 1) requestAnimationFrame(step); else res(); };
+    const step = now => { const k = Math.min(1, (now - t0) / 1600), e = k * k * (3 - 2 * k); carY = y0 * (1 - e); setLift(); controls.target.y = 0.35 + 0.15 * sizeK + carY; if (k < 1) requestAnimationFrame(step); else res(); };
     requestAnimationFrame(step);
   });
 }

@@ -12,6 +12,7 @@ A 9-year-old Romanian-speaking boy, behind in reading, writing and arithmetic, w
 - **5.1 (2026-12-03):** sound effects off by default.
 - **6.0 (2026-12-03):** the garage is a place (pit box), his cars switch with arrows, a swipe or the row under the bay; the ride drives past the same wall.
 - **6.1 (2026-12-04):** ten cars turn in 3D; a played-through panel of 100 imagined children (`tools/panel`) showed where the quiet app left a child without knowing what a task asks and where one tap decided his level, and both were rebuilt. See "Version 6.1" below.
+- **7.1 (2026-12-04):** the small vehicles come first (Luis: yes to downloading them): a kart (IAME KA100, three parts), then he picks a dirt bike (Honda CRF450R) or a quad (Suzuki LT500R Quadzilla), then the cars from the Dacia up. Their pictures are rendered from their own 3D models (`tools/pics/render3d.py`); the lift camera comes closer for a small vehicle; part texts no longer say "the car". See "Version 7.0".
 - **7.0 (2026-12-04):** Luis: the app had the pieces but no logic ("what is Start?"). Rebuilt around one loop, his own workshop, with the method taken from the research rather than from his ideas (he asked us to think as a centre for children with learning difficulties would). See "Version 7.0" below.
 
 ## Version 7.0: his own workshop (2026-12-04)
@@ -22,7 +23,7 @@ One loop, nothing random. A vehicle stands on the lift as an x-ray of itself. Ev
 - For the adult or teacher: where he is in the workshop, what he built, and the letter levels list their letters, so a level can be matched to his class.
 - First vehicle kept short: its jobs are four tasks and skip the part's own task, so a first sitting can end with the Dacia in his garage.
 - Panel of 100 imagined children (tools/panel), 6.1 against 7.0: lost (did not know what was asked in more than four tasks of ten) 16 against 9; finished a vehicle in the first sitting 30 (new measure); second sitting 66, third 51 against 64 in 6.1. Coming back on the third day is the number to watch: the loop has to pull him back to a half-built vehicle.
-- Next: smaller vehicles first (pit bike, quad, kart; the models wait for Luis's OK to download); number jobs framed in the workshop (bolts, litres, tyre pressure) instead of loose counting; the number road showing his vehicle; placement still puts many math levels two or more too low (39 of 74 imagined children).
+- 7.1: the small vehicles are in (kart, dirt bike, quad: CC BY Sketchfab models, credits in models/credits.html; the fitter now bakes rigged models in their pose, the bike was one). Next: number jobs framed in the workshop (bolts, litres, tyre pressure) instead of loose counting; the number road showing his vehicle; placement still puts many math levels two or more too low (39 of 74 imagined children).
 
 ## What the app is
 A game that teaches, and that makes him read. The voice is help and confirmation, not a way around the text (see "He reads first").

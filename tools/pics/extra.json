@@ -1332,5 +1332,38 @@
   "mirrored": false,
   "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/77/Porsche_911_GT3_RS_-_Flickr_-_exfordy.jpg/1280px-Porsche_911_GT3_RS_-_Flickr_-_exfordy.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "width": 3888
+ },
+ {
+  "set": "cars",
+  "id": "kart",
+  "label": "Collection: Kart IAME KA100",
+  "title": "Rendered from the 3D model \"KA100 Go Kart (IAME)\"",
+  "author": "jessehuggan70",
+  "license": "CC BY 4.0",
+  "page": "https://sketchfab.com/3d-models/ka100-go-kart-iame-512f52e056b542b8822626e967c9f392",
+  "mirrored": false,
+  "rendered": true
+ },
+ {
+  "set": "cars",
+  "id": "crf450",
+  "label": "Collection: Honda CRF450R",
+  "title": "Rendered from the 3D model \"(FREE) Honda CRF 450\"",
+  "author": "Jacobdesigns",
+  "license": "CC BY 4.0",
+  "page": "https://sketchfab.com/3d-models/free-honda-crf-450-c80f0e732e844580af412958c9d67315",
+  "mirrored": false,
+  "rendered": true
+ },
+ {
+  "set": "cars",
+  "id": "quadzilla",
+  "label": "Collection: Suzuki LT500R Quadzilla",
+  "title": "Rendered from the 3D model \"Suzuki quadzilla 500\"",
+  "author": "Res1n",
+  "license": "CC BY 4.0",
+  "page": "https://sketchfab.com/3d-models/suzuki-quadzilla-500-2eb658cc24074f158e47395493bd6308",
+  "mirrored": false,
+  "rendered": true
  }
 ]
