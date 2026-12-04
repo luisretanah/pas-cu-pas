@@ -770,3 +770,10 @@ body::before {
   .go-btn.job b { font-size: 42px; } .go-btn.job .ptile.ring { width: 72px; height: 72px; }
 }
 .k-end .actions.stack { flex-direction: column; } .k-end .actions.stack .btn { width: 100%; justify-content: center; }
+
+/* 7.0 stage B: a syllable can be tapped for help; after two misses the answer waits for his own tap */
+.word-big .syl[data-say] { cursor: pointer; border-radius: 8px; transition: background .15s; }
+.word-big .syl[data-say]:active { background: rgba(255, 255, 255, .12); }
+.opt.tapme { animation: tapme 1.4s ease-in-out infinite; }
+@keyframes tapme { 0%, 100% { box-shadow: 0 0 0 3px var(--gold); } 50% { box-shadow: 0 0 0 7px rgba(245, 197, 66, .35), 0 0 22px rgba(245, 197, 66, .4); } }
+@media (prefers-reduced-motion: reduce) { .opt.tapme { animation: none; box-shadow: 0 0 0 4px var(--gold); } }

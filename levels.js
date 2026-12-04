@@ -20,7 +20,8 @@ const pic = (e, big) => { const p = photos(e);
   return `<span class="pic${big ? ' big' : ''}${p.length ? ' photo' + (p.length > 1 ? ' duo' : '') : ''}">${p.length ? p.join('') : e}</span>`; };
 const glyph = l => `<span class="glyph">${esc(up(l))}<span class="lo">${esc(l)}</span></span>`;
 const num = n => `<span class="num">${n}</span>`;
-const sylls = s => `<span class="word-big${s.join('').length >= 8 ? ' long' : ''}">${s.map(x => `<span class="syl">${esc(x)}</span>`).join('<span class="dash">-</span>')}</span>`;
+// a word to read, syllable by syllable; a tap on a syllable says it (help he asks for)
+const sylls = s => `<span class="word-big${s.join('').length >= 8 ? ' long' : ''}">${s.map(x => `<span class="syl" data-say="${esc(x)}">${esc(x)}</span>`).join('<span class="dash">-</span>')}</span>`;
 function objs(n, e, opts = {}) {
   let h = '';
   for (let i = 0; i < n; i++) h += `<button type="button" class="obj${opts.gone && i >= n - opts.gone ? ' gone' : ''}" aria-label="${i + 1}">${photo(e.replace(/\uFE0F/g, '')) || e}</button>`;
@@ -418,13 +419,13 @@ function workTypes() {
   return t;
 }
 const partOpts = (x, pool) => shuffle([x, ...sample(pool.filter(y => y.id !== x.id), 2)]).map(y => ({ id: y.id, html: partPic(y.id) }));
-function workTask(k, n) {
+function workTask(k, n, force) {
   const x = PARTS[k], later = PARTS.slice(k + 1), others = PARTS.filter(y => y.id !== x.id);
   // wrong answers come from the same stations first, so he cannot rule them out by where they go
   const near = others.filter(y => Math.abs(y.st - x.st) <= 1), pool = near.length >= 2 ? near : others;
   const base = { part: x.id, key: `work:${x.id}`, lv: 'work', sub: 'atelier', after: `Am montat ${x.the}.` };
   const types = workTypes();
-  let type = n % 3 === 2 && later.length >= 2 ? 'order' : types[(k + n + S.build.done) % types.length];
+  let type = force || (n % 3 === 2 && later.length >= 2 ? 'order' : types[(k + n + S.build.done) % types.length]);
   if ((type === 'crates' || type === 'syl' || type === 'road') && x.s.length < 2) type = S.lv.citire >= 2 ? 'label' : types[0];
   if (type === 'order') {
     const txt = S.lv.citire >= 4; // once he reads words, the answers are the written names
@@ -462,6 +463,17 @@ function funcTask(x, pool) {
     stage: sentence(x.q), opts: partOpts(x, pool), ans: x.id, help: x.q, after: x.does, reveal: x.does };
   return { kind: 'choice', hear: true, key: `workq:${x.id}`, lv: 'work', sub: 'atelier', say: x.q, cap: say(x.q, `What does it do? (${x.en})`),
     stage: '', opts: partOpts(x, pool), ans: x.id, after: x.does, reveal: x.does };
+}
+// Turbo 7: a job opens with its part. The work card the first two times he meets the part, then the part's own task:
+// a reading job reads its name (the form grows with his reading level), a writing job puts the name together from
+// syllables (or finds its first letter while he is still on letters). Number jobs go straight to their lesson.
+function jobLead(p) {
+  const x = PT[p], k = PARTS.indexOf(x), out = [], r = S.lv.citire, w = S.lv.scriere, two = x.s.length > 1;
+  if (((S.partSeen || {})[p] || 0) < 2) out.push(meetCard(x));
+  const type = JOB[p] === 'scriere' ? (w >= 3 && two ? 'crates' : r < 5 ? 'letter' : 'label')
+    : JOB[p] === 'citire' ? (r >= 4 ? (two ? pick(['road', 'name']) : 'name') : r >= 2 && two ? pick(['label', 'syl']) : 'label') : null;
+  if (type) out.push(Object.assign(workTask(k, 0, type), { part: null, after: `${cap1(x.w)}.`, lead: true }));
+  return out;
 }
 // One workshop session is one station: its parts, then one or two questions about what they do.
 function workRound() {

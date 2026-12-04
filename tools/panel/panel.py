@@ -66,6 +66,7 @@ SETUP = """(P) => {
 STATE = """() => {
   const PC = window.PCP, R = PC && PC.R;
   if (document.querySelector('.end')) return { end: true, won: !!document.querySelector('.reward.won'), up: !!document.querySelector('.end .lvl'), long: (PC.S.rides || 0) };
+  if (R && R.fixing) { const f = document.querySelector('.opt.tapme'); if (f) f.click(); return { wait: true }; } // the answer was shown: he taps it
   if (!R || !R.items || !R.items.length) return { wait: true };
   const it = R.items[R.i]; if (!it || R.locked) return { wait: true };
   const task = document.querySelector('#task'); if (!task || !task.children.length) return { wait: true };

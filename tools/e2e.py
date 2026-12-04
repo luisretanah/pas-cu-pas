@@ -63,6 +63,7 @@ async () => {
   const q = s => document.querySelector(s), qa = s => [...document.querySelectorAll(s)];
   if (!R || !R.items || !R.items.length) return 'none';
   const it = R.items[R.i]; if (!it) return 'none';
+  if (R.fixing) { const f = q('.opt.tapme'); if (f) { f.click(); return 'fix:' + it.kind; } }
   if (R.locked) return 'busy';
   // a listening task waits until it was heard: the voice that speaks by itself opens it; in the quiet app he taps the speaker
   if (R.gate) { if (P.S.talk !== 'auto') { const sp = q('#sayBtn'); if (sp) sp.click(); } return 'busy'; }
