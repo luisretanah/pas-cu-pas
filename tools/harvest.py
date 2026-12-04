@@ -11,6 +11,7 @@ HARVEST = r"""
   const out = new Set(), add = x => { if (x && typeof x === 'string') out.add(x.replace(/\s+/g, ' ').trim()); };
   const take = it => {
     if (!it) return;
+    if (it.fab) take(it.fab); // the plate factory's own words for the same task
     ['say', 'reveal', 'help', 'after', 'before'].forEach(k => add(it[k]));
     (it.lines || []).forEach(l => add(l.ro || l));
     if (it.kind === 'road') {
@@ -48,7 +49,7 @@ HARVEST = r"""
   PAINTS.forEach(p => add(p[1]));
   CARS.forEach(c => { carSay(c).forEach(add); add(`${carName(c)}.`); });
   ['Bine ai venit în garajul tău!', 'Apasă pe butonul roșu și pornim.', 'Etapă terminată!', 'Cursă perfectă! Ai făcut totul singur.', 'Mașină nouă în colecție!',
-   'O câștigi dacă mai faci curse.', 'Uite răspunsul.', 'Ce ai citit? Alege imaginea.', 'Unde a ajuns mașina? Atinge numărul.', 'Rămâi pe traseu. Mai încearcă.',
+   'O câștigi dacă mai faci curse.', 'Uite răspunsul.', 'Ce ai citit? Alege imaginea.', 'Unde ai ajuns? Atinge numărul.', 'Alege un joc.', 'Pe pistă. Pornim!', 'Magazinul de piese. Citim comanda.', 'Fabrica de plăcuțe. Scriem.', 'Rămâi pe traseu. Mai încearcă.',
    'Gata de drum! Ai construit totul tu.', 'Cursă terminată!', 'Încă puțin și primești o mașină nouă.', 'Ai trecut la un nivel nou.', 'Acum, o pauză.',
    'Ai condus mult azi. Fă o pauză mai lungă.', 'Citește numele piesei. Apoi apasă pe buton.', 'Ascultă din nou.', 'Așa vorbesc acum.', 'Bună! Eu sunt vocea care te ajută să înveți. Unu, doi, trei.'].forEach(add);
   for (let n = 0; n <= 100; n++) { add(String(n)); add(`${n}.`); }

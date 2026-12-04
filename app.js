@@ -18,7 +18,7 @@ const STR = {
     newLevel: 'Nivel nou', pause: 'Pauză', longBreak: 'Ai condus mult azi. Acum fă o pauză mai lungă.',
     newLetter: 'Literă nouă', learn: 'Învățăm ceva nou', workshop: 'Atelierul', whatRead: 'Ce ai citit?', where: 'Unde a ajuns?',
     noVoice: 'Nu găsesc o voce în limba română pe acest aparat.', loading: 'Se încarcă garajul',
-    go: 'Start', g_pista: 'Pista', g_magazin: 'Magazinul', g_fabrica: 'Fabrica', fitThe: 'Montează', myGarage: 'Garajul meu', pickNext: 'Ce construim acum?', partOn: 'Piesă montată', shop: 'Atelierul', toShop: 'La atelier', allBuilt: 'Ai construit toate mașinile.', newPart: 'Piesă nouă', perfect: 'Cursă perfectă', stationDone: 'Etapă terminată', tapCar: 'Atinge mașina', garage: 'Garaj', next: 'Mai departe', iRead: 'Am citit', yours: 'E a ta', want: 'Pe aceasta o vreau', drive: 'Pe aceasta o conduc', allCars: 'Toate', prevCar: 'Mașina dinainte', nextCar: 'Mașina următoare', target: 'Următoarea ta mașină', listen: 'Ascultă',
+    go: 'Start', honk: 'Claxon', done: 'Gata', g_pista: 'Pista', g_magazin: 'Magazinul', g_fabrica: 'Fabrica', fitThe: 'Montează', myGarage: 'Garajul meu', pickNext: 'Ce construim acum?', partOn: 'Piesă montată', shop: 'Atelierul', toShop: 'La atelier', allBuilt: 'Ai construit toate mașinile.', newPart: 'Piesă nouă', perfect: 'Cursă perfectă', stationDone: 'Etapă terminată', tapCar: 'Atinge mașina', garage: 'Garaj', next: 'Mai departe', iRead: 'Am citit', yours: 'E a ta', want: 'Pe aceasta o vreau', drive: 'Pe aceasta o conduc', allCars: 'Toate', prevCar: 'Mașina dinainte', nextCar: 'Mașina următoare', target: 'Următoarea ta mașină', listen: 'Ascultă',
   },
   en: {
     citire: 'Reading', matematica: 'Numbers', scriere: 'Writing', atelier: 'The workshop',
@@ -29,7 +29,7 @@ const STR = {
     newLevel: 'New level', pause: 'Break', longBreak: 'You drove a lot today. Time for a longer break.',
     newLetter: 'New letter', learn: 'Something new', workshop: 'The workshop', whatRead: 'What did you read?', where: 'Where did it stop?',
     noVoice: 'No Romanian voice found on this device.', loading: 'Loading the garage',
-    go: 'Start', g_pista: 'The track', g_magazin: 'The shop', g_fabrica: 'The factory', fitThe: 'Fit the', myGarage: 'My garage', pickNext: 'What do we build next?', partOn: 'Part fitted', shop: 'The workshop', toShop: 'To the workshop', allBuilt: 'You have built every car.', newPart: 'New part', perfect: 'Perfect ride', stationDone: 'Stage finished', tapCar: 'Tap the car', garage: 'Garage', next: 'Next', iRead: 'I read it', yours: 'It is yours', want: 'I want this one', drive: 'I drive this one', allCars: 'All', prevCar: 'Previous car', nextCar: 'Next car', target: 'Your next car', listen: 'Listen',
+    go: 'Start', honk: 'Horn', done: 'Done', g_pista: 'The track', g_magazin: 'The shop', g_fabrica: 'The factory', fitThe: 'Fit the', myGarage: 'My garage', pickNext: 'What do we build next?', partOn: 'Part fitted', shop: 'The workshop', toShop: 'To the workshop', allBuilt: 'You have built every car.', newPart: 'New part', perfect: 'Perfect ride', stationDone: 'Stage finished', tapCar: 'Tap the car', garage: 'Garage', next: 'Next', iRead: 'I read it', yours: 'It is yours', want: 'I want this one', drive: 'I drive this one', allCars: 'All', prevCar: 'Previous car', nextCar: 'Next car', target: 'Your next car', listen: 'Listen',
   },
 };
 const t = k => STR[L()][k] ?? STR.ro[k];
@@ -340,7 +340,7 @@ function holdToOpen(btn, fn) {
 /* ---------- the workshop (home): the vehicle on the lift and the next job ---------- */
 let greeted = false;
 function renderHome() {
-  R = null; document.body.dataset.sub = '';
+  R = null; document.body.dataset.sub = ''; document.body.dataset.game = '';
   if (!S.proj || projDone()) return renderChoose();
   const v = carOf(S.proj.v), [b, m] = carParts(v), games = ['pista', 'magazin', 'fabrica'].filter(gamePart);
   view.innerHTML = `
@@ -483,7 +483,7 @@ function startRide(sub, job = null) {
   R = { sub, work, job, game, items: work ? workRound() : [...lead, ...(probe || pickRound(sub, Math.max(3, size - pre - lead.length)))], i: 0, pre, lead: lead.length, size: Math.max(3, size - lead.length), requeued: new Set(), done: [], res: {}, pr: {} };
   if (work) R.station = PARTS[Math.min(S.build.parts.length, PARTS.length - 1)].st;
   const my = R;
-  document.body.dataset.sub = sub;
+  document.body.dataset.sub = sub; document.body.dataset.game = game || '';
   view.innerHTML = `<div class="ride${work ? ' work' : ''}${job ? ' job' : ''}${game ? ` game g-${game}` : ''}">
     <header class="rtop"><a class="icon-btn" href="#/" aria-label="${t('home')}">${I.back}</a>${game ? `<span class="r-title job"><span data-t="g_${game}">${t('g_' + game)}</span>${partTile(job)}</span>` : `<span class="r-title" data-t="${sub}">${t(sub)}</span>`}${langPill()}</header>
     ${game ? gameScene(game) : `<div class="stage3d ${lift ? 'lift' : 'strip'}" id="st3" aria-hidden="true">${fallbackCar(work ? null : job ? carOf(S.proj.v) : myCar())}
@@ -563,10 +563,11 @@ function renderCard() {
   clearIdle(); hideFb();
   if (!R) return;
   if (R.i >= R.items.length) return finishRide();
-  const it = cur(); R.tries = 0; R.locked = false; R.idleUsed = false; R.autoTrace = null; R.helped = false; R.gate = listens(it); R.gateTaps = 0;
+  const it = cur(); if (R.game === 'fabrica' && it.fab) { Object.assign(it, it.fab); delete it.fab; }
+  R.tries = 0; R.locked = false; R.idleUsed = false; R.autoTrace = null; R.helped = false; R.gate = listens(it); R.gateTaps = 0;
   const task = $('#task'); task.className = `task k-${it.kind}${it.stage || it.kind !== 'choice' ? '' : ' bare'}`;
   if (it.kind !== 'teach' && it.kind !== 'meet') { R.auto = autoFor(it); R.autoIt = it; }
-  ({ teach: renderTeach, meet: renderMeet, choice: renderChoice, road: renderRoad, line: renderLine, build: renderBuild, trace: renderTrace })[it.kind](it);
+  ({ teach: renderTeach, meet: renderMeet, choice: renderChoice, road: renderRoad, line: renderLine, build: renderBuild, trace: renderTrace, horn: renderHorn })[it.kind](it);
   footFade();
   if (it.kind === 'teach' || it.kind === 'meet') return;
   if (R.work && it.part) G3.call('focus', it.part);
@@ -707,7 +708,27 @@ function choose(btn, it, before) {
   tryAgain(it);
 }
 async function playClaps(sylls, loud) {
-  for (const s of sylls) { if (!R) return; SFX.clap(loud); bounce($('.stage .pic')); await (loud ? asked(() => speak(s, 0.9)) : speak(s, 0.9)); await sleep(180); }
+  const horn = R && R.game === 'fabrica', hb = $('#hbeats'); if (horn && hb) hb.innerHTML = '';
+  for (const s of sylls) { if (!R) return; if (horn) { SFX.horn(true); if (hb) hb.insertAdjacentHTML('beforeend', '<i class="on"></i>'); } else SFX.clap(loud); bounce($('.stage .pic')); await (loud ? asked(() => speak(s, 0.9)) : speak(s, 0.9)); await sleep(180); }
+}
+
+/* horn: in the plate factory he honks once for each syllable of the word, then presses Gata */
+const HORN = '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="none" stroke="currentColor" stroke-width="5"/><path d="M32 3v19M5 40l20-6M59 40l-20-6" stroke="currentColor" stroke-width="5"/><circle cx="32" cy="32" r="11" fill="currentColor"/></svg>';
+function renderHorn(it) {
+  R.honks = 0;
+  $('#task').innerHTML = `${promptRow(it)}<div class="stage">${it.stage}</div>
+    <div class="horn-box"><span class="beats big" id="hbeats" aria-hidden="true"></span><button type="button" class="horn" id="horn" aria-label="${t('honk')}">${HORN}</button></div>
+    <div class="t-actions"><button type="button" class="btn ghost" id="hclr"><span data-t="clear">${t('clear')}</span></button><button type="button" class="btn primary" id="hok" disabled><span data-t="done">${t('done')}</span></button></div>`;
+  const draw = () => { $('#hbeats').innerHTML = '<i class="on"></i>'.repeat(R.honks); $('#hok').disabled = !R.honks; };
+  $('#horn').onclick = () => { if (R.locked || R.honks >= 6) return; kick(); R.honks++; SFX.horn(true); bounce($('.stage .pic')); const h = $('#horn'); h.classList.remove('hit'); void h.offsetWidth; h.classList.add('hit'); draw(); };
+  $('#hclr').onclick = () => { if (R.locked) return; kick(); R.honks = 0; draw(); };
+  $('#hok').onclick = () => {
+    if (R.locked || !R.honks) return; kick();
+    if (String(R.honks) === String(it.ans)) { $('#hbeats').classList.add('good'); return success(it); }
+    R.honks = 0; draw(); $('#hbeats').classList.remove('good');
+    if (R.tries >= 1) { R.tries++; SFX.soft(); return reveal(it); }
+    tryAgain(it);
+  };
 }
 
 /* road: read the word piece by piece; what has been read stays lit (cumulative blending) */
@@ -799,7 +820,8 @@ function renderBuild(it) {
       const end = starts[g + 1] ?? it.target.length;
       html += `<span class="sgroup">${R.slots.slice(s, end).map((ti, j) => { const k = s + j; return `<button type="button" class="slot${ti != null ? ' filled' : ''}${R.fixed[k] ? ' fixed' : ''}" data-k="${k}">${ti != null ? esc(it.tiles[ti]) : ''}</button>`; }).join('')}</span>`;
     });
-    $('#build').innerHTML = `<div class="trailer${it.words ? ' words' : ''}${it.letters ? ' letters' : ''}${!it.words && !it.letters && it.target.length >= 5 ? ' many' : ''}"><div class="slots">${html}</div><div class="axle" aria-hidden="true"><i></i><i></i></div></div>
+    const plate = R.game === 'fabrica';
+    $('#build').innerHTML = `<div class="trailer${plate ? ' numplate' : ''}${it.words ? ' words' : ''}${it.letters ? ' letters' : ''}${!it.words && !it.letters && it.target.length >= 5 ? ' many' : ''}">${plate ? '<i class="eu" aria-hidden="true">RO</i>' : ''}<div class="slots">${html}</div>${plate ? '' : '<div class="axle" aria-hidden="true"><i></i><i></i></div>'}</div>
       <div class="tiles${it.words ? ' words' : ''}">${it.tiles.map((x, k) => `<button type="button" class="tile${used.has(k) ? ' used' : ''}" data-ti="${k}" ${used.has(k) ? 'tabindex="-1" aria-hidden="true"' : ''}>${esc(x)}</button>`).join('')}</div>`;
     $$('.tile').forEach(b => b.onclick = () => {
       if (R.locked) return; kick(); const k = +b.dataset.ti; if (used.has(k)) return;
@@ -831,7 +853,7 @@ function checkBuild(it, draw) {
 
 /* trace: ride the motorcycle along the mud trail of the letter */
 async function renderTrace(it) {
-  $('#task').innerHTML = `${promptRow(it)}<div class="trace" id="trace"><canvas id="cv" aria-label="${esc(it.glyph)}"></canvas><span class="atv" id="atv" aria-hidden="true">${veh('atv', '#F2A93B')}</span></div>
+  $('#task').innerHTML = `${promptRow(it)}<div class="trace" id="trace"><canvas id="cv" aria-label="${esc(it.glyph)}"></canvas><span class="atv${R.game === 'fabrica' ? ' spray' : ''}" id="atv" aria-hidden="true">${R.game === 'fabrica' ? '<i class="gun"></i>' : veh('atv', '#F2A93B')}</span></div>
     <div class="t-actions"><button type="button" class="btn ghost" id="clr"><span data-t="clear">${t('clear')}</span></button></div>`;
   const wide = innerWidth >= 700, side = wide && innerWidth > innerHeight; // a tablet has room for a larger letter
   const cv = $('#cv'), size = Math.min(wide ? 440 : 340, $('#task').clientWidth - 24, Math.round(innerHeight * (side ? 0.5 : 0.42))), dpr = window.devicePixelRatio || 1;
@@ -946,7 +968,7 @@ function gameStep() {
   gs.style.setProperty('--k', Math.min(1, R.i / Math.max(1, R.items.length)));
   if (R.game === 'pista') { gs.classList.remove('go'); void gs.offsetWidth; gs.classList.add('go'); SFX.rev(); }
   if (R.game === 'magazin') { const c = $('#crate'); if (c && R.done.length > c.children.length) { c.insertAdjacentHTML('beforeend', '<i></i>'); SFX.pop(); } }
-  if (R.game === 'fabrica') { const c = $('#plates'); if (c && R.done.length > c.children.length) { c.insertAdjacentHTML('beforeend', '<i><b>RO</b></i>'); SFX.clunk(); } }
+  if (R.game === 'fabrica') { const c = $('#plates'); if (c && R.done.length > c.children.length) { gs.classList.remove('stamp'); void gs.offsetWidth; gs.classList.add('stamp'); setTimeout(() => { if (c.isConnected) c.insertAdjacentHTML('beforeend', '<i><b>RO</b></i>'); }, reduceMotion ? 0 : 260); SFX.clunk(); } }
 }
 // The parts shop: the order slip on the counter is what he reads; the shelf holds the items; the crate takes the one he
 // carries over. A tap sends it flying there, so a child who does not drag is never stuck.

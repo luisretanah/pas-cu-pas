@@ -197,11 +197,13 @@ const beats = (k, big) => `<span class="beats${big ? ' big' : ''}">${'<i></i>'.r
 function traceTask(g, l, big) {
   const x = LT[l], size = big ? 'mare' : 'mică';
   return { kind: 'trace', hear: true, glyph: g, say: `Condu motocicleta pe litera ${LETTER_NAME_SAY(l)} ${size}. ${cap1(LETTER_NAME_SAY(l))}, ca în ${x.w}.`,
-    cap: big ? say('Condu motocicleta pe literă.', 'Ride the motorcycle along the letter.') : say('Condu motocicleta pe litera mică.', 'Ride the motorcycle along the small letter.'), reveal: '' };
+    cap: big ? say('Condu motocicleta pe literă.', 'Ride the motorcycle along the letter.') : say('Condu motocicleta pe litera mică.', 'Ride the motorcycle along the small letter.'), reveal: '',
+    fab: { say: `Vopsește litera ${LETTER_NAME_SAY(l)} ${size}. ${cap1(LETTER_NAME_SAY(l))}, ca în ${x.w}.`, cap: big ? say('Vopsește litera pe plăcuță.', 'Paint the letter on the plate.') : say('Vopsește litera mică pe plăcuță.', 'Paint the small letter on the plate.') } };
 }
 function clapTask(x) {
   const n = x.s.length;
   return { kind: 'choice', hear: true, claps: x.s, say: `${cap1(x.w)}. Câte silabe are? Bate din palme cu mine.`, cap: say('Câte silabe are cuvântul?', `How many syllables? (${x.en})`),
+    fab: { kind: 'horn', say: `${cap1(x.w)}. Claxonează o dată la fiecare silabă.`, cap: say('Claxonează la fiecare silabă.', `Honk once for each syllable. (${x.en})`) },
     stage: pic(x.e, true), opts: shuffle([1, 2, 3, 4].filter(k => k !== n).slice(0, 2).concat(n)).map(k => ({ id: String(k), html: beats(k) })), ans: String(n), reveal: `${x.s.join(', ')}. ${cap1(FEM[n] === 'o' ? 'o silabă' : FEM[n] + ' silabe')}.` };
 }
 
@@ -349,13 +351,15 @@ const LEVELS = {
     {
       id: 's1', ro: 'Bate din palme', en: 'Clap the syllables', rep: 1, units: shuffleSeed(WORDS.filter(x => x.s.length <= 4).map(x => x.w), 7),
       teach: () => ({ kind: 'teach', kicker: 'learn', visual: `<div class="t-word">${pic('🚗')}<span class="word">ma-și-nă</span></div>${beats(3, true)}`,
-        lines: [say('Bătem din palme la fiecare silabă.', 'We clap once for each syllable.'), say('Ma, și, nă. Trei bătăi. Mașina are trei silabe.', 'Ma, și, nă. Three claps. Mașină has three syllables.')] }),
+        lines: [say('Bătem din palme la fiecare silabă.', 'We clap once for each syllable.'), say('Ma, și, nă. Trei bătăi. Mașina are trei silabe.', 'Ma, și, nă. Three claps. Mașină has three syllables.')],
+        fab: { lines: [say('Claxonăm o dată la fiecare silabă.', 'We honk once for each syllable.'), say('Ma, și, nă. Trei claxoane. Mașina are trei silabe.', 'Ma, și, nă. Three honks. Mașină has three syllables.')] } }),
       make: u => clapTask(WT[u]),
     },
     {
       id: 's2', ro: 'Litere mari', en: 'Capital letters', units: LETTERS.map(x => x.l), maxNew: 3, need: 16, noProbe: true, skipIf: () => S.lv.citire >= 4,
       teach: () => ({ kind: 'teach', kicker: 'learn', visual: `<div class="t-letter"><span class="glyph trail">A</span></div>`,
-        lines: [say('Litera este un traseu de noroi.', 'The letter is a mud trail.'), say('Pune degetul pe motocicletă și condu-o pe tot traseul, încet.', 'Put your finger on the motorcycle and ride it along the whole trail, slowly.')] }),
+        lines: [say('Litera este un traseu de noroi.', 'The letter is a mud trail.'), say('Pune degetul pe motocicletă și condu-o pe tot traseul, încet.', 'Put your finger on the motorcycle and ride it along the whole trail, slowly.')],
+        fab: { visual: '<div class="t-letter"><span class="glyph paint">A</span></div>', lines: [say('Vopsim litera pe plăcuță.', 'We paint the letter on the plate.'), say('Pune degetul pe pistolul de vopsit și vopsește toată litera, încet.', 'Put your finger on the spray gun and paint the whole letter, slowly.')] } }),
       make: u => traceTask(up(u), u, true),
     },
     { id: 's3', ro: 'Litere mici', en: 'Small letters', units: LETTERS.map(x => x.l), maxNew: 3, need: 16, noProbe: true, skipIf: () => S.lv.citire >= 4, make: u => traceTask(u, u, false) },

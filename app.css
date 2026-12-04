@@ -884,3 +884,33 @@ body::before {
 .opt.ghost { position: fixed; z-index: 50; margin: 0; pointer-events: none; transition: none; filter: drop-shadow(0 14px 16px rgba(0, 0, 0, .6)); }
 .opt.ghost.fly { transition: transform .36s cubic-bezier(.4, 0, .3, 1), opacity .36s; }
 @media (prefers-reduced-motion: reduce) { .drop .held, .drop.nope { animation: none; } }
+
+/* the plate factory: a number plate takes the place of the trailer; stamps instead of crates */
+body[data-game="fabrica"] { --mud: #D6DCE4; --track: #1F4FB5; }
+.trailer.numplate { display: flex; align-items: stretch; padding: 0; overflow: hidden; background: #F4F6F9; border: 0; border-radius: 10px; box-shadow: 0 0 0 3px #10131A, 0 0 0 5px #8E98A6, 0 12px 20px -10px #000; }
+.trailer.numplate .eu { flex: none; display: grid; place-items: end center; width: 34px; padding-bottom: 8px; background: #1F4FB5; color: #fff; font: 700 14px var(--cond); font-style: normal; }
+.trailer.numplate .slots { flex: 1; padding: 12px 8px; gap: 8px; }
+.trailer.numplate .slot { border-color: rgba(16, 19, 26, .35); color: #10131A; font-family: var(--cond); font-weight: 800; }
+.trailer.numplate .slot.filled { border-style: solid; border-color: transparent; background: transparent; }
+.trailer.numplate .slot.fixed { color: #10131A; }
+.g-fabrica .tile { background: linear-gradient(#B9C2CE, #8E98A6); border-color: #5B6470; color: #10131A; box-shadow: 0 4px 0 #4A525C; font-family: var(--cond); font-weight: 800; }
+.gscene.stamp .gs-press i { animation: press .32s ease-in; }
+@keyframes press { 50% { transform: translateY(160%); } }
+/* tracing in the factory: a blank plate and the spray gun */
+.g-fabrica .trace canvas { background: #F4F6F9; border-radius: 14px; box-shadow: 0 0 0 3px #10131A, 0 0 0 5px #8E98A6; }
+.atv.spray { width: 46px; height: 46px; }
+.atv.spray .gun { display: block; width: 100%; height: 100%; border-radius: 50%; background: radial-gradient(circle at 50% 50%, #1F4FB5 0 26%, rgba(31, 79, 181, .35) 27% 46%, transparent 47%);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, .9), 0 4px 10px rgba(0, 0, 0, .5); }
+.glyph.paint { color: #1F4FB5; background: #F4F6F9; border-radius: 12px; padding: 0 18px; }
+/* the horn: the middle of a steering wheel, honked once for each syllable */
+.horn-box { display: flex; flex-direction: column; align-items: center; gap: 14px; margin-top: auto; }
+.horn { width: 150px; height: 150px; border-radius: 50%; border: 0; color: #10131A; background: radial-gradient(circle at 50% 38%, #F4F6F9, #B9C2CE 70%, #8E98A6);
+  box-shadow: 0 0 0 8px #262A31, 0 0 0 11px var(--write), 0 14px 24px -8px #000; display: grid; place-items: center; }
+.horn svg { width: 64%; height: 64%; }
+.horn.hit { animation: honk .22s ease-out; }
+@keyframes honk { 40% { transform: scale(.93); box-shadow: 0 0 0 8px #262A31, 0 0 0 16px var(--write), 0 8px 16px -8px #000; } }
+#hbeats { min-height: 34px; }
+#hbeats.good i { background: var(--good); box-shadow: 0 0 10px var(--good); }
+@media (prefers-reduced-motion: reduce) { .horn.hit, .gscene.stamp .gs-press i { animation: none; } }
+.task.k-horn .stage { min-height: 0; padding: 8px; } .task.k-horn .stage .pic.big { width: 150px; height: 130px; } .task.k-horn .stage .pic.big img { max-height: 130px; }
+.task.k-horn .horn { width: 124px; height: 124px; }

@@ -155,8 +155,8 @@ function loadClip(n) {
   const c = CLIPS[n], a = ac(); if (!c || c.tried || !a) return; c.tried = true;
   fetch(`sfx/${n}.m4a`).then(r => (r.ok ? r.arrayBuffer() : null)).then(b => b && new Promise((res, rej) => a.decodeAudioData(b, res, rej))).then(buf => { c.buf = buf || null; }).catch(() => {});
 }
-function clip(n, vol = 0.8, when = 0) {
-  const a = ac(), c = CLIPS[n]; if (!a || S.mute || !c) return true;
+function clip(n, vol = 0.8, when = 0, force = false) {
+  const a = ac(), c = CLIPS[n]; if (!a || (S.mute && !force) || !c) return true;
   if (!c.buf) { loadClip(n); return false; }
   const s = a.createBufferSource(), g = a.createGain(); g.gain.value = vol; s.buffer = c.buf; s.connect(g).connect(a.destination); s.start(a.currentTime + when); return true;
 }
@@ -189,7 +189,7 @@ const SFX = {
   away() { if (!clip('accelerate', 0.7)) this.rev(); },
   soft() { tone(230, .22, 'triangle', .07, 0, 170); },
   beep(hi) { tone(hi ? 880 : 440, hi ? .45 : .16, 'square', .05); },
-  horn() { if (clip('horn', 0.35)) return; tone(392, .25, 'square', .05); tone(494, .25, 'square', .04); },
+  horn(force) { if (S.mute && !force) return; if (clip('horn', 0.35, 0, force)) return; const m = S.mute; S.mute = false; tone(392, .25, 'square', .05); tone(494, .25, 'square', .04); S.mute = m; },
   fanfare() { [523, 659, 784, 1047].forEach((f, i) => tone(f, .32, 'triangle', .09, i * .13)); },
   pop() { tone(620, .09, 'sine', .06, 0, 880); },
   // force: the clap he asked for with "Bate cu mine" is the lesson itself, so it sounds even with the effects off
