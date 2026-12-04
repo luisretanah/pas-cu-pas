@@ -46,7 +46,9 @@ async def main():
                 for k in range(plan.get(n, 0)):
                     if await pg.evaluate(WRONG):
                         await pg.wait_for_timeout(500); await shot(f'{tag}-{n}-miss{k + 1}')
-                        if k == 1: await pg.wait_for_timeout(2600)
+                        if k == 1:   # the answer is shown and waits for his own tap
+                            await pg.wait_for_selector('.opt.tapme', timeout=9000); await pg.wait_for_timeout(400); await shot(f'{tag}-{n}-shown')
+                            await pg.click('.opt.tapme'); await pg.wait_for_timeout(900)
                 if await pg.locator('.end').count(): break
                 i0 = await pg.evaluate('window.PCP.R.i')
                 if not await pg.evaluate('window.PCP.R.locked'):

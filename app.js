@@ -166,7 +166,7 @@ function probed(it, alone) {
   };
   if (alone) { st.ok++; st.run++; } else { st.bad++; st.run = 0; }
   // Two misses at a level end the search; so does one miss when the ride is already long.
-  if (st.bad >= 2 || (st.bad && st.run < 2 && !coming && R.items.length - o >= ROUND + 3)) {
+  if (st.bad >= 2 || (st.bad && st.run < 2 && !coming && R.items.length - o >= (R.size || ROUND) + 3)) {
     // He starts on the level he missed, or, when he came to it over a shaky pass of the level below, on that lower level.
     const sh = (S.shaky || {})[sub], at = sh && sh[1] === j ? sh[0] : j;
     S.lv[sub] = at; S.placed[sub] = true; (S.shaky || (S.shaky = {}))[sub] = null; (S.prov || (S.prov = {}))[sub] = true;
@@ -175,7 +175,7 @@ function probed(it, alone) {
     R.items.forEach(x => { if ((x.probe === j || x.probe === at) && S.units[x.key] && !S.units[x.key].b) delete S.units[x.key]; });
     save();
     // the ride goes on at his level as a normal, shorter ride; one that has already been a whole ride ends here
-    R.items = R.items.slice(0, R.i + 1).concat(R.i - o + 1 >= ROUND ? [] : pickRound(sub, Math.max(4, ROUND - (R.i - o)))); return;
+    R.items = R.items.slice(0, R.i + 1).concat(R.i - o + 1 >= (R.size || ROUND) ? [] : pickRound(sub, Math.max(4, (R.size || ROUND) - (R.i - o)))); return;
   }
   if (coming) return;
   if (st.run < 2) { one(); return; } // the level stays until two in a row are right
@@ -187,7 +187,7 @@ function probed(it, alone) {
   // room left in this ride (letter tracing stood in the way, or was skipped): it goes on looking from where he is now, or,
   // where there is nothing left to look for, goes on at his level, instead of ending after two tasks
   // a boy who has answered everything alone so far gets one more level in this ride: he is far above where it started
-  const room = ROUND - (R.items.length - o), flying = room <= 0 && R.items.length - o < ROUND + 2 && !Object.keys(R.pr).some(k => R.pr[k].bad);
+  const room = (R.size || ROUND) - (R.items.length - o), flying = room <= 0 && R.items.length - o < (R.size || ROUND) + 2 && !Object.keys(R.pr).some(k => R.pr[k].bad);
   if (!nxt && (room > 0 || flying)) {
     const more = S.placed[sub] ? null : flying ? probeRound(sub, 1) : room >= 2 ? probeRound(sub, Math.floor(room / 2)) : [];
     R.items = R.items.concat(more || (room > 0 ? pickRound(sub, room) : []));
@@ -455,11 +455,14 @@ const cur = () => (R && R.items ? R.items[R.i] : null);
 function startRide(sub, job = null) {
   hush(); clearIdle();
   const work = sub === 'atelier', lift = work || !!job; if (!work) { leaveTracing(sub); if ((S.placed || {})[sub]) stepBack(sub); }
-  const probe = work ? null : probeRound(sub);
+  // a job is short: about six tasks with its part; on his first vehicle the work card and three tasks, so he finishes it in his first sitting;
+  // its level search looks at two levels at a time and goes on in the next job of the same kind
+  const first = job && !S.garage.length, size = job ? (first ? 4 : ROUND) : ROUND;
+  const probe = work ? null : probeRound(sub, job ? 2 : PROBE_LEVELS);
   // a ride he left today goes on where it stopped: the lap bar shows the part already driven and only the rest is asked
   const pre = !work && !probe && S.half && S.half.sub === sub && (S.half.job || null) === job && S.half.d === today() ? Math.min(S.half.n, ROUND - 2) : 0;
-  const lead = job ? jobLead(job) : [];
-  R = { sub, work, job, items: work ? workRound() : [...lead, ...(probe || pickRound(sub, ROUND - pre - (lead.length ? 1 : 0)))], i: 0, pre, lead: lead.length, requeued: new Set(), done: [], res: {}, pr: {} };
+  const lead = job ? jobLead(job, first) : [];
+  R = { sub, work, job, items: work ? workRound() : [...lead, ...(probe || pickRound(sub, Math.max(3, size - pre - lead.length)))], i: 0, pre, lead: lead.length, size: Math.max(3, size - lead.length), requeued: new Set(), done: [], res: {}, pr: {} };
   if (work) R.station = PARTS[Math.min(S.build.parts.length, PARTS.length - 1)].st;
   const my = R;
   document.body.dataset.sub = sub;

@@ -20,6 +20,9 @@ One loop, nothing random. A vehicle stands on the lift as an x-ray of itself. Ev
 - His garage (`#/garaj`) holds only what he built, all in 3D, with paint where a model allows it.
 - Method, from RESEARCH.md: new items modelled first (teaching cards, the work card), guided, then alone; instructions and number questions can always be heard, so reading never blocks maths; a syllable of a word he reads can be tapped to hear it (help, except the first time he meets the item); after two misses the answer is shown and he taps it himself before going on (model, then he does it), and the task comes back later; listening tasks keep their voice; the app stays quiet unless tapped (the environment rule).
 - For the adult or teacher: where he is in the workshop, what he built, and the letter levels list their letters, so a level can be matched to his class.
+- First vehicle kept short: its jobs are four tasks and skip the part's own task, so a first sitting can end with the Dacia in his garage.
+- Panel of 100 imagined children (tools/panel), 6.1 against 7.0: lost (did not know what was asked in more than four tasks of ten) 16 against 9; finished a vehicle in the first sitting 30 (new measure); second sitting 66, third 51 against 64 in 6.1. Coming back on the third day is the number to watch: the loop has to pull him back to a half-built vehicle.
+- Next: smaller vehicles first (pit bike, quad, kart; the models wait for Luis's OK to download); number jobs framed in the workshop (bolts, litres, tyre pressure) instead of loose counting; the number road showing his vehicle; placement still puts many math levels two or more too low (39 of 74 imagined children).
 
 ## What the app is
 A game that teaches, and that makes him read. The voice is help and confirmation, not a way around the text (see "He reads first").

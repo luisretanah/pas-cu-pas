@@ -467,12 +467,12 @@ function funcTask(x, pool) {
 // Turbo 7: a job opens with its part. The work card the first two times he meets the part, then the part's own task:
 // a reading job reads its name (the form grows with his reading level), a writing job puts the name together from
 // syllables (or finds its first letter while he is still on letters). Number jobs go straight to their lesson.
-function jobLead(p) {
+function jobLead(p, short) {
   const x = PT[p], k = PARTS.indexOf(x), out = [], r = S.lv.citire, w = S.lv.scriere, two = x.s.length > 1;
   if (((S.partSeen || {})[p] || 0) < 2) out.push(meetCard(x));
   const type = JOB[p] === 'scriere' ? (w >= 3 && two ? 'crates' : r < 5 ? 'letter' : 'label')
     : JOB[p] === 'citire' ? (r >= 4 ? (two ? pick(['road', 'name']) : 'name') : r >= 2 && two ? pick(['label', 'syl']) : 'label') : null;
-  if (type) out.push(Object.assign(workTask(k, 0, type), { part: null, after: `${cap1(x.w)}.`, lead: true }));
+  if (type && !short) out.push(Object.assign(workTask(k, 0, type), { part: null, after: `${cap1(x.w)}.`, lead: true }));
   return out;
 }
 // One workshop session is one station: its parts, then one or two questions about what they do.

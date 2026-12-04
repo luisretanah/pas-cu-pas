@@ -777,3 +777,5 @@ body::before {
 .opt.tapme { animation: tapme 1.4s ease-in-out infinite; }
 @keyframes tapme { 0%, 100% { box-shadow: 0 0 0 3px var(--gold); } 50% { box-shadow: 0 0 0 7px rgba(245, 197, 66, .35), 0 0 22px rgba(245, 197, 66, .4); } }
 @media (prefers-reduced-motion: reduce) { .opt.tapme { animation: none; box-shadow: 0 0 0 4px var(--gold); } }
+/* 7.0: the finished vehicle's card leaves room for the movement break above the buttons on a phone */
+.k-end .reward .card.big .carpic { width: 64%; margin-inline: auto; }
