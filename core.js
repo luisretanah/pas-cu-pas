@@ -2,7 +2,7 @@
 // Shared plumbing: state, words on screen, voice, sounds, small helpers.
 // DEMO_EN shows an RO/EN switch for adults reviewing the demo. Set it to false to remove English.
 const DEMO_EN = true;
-const APP_VERSION = '6.1';
+const APP_VERSION = '7.0';
 const KEY = 'turbo:';
 
 /* ---------- state ---------- */
@@ -12,11 +12,13 @@ const store = {
 };
 const FRESH = () => ({
   lv: { citire: 0, matematica: 0, scriere: 0 }, units: {}, hist: {}, seenLevel: {}, rate: 'slow', lang: 'ro', mute: true,
-  rides: 0, paint: '#E1261C', paints: {}, cars: STARTERS.slice(), carRides: RIDES_PER_CAR - 1, want: null, placed: {}, build: { parts: [], done: 0, k: 0 }, seenWork: false, partSeen: {}, capSeen: {}, half: null, days: {}, looked: {}, byHand: {}, shaky: {}, prov: {}, v: 4,
+  rides: 0, paint: '#E1261C', paints: {}, cars: STARTERS.slice(), carRides: RIDES_PER_CAR - 1, want: null, placed: {}, build: { parts: [], done: 0, k: 0 }, seenWork: false, partSeen: {}, capSeen: {}, half: null, days: {}, looked: {}, byHand: {}, shaky: {}, prov: {}, v: 7,
+  proj: { v: LADDER[0].id, parts: [] }, garage: [], jobs: 0, // Turbo 7: the vehicle on the lift and the parts on it; the vehicles he has built
 });
 let S = (() => {
   const f = FRESH(), s = store.get('state', {}); delete s.owned; delete s.look; delete s.project; delete s.raceVeh;
-  if (s.v !== 4) { if (s.build) s.build.parts = []; s.seenWork = false; s.v = 4; } // version 4 builds the car from eighteen parts in a new order
+  // version 7: the workshop is the app. Nothing carries over from the old garage: the cars there were given, not built.
+  if (s.v !== 7) { delete s.proj; s.garage = []; s.jobs = 0; s.half = null; s.v = 7; }
   // version 5: a starter garage of four cars, and the first ride on a track finds his level (not for someone already riding)
   if (s.cars) s.cars = [...new Set([...STARTERS, ...s.cars])].filter(id => CARS.some(c => c.id === id));
   if (s.rides && !s.placed) s.placed = { citire: true, matematica: true, scriere: true };

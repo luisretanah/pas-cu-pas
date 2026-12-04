@@ -216,7 +216,7 @@ function setCar(id, dir = 0, tag) {
       if (dir && !late && next && mode === 'show' && !calm) { swap = { out: prev, inn: next, dir, t0: performance.now() }; next.position.x = dir * 9; }
       else { prev.visible = false; prev.position.x = 0; }
     }
-    idleAt = performance.now() + 1200; setLive();
+    idleAt = performance.now() + 1200; setLive(); applyBuild();
   };
   if (MODELS[id]) return place(car);
   if (M3D[id]) {
@@ -360,6 +360,8 @@ const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x0E1116, metalness: 0.
 const rimMat = mat(0xD9DDE2, 0.2, 1);
 // A part not yet installed is a faint blue outline of itself, like a blueprint.
 const ghostMat = new THREE.MeshBasicMaterial({ color: 0x3BA0FF, transparent: true, opacity: 0.055, depthWrite: false });
+// The other vehicles have no separate part meshes: what is not built yet is an x-ray of itself, a little brighter.
+const xrayMat = new THREE.MeshBasicMaterial({ color: 0x3BA0FF, transparent: true, opacity: 0.13, depthWrite: false, blending: THREE.AdditiveBlending });
 
 let car = null, wheels = [], shadow = null, mode = 'show', host = null, ro = null;
 let installed = null; // null = the whole car; otherwise a Set of part ids
@@ -425,11 +427,19 @@ function loadModel(id) {
       } else if (m.transparent) { m.depthWrite = false; m.envMapIntensity = 1.2; }
     });
     const own = paintMat ? paintMat.color.clone() : null;
+    const meshes = []; root.updateWorldMatrix(true, true);
+    root.traverse(o => {
+      if (!o.isMesh) return;
+      let wheel = false; for (let p = o; p; p = p.parent) if (WHEELS.includes(p.name)) { wheel = true; break; }
+      const y = new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()).y + (o.material.transparent ? 10 : 0);
+      meshes.push({ mesh: o, mat: o.material, y, wheel, p0: o.position.clone() });
+    });
+    meshes.sort((a, b) => a.y - b.y);
     if (paintMat && tint[id]) paintMat.color.set(tint[id]);
     const box = new THREE.Box3().setFromObject(root), size = box.getSize(new THREE.Vector3());
     const sh = new THREE.Mesh(new THREE.PlaneGeometry(size.x * 1.62, size.z * 1.34), new THREE.MeshBasicMaterial({ map: shTex, transparent: true, depthWrite: false, fog: false, toneMapped: false }));
     sh.rotation.x = -Math.PI / 2; sh.position.y = 0.004; sh.renderOrder = 2; grp.add(sh);
-    const m = { grp, wheels: WHEELS.map(n => root.getObjectByName(n)).filter(Boolean), paint: paintMat, own, used: performance.now() };
+    const m = { grp, wheels: WHEELS.map(n => root.getObjectByName(n)).filter(Boolean), paint: paintMat, own, used: performance.now(), meshes };
     scene.add(grp); extra.set(id, m); loading.delete(id);
     // three cars in memory are enough: the one longest unused goes
     if (extra.size > 3) { const old = [...extra].filter(([k, v]) => k !== id && v.grp !== actor && !(swap && (swap.out === v.grp || swap.inn === v.grp))).sort((a, b) => a[1].used - b[1].used)[0]; if (old) dropModel(old[0]); }
@@ -489,12 +499,13 @@ function show(el, m, opts = {}) {
   scene.fog.near = m === 'lift' ? 12 : 18; scene.fog.far = m === 'lift' ? 24 : 44;
   lift.visible = m === 'lift';
   carY = m === 'lift' ? LIFT_H : 0; setLift();
-  installed = opts.parts ? new Set(opts.parts) : null;
+  build = opts.build || null;
+  installed = opts.parts ? new Set(opts.parts) : ferrariSet();
   if (opts.paint) paint(opts.paint);
   if (opts.paints) for (const [k, v] of Object.entries(opts.paints)) paint(v, k);
   if (m === 'lift') camera.position.set(4.6, 1.6, -4.6);
   speed = 0; driveUntil = 0; view = null; drag = null; par = parT = 0; spin = SPIN0; spinV = 0;
-  endSwap(); setCar(m === 'lift' ? 'f458' : opts.car || 'f458', 0, opts.tag);
+  endSwap(); setCar(opts.car || 'f458', 0, opts.tag);
   applyParts(); fit();
 }
 // In the garage a sideways drag turns the 3D car; a photo cannot turn, so the same drag brings the next car.
@@ -554,6 +565,47 @@ function install(id) {
   });
 }
 function reset(parts) { installed = new Set(parts || []); applyParts(); }
+/* ---------- the workshop project: which of its parts are on ---------- */
+let build = null; // { have, all }: the parts of the vehicle on the lift, and the ones he has fitted; null = a finished vehicle
+// The Ferrari has real part meshes: the parts that are not part of this project count as on.
+const ferrariSet = () => (build ? new Set(Object.keys(FROM).filter(p => !build.all.includes(p) || build.have.includes(p))) : null);
+// A fitted model is built up from the floor: the wheels with the wheel job, the rest a share of the meshes, bottom up.
+function solidOf(m) {
+  if (!build) return null;
+  const all = build.all, have = build.have.filter(p => all.includes(p)), wj = all.includes('roata');
+  const on = new Set(), rest = wj ? m.meshes.filter(x => !x.wheel) : m.meshes;
+  if (wj && have.includes('roata')) m.meshes.forEach(x => { if (x.wheel) on.add(x); });
+  const k = have.filter(p => p !== 'roata' || !wj).length, n = all.length - (wj ? 1 : 0);
+  rest.slice(0, n ? Math.round(rest.length * k / n) : rest.length).forEach(x => on.add(x));
+  return on;
+}
+function applyBuild(drop) {
+  if (actor === car && car) { installed = ferrariSet(); applyParts(); return Promise.resolve(); }
+  const m = [...extra.values()].find(v => v.grp === actor); if (!m) return Promise.resolve();
+  const on = solidOf(m), fresh = [];
+  m.meshes.forEach(x => { const solid = !on || on.has(x); if (solid && x.mesh.material !== x.mat) fresh.push(x); x.mesh.material = solid ? x.mat : xrayMat; x.mesh.position.copy(x.p0); });
+  return drop ? dropIn(fresh) : Promise.resolve();
+}
+// What he has just fitted comes down into place from above.
+function dropIn(list) {
+  return new Promise(res => {
+    if (!list.length) return res();
+    const t0 = performance.now(), dur = calm ? 1 : 950;
+    const offs = list.map(({ mesh }) => { const s = mesh.parent.getWorldScale(new THREE.Vector3()).y || 1; return new THREE.Vector3(0, 0.9 / s, 0).applyQuaternion(mesh.parent.getWorldQuaternion(new THREE.Quaternion()).invert()); });
+    const step = now => {
+      const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      list.forEach((x, i) => { x.mesh.position.copy(x.p0).addScaledVector(offs[i], 1 - e); });
+      if (k < 1) requestAnimationFrame(step); else res();
+    };
+    requestAnimationFrame(step);
+  });
+}
+// A job done: the part goes on (the Ferrari's own part, or the next share of the vehicle).
+function fitPart(have, all, id) {
+  build = { have: have.slice(), all: all.slice() };
+  if (actor === car && car && partObjs[id]) { installed = ferrariSet(); installed.delete(id); applyParts(); focus(id); return install(id); }
+  return applyBuild(true);
+}
 // The finished car comes down off the lift.
 function lower() {
   return new Promise(res => {
@@ -576,7 +628,7 @@ renderer.setAnimationLoop(now => {
   for (const m of extra.values()) {
     if (!m.grp.visible) continue;
     m.wheels.forEach(w => { w.rotation.x = -dist * 2.6; });
-    m.grp.rotation.y = mode === 'strip' ? SIDE : spin; m.grp.position.y = mode === 'strip' && on ? Math.sin(now / 60) * 0.004 : 0;
+    m.grp.rotation.y = mode === 'strip' ? SIDE : mode === 'lift' ? 0 : spin; m.grp.position.y = mode === 'lift' ? carY : mode === 'strip' && on ? Math.sin(now / 60) * 0.004 : 0;
   }
   grid.position.z = -(dist % 0.5);
   if (mode === 'strip' && !flat) wallTex.offset.x = (dist / WALL_W) % 1; // on a ride the wall and its lights run past the car
@@ -613,5 +665,5 @@ renderer.setAnimationLoop(now => {
   renderer.render(scene, camera);
 });
 
-window.G3D = { THREE, get car() { return car; }, partObjs, camera, controls, show, paint, drive, install, reset, focus, lower, setCar, ready: () => !!car, has: id => id === 'f458' ? !!car : extra.has(id), parts: () => Object.keys(partObjs), HOME };
+window.G3D = { THREE, get car() { return car; }, partObjs, camera, controls, show, paint, drive, install, reset, focus, lower, setCar, fit: fitPart, ready: () => !!car, has: id => id === 'f458' ? !!car : extra.has(id), parts: () => Object.keys(partObjs), HOME };
 window.dispatchEvent(new Event('g3d-ready'));

@@ -312,5 +312,28 @@ const STARTERS = ['f458', 'bmw2002', 'golf', 'dacia1300'];
 // The showroom shelves, in this order: [key, Romanian, English].
 const CAR_GROUPS = [['bmw', 'BMW'], ['porsche', 'Porsche'], ['mercedes', 'Mercedes-Benz'], ['audi', 'Audi'], ['vw', 'Volkswagen'], ['it', 'Italia', 'Italy'], ['jp', 'Japonia', 'Japan'], ['us', 'America'], ['uk', 'Anglia', 'England'], ['fr', 'Franța', 'France'], ['ro', 'România', 'Romania']];
 const RIDES_PER_CAR = 3;
+
+// Turbo 7: the workshop is the app. Every part he fits is one job, and the job is the work that part takes in a
+// real workshop: reading (the label on the engine, the radiator, the lights), counting and measuring (wheels and
+// their bolts, brakes, springs, fuel, gears), writing (the order for a seat, a steering wheel, the body).
+const JOB = {
+  sasiu: 'citire', suspensie: 'matematica', frana: 'matematica', roata: 'matematica', motor: 'citire', cutie: 'matematica',
+  esapament: 'scriere', radiator: 'citire', rezervor: 'matematica', baterie: 'citire', bord: 'citire', volan: 'scriere',
+  scaun: 'scriere', caroserie: 'scriere', geam: 'citire', stergator: 'scriere', far: 'citire', stop: 'citire',
+};
+// The vehicles he builds, in order, each a little bigger than the one before; every one mixes all three kinds of work.
+// The first has three parts, so he finishes it in his first sitting. All have a 3D model (models.js, or the Ferrari).
+const LADDER = [
+  { id: 'dacia1300', parts: ['roata', 'motor', 'scaun'] },
+  { id: 'mini', parts: ['sasiu', 'roata', 'motor', 'volan'] },
+  { id: 'mustang', parts: ['sasiu', 'roata', 'motor', 'esapament', 'far'] },
+  { id: 'quattro', parts: ['suspensie', 'roata', 'motor', 'radiator', 'scaun', 'geam'] },
+  { id: 'delta', parts: ['sasiu', 'frana', 'motor', 'baterie', 'volan', 'caroserie'] },
+  { id: 'bmwm3', parts: ['sasiu', 'roata', 'motor', 'cutie', 'bord', 'scaun', 'far'] },
+  { id: 'rx7', parts: ['suspensie', 'frana', 'motor', 'radiator', 'rezervor', 'volan', 'caroserie'] },
+  { id: 'gtr34', parts: ['sasiu', 'roata', 'motor', 'cutie', 'baterie', 'bord', 'caroserie', 'stop'] },
+  { id: 'countach', parts: ['sasiu', 'suspensie', 'roata', 'motor', 'esapament', 'rezervor', 'scaun', 'caroserie', 'far'] },
+  { id: 'f458', parts: ['sasiu', 'suspensie', 'frana', 'roata', 'motor', 'cutie', 'radiator', 'volan', 'caroserie', 'geam'] },
+];
 // Paint for the 3D car in the garage. Names are said aloud when he picks one.
 const PAINTS = [['#E1261C', 'roșu', 'red'], ['#1E4FB5', 'albastru', 'blue'], ['#111318', 'negru', 'black'], ['#C9CED6', 'argintiu', 'silver'], ['#F2B705', 'galben', 'yellow'], ['#1E6B47', 'verde', 'green'], ['#F2F4F7', 'alb', 'white']];

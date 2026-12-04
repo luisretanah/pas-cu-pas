@@ -33,6 +33,16 @@ def check_cars():
         assert fit[k]['credit']['url'] in credits, f'the 3D model of {k} is not in models/credits.html'
     assert sorted(f[:-4] for f in os.listdir(root / 'models') if f.endswith('.glb')) == sorted(m3d), 'models/ and models.js disagree (run tools/fit/fit.py index)'
     print('3D cars:', len(m3d) + 1)
+    # the ladder: every vehicle he builds has a 3D model, its parts exist, and each one mixes reading, numbers and writing
+    lad = data[data.index('const LADDER = ['):]; lad = lad[:lad.index('];')]
+    jobs = dict(re.findall(r"(\w+): '(citire|matematica|scriere)'", data[data.index('const JOB = {'):data.index('const LADDER')]))
+    parts = re.findall(r"\{ id: '(\w+)', st: \d", data)
+    assert set(jobs) == set(parts), f'every part needs a job: {sorted(set(jobs) ^ set(parts))}'
+    for vid, plist in re.findall(r"\{ id: '(\w+)', parts: \[([^\]]*)\] \}", lad):
+        ps = [x.strip().strip("'") for x in plist.split(',')]
+        assert vid == 'f458' or vid in m3d, f'a vehicle on the ladder has no 3D model: {vid}'
+        assert all(x in jobs for x in ps) and len(set(ps)) == len(ps), f'bad parts for {vid}: {ps}'
+        assert {jobs[x] for x in ps} == {'citire', 'matematica', 'scriere'}, f'{vid} does not mix all three kinds of work'
     print('cars:', len(cars))
 check_cars()
 STUB = """
@@ -123,18 +133,19 @@ async def main():
             await pg.wait_for_function(f"document.querySelector('.end') || window.PCP.R.i > {i0}", timeout=8000)
 
         await pg.goto(BASE); await pg.wait_for_selector('.stage3d.live', timeout=40000); await pg.wait_for_timeout(1200); await shot('01-home')
-        # a fresh start: a small garage of his own, and the first ride already wins a car
+        # a fresh start: an empty garage and the first vehicle on the lift, three parts to fit
         S = await pg.evaluate('window.PCP.S')
-        assert len(S['cars']) == 4 and S['carRides'] == 2, f"a fresh start should have four cars and a car one ride away: {S['cars']} {S['carRides']}"
+        assert S['garage'] == [] and S['proj'] == {'v': 'dacia1300', 'parts': []}, f"a fresh start: {S['garage']} {S['proj']}"
         assert S['mute'] is True, 'sound effects must be off on a fresh start'
+        assert (await pg.get_attribute('#go', 'href')) == '#/lucru' and 'ROȚILE' in (await pg.inner_text('#go')).upper(), 'the workshop button should name the first part'
         # the first ride on each track finds his level: this walk answers everything alone, so it climbs
-        # (writing first: while he does not read words yet, it stops at letter tracing)
+        # (writing first: while he does not read words yet, it stops at letter tracing). Practice rides fit no part.
         for sub in ['scriere', 'citire', 'matematica']:
             await pg.goto(BASE + f'#/cursa/{sub}')
             if not await ride(f'first-{sub}', shots=True): errs.append(f'first ride did not finish: {sub}')
             await shot(f'02-end-{sub}')
         S = await pg.evaluate('window.PCP.S')
-        assert len(S['cars']) == 5 and S['carRides'] == 2, f"the first ride should win a car, the next two bring the following one close: {S['cars']} {S['carRides']}"
+        assert S['garage'] == [] and S['proj']['parts'] == [], f"practice rides fit no part: {S['proj']}"
         assert S['lv']['citire'] == 4 and S['lv']['matematica'] == 4, f"a boy who answers everything alone should start four levels up: {S['lv']}"
         assert not S['placed'].get('citire'), 'four levels solved alone: the next reading ride goes on looking'
         assert S['lv']['scriere'] == 1 and S['placed'].get('scriere'), f"before he reads words, writing starts with letter tracing: {S['lv']} {S['placed']}"
@@ -149,55 +160,42 @@ async def main():
         await pg.goto(BASE + '#/'); await pg.goto(BASE + '#/cursa/scriere'); await pg.wait_for_function(started)
         assert (await pg.evaluate('window.PCP.S.lv.scriere')) == 1, 'a level chosen by hand must stay'
         await pg.evaluate("() => { const S = window.PCP.S; S.lv.citire = 3; S.byHand = {}; }")
-        # the Start button picks the ride: numbers come fourth, so a sitting of four rides has met every track
-        await pg.goto(BASE + '#/'); await pg.wait_for_timeout(300); await pg.click('#go'); await pg.wait_for_function('window.PCP.R && window.PCP.R.sub')
-        assert (await pg.evaluate('window.PCP.R.sub')) == 'matematica', 'Start should pick numbers after three rides'
-        # the showroom: his cars in colour, a tap shows one large; a car still to win stays an outline
-        await pg.goto(BASE + '#/colectie'); await pg.wait_for_timeout(500)
-        await pg.click('.card[data-car="bmw2002"]'); await pg.wait_for_timeout(200)
-        assert 'BMW 2002' in await pg.inner_text('#showcase') and await pg.locator('#showcase .carpic.own').count() == 1, 'showroom did not show the BMW'
-        await pg.click('.card[data-car="f40"]'); await pg.wait_for_timeout(200)
-        assert await pg.locator('#showcase .carpic.own').count() == 0, 'a car still to win must stay an outline'
-        # he picks the car he rides for: it becomes the next one, and the ride after wins it
-        await pg.click('#want'); await pg.wait_for_timeout(300)
-        assert (await pg.evaluate('window.PCP.S.want')) == 'f40' and await pg.locator('#showcase .kicker.gold').count() == 1, 'choosing a car to ride for did not work'
-        await shot('02-showroom')
-        # the workshop: six stations build the whole car, then a new build starts
-        for k in range(6):
-            await pg.goto(BASE + '#/'); await pg.goto(BASE + '#/atelier')
-            if not await ride(f'work-{k}', shots=(k in (0, 1))): errs.append(f'workshop ride {k} did not finish')
-            await shot(f'03-work-end-{k}')
+        # the workshop: each job is the work its part takes (the wheels are counted), and the job done puts the part on
+        for k, (part, sub) in enumerate([('roata', 'matematica'), ('motor', 'citire'), ('scaun', 'scriere')]):
+            await pg.goto(BASE + '#/'); await pg.wait_for_timeout(300); await pg.click('#go')
+            await pg.wait_for_function('window.PCP.R && window.PCP.R.job')
+            got = await pg.evaluate('[window.PCP.R.job, window.PCP.R.sub]')
+            assert got == [part, sub], f'job {k}: {got}'
+            if not await ride(f'job-{part}', shots=(k == 0)): errs.append(f'job did not finish: {part}')
+            await shot(f'03-job-end-{part}')
+            S = await pg.evaluate('window.PCP.S')
+            assert part in S['proj']['parts'], f'the part did not go on: {part} {S["proj"]}'
+        assert S['garage'] == ['dacia1300'] and S['car'] == 'dacia1300', f"the finished Dacia should be in his garage: {S['garage']}"
+        # the next vehicle: he picks one of two, and it goes on the lift
+        await pg.click('a[href="#/alege"]'); await pg.wait_for_selector('.card.pick')
+        assert await pg.locator('.card.pick').count() == 2, 'he should choose between two vehicles'
+        await shot('04-choose')
+        await pg.click('.card.pick[data-car="mustang"]'); await pg.wait_for_selector('#go')
         S = await pg.evaluate('window.PCP.S')
-        assert S['build']['done'] == 1 and S['build']['parts'] == [], f"the workshop car should be finished: {S['build']}"
-        # a reader and writer gets reading, letter and crate tasks in the workshop
-        await pg.evaluate(SET_LEVEL, ['citire', 8]); await pg.evaluate(SET_LEVEL, ['scriere', 4])
-        await pg.goto(BASE + '#/'); await pg.goto(BASE + '#/atelier')
-        if not await ride('work-reader', shots=True): errs.append('workshop reader ride did not finish')
-        await pg.evaluate(SET_LEVEL, ['citire', 0]); await pg.evaluate(SET_LEVEL, ['scriere', 0])
-        # paint in the garage
-        await pg.goto(BASE + '#/'); await pg.wait_for_timeout(300)
-        # the car he won last waits in the bay; a photo car has no paint; the arrows and his cars below bring another one
-        won = await pg.evaluate('window.PCP.S.car')
-        assert won and won != 'f458' and won in (await pg.evaluate('window.PCP.S.cars')), f'the car he won should stand in the bay: {won}'
-        # a car with a 3D model arrives in the bay and turns; the paint chips show where its panels take a colour, and only there
-        m3 = await pg.evaluate('id => (window.M3D || {})[id] || null', won)
-        assert (await pg.is_visible('#paints')) == bool(m3 and m3['paint']), 'the paint chips and the car in the bay disagree'
-        if m3:
-            await pg.wait_for_function('id => window.G3D.has(id)', arg=won, timeout=60000)
-            if m3['paint']:
-                mine = await pg.evaluate('window.PCP.S.paint')
-                await pg.click('[data-paint="#F5C518"]') if await pg.query_selector('[data-paint="#F5C518"]') else await pg.click('#paints button:nth-child(5)')
-                await pg.wait_for_timeout(200); S2 = await pg.evaluate('window.PCP.S')
-                assert S2['paints'].get(won) and S2['paint'] == mine, f"the colour of {won} should be its own: {S2['paints']} {S2['paint']}"
-            await shot('04-home-won')
+        assert S['proj'] == {'v': 'mustang', 'parts': []}, f"the chosen vehicle should be on the lift: {S['proj']}"
+        await pg.wait_for_function("id => window.G3D.has(id)", arg='mustang', timeout=60000); await pg.wait_for_timeout(600); await shot('04-shop-mustang')
+        # his garage: the vehicles he built, in 3D; the paint chips show where a car's panels take a colour, and only there
+        await pg.evaluate("() => { const S = window.PCP.S; S.garage.push('bmwm3', 'f458'); localStorage.setItem('turbo:state', JSON.stringify(S)); }")
+        await pg.goto(BASE + '#/garaj'); await pg.wait_for_timeout(400)
+        assert (await pg.evaluate('window.PCP.S.car')) == 'dacia1300' and not await pg.is_visible('#paints'), 'the Dacia should stand in the bay, without paint chips'
+        await pg.click('[data-mc="bmwm3"]'); await pg.wait_for_function("id => window.G3D.has(id)", arg='bmwm3', timeout=60000)
+        mine = await pg.evaluate('window.PCP.S.paint')
+        await pg.click('#paints button:nth-child(5)'); await pg.wait_for_timeout(200); S2 = await pg.evaluate('window.PCP.S')
+        assert S2['paints'].get('bmwm3') and S2['paint'] == mine, f"the colour of the M3 should be its own: {S2['paints']} {S2['paint']}"
+        await shot('04-garage-m3')
         await pg.click('#prev'); await pg.wait_for_timeout(200)
-        assert (await pg.evaluate('window.PCP.S.car')) != won, 'the arrow did not bring another car'
+        assert (await pg.evaluate('window.PCP.S.car')) != 'bmwm3', 'the arrow did not bring another car'
         await pg.click('[data-mc="f458"]'); await pg.wait_for_timeout(300)
-        assert (await pg.evaluate('window.PCP.S.car')) == 'f458' and await pg.is_visible('#paints'), 'the Ferrari did not come back to the bay'
+        assert (await pg.evaluate('window.PCP.S.car')) == 'f458' and await pg.is_visible('#paints'), 'the Ferrari did not come to the bay'
         assert 'ITALIA' in (await pg.inner_text('#plate .name')).upper(), 'the name plate did not follow the car'
         await pg.click('[data-paint="#1E4FB5"]'); await pg.wait_for_timeout(200)
         assert (await pg.evaluate('window.PCP.S.paint')) == '#1E4FB5', 'paint did not apply'
-        await shot('04-home-blue')
+        await shot('04-garage-blue')
 
         # wrong answers: two misses reveal the answer and bring the task back later in the ride
         await pg.evaluate(SET_LEVEL, ['matematica', 2]); await pg.evaluate("() => { const S = window.PCP.S; S.seenLevel.m3 = true; localStorage.setItem('turbo:state', JSON.stringify(S)); }")

@@ -189,7 +189,7 @@ async def session(ctx, P, k, day, mem, log):
     await ctx.add_init_script(INIT % json.dumps({'seed': P['seed'] * 13 + k, 'warp': WARP, 'day': day}))
     pg = await ctx.new_page(); errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)[:200]) if 'no webgl' not in str(e) else None)   # the panel plays without the 3D picture on purpose
-    await pg.goto(BASE); await pg.wait_for_selector('#go', timeout=40000)
+    await pg.goto(BASE); await pg.wait_for_selector('#go, .card.pick', timeout=40000)
     if mem.get('auto'): await pg.evaluate("() => { const S = window.PCP.S; S.talk = 'auto'; localStorage.setItem('turbo:state', JSON.stringify(S)); }")
     await pg.evaluate(SETUP, dict(P, session=k, spk=mem.get('spk', False), gateKnown=mem.get('gateKnown', False), known=mem.get('known', {}), muted=P['muted'] and not mem.get('unmuted')))
     r = random.Random(P['seed'] * 101 + k)
@@ -197,8 +197,10 @@ async def session(ctx, P, k, day, mem, log):
     streak = 0; easy = 0
 
     async def start():
-        if P['fav'] and r.random() < 0.7: await pg.click(f'.tile-nav[data-s="{P["fav"]}"]')
-        else: await pg.click('#go')
+        # 7.0: one way in, the next job on the vehicle; with a vehicle just finished, he first picks the next one
+        if await pg.query_selector('.card.pick'):
+            cards = await pg.query_selector_all('.card.pick'); await cards[r.randrange(len(cards))].click(); await pg.wait_for_selector('#go')
+        await pg.click('#go')
     await start()
     idle = 0
     while True:
@@ -214,9 +216,8 @@ async def session(ctx, P, k, day, mem, log):
             if easy >= 10 and r.random() < 0.6: out['quit'] = 'bored: everything was too easy'; break
             if out['rides'] >= 3 and P['ctx'] == 'parent beside' and r.random() < 0.6: out['quit'] = 'the parent took the long break the app asked for'; break
             if r.random() > (0.92 if st['won'] else 0.78): out['quit'] = 'stopped after a ride'; break
-            if P['fav'] and r.random() < 0.7:
-                await pg.click('.end a.btn.ghost'); await pg.wait_for_selector('#go'); await start()
-            else: await pg.click('#again')
+            if await pg.query_selector('#again'): await pg.click('#again')
+            else: await pg.click('a[href="#/alege"]'); await pg.wait_for_selector('.card.pick'); await start()
             await pg.wait_for_timeout(40); continue
         a = await pg.evaluate(ACT)
         if a.get('card'):
@@ -239,7 +240,7 @@ async def session(ctx, P, k, day, mem, log):
             out['quit'] = 'gave up after misses in a row'; break
         if out['tasks'] >= int(P['stamina'] * 1.6): out['quit'] = 'wandered off in the middle of a ride'; break
         await pg.wait_for_timeout(25)
-    S = await pg.evaluate("() => { const S = window.PCP.S; return { lv: S.lv, placed: S.placed, cars: S.cars.length, rides: S.rides, talk: S.talk || 'ask' }; }")
+    S = await pg.evaluate("() => { const S = window.PCP.S; return { lv: S.lv, placed: S.placed, cars: S.garage.length, rides: S.rides, talk: S.talk || 'ask' }; }")
     b = await pg.evaluate("() => ({ spk: window.__bot.spk, gateKnown: window.__bot.gateKnown, known: window.__bot.known })")
     mem['spk'] = b['spk']; mem['gateKnown'] = b['gateKnown']; mem['known'] = b['known']
     await pg.close()
@@ -283,7 +284,7 @@ def report(res, log, out):
     W('')
     W('FIRST SITTING')
     W(f"  finished the first ride: {sum(s['rides'] >= 1 for s in first)} of {n}; three rides or more: {sum(s['rides'] >= 3 for s in first)}")
-    W(f"  won a car: {sum(s['won'] >= 1 for s in first)} of {n}")
+    W(f"  finished a vehicle: {sum(s['won'] >= 1 for s in first)} of {n}")
     W('  tasks in the sitting (median): %d; right alone at the first try (median share): %d%%' % (sorted(s['tasks'] for s in first)[n // 2], 100 * sorted(s['first'] / max(1, s['tasks']) for s in first)[n // 2]))
     W('  how it ended: ' + ', '.join(f'{v} {k}' for k, v in Counter(s['quit'] for s in first).most_common()))
     lost = [c for c in res if c['sessions'][0]['lost'] / max(1, c['sessions'][0]['tasks']) > 0.4]
@@ -316,7 +317,7 @@ def report(res, log, out):
     W('')
     W('COMING BACK')
     W(f"  second sitting: {sum(len(c['sessions']) > 1 for c in res)} of {n}; third: {sum(len(c['sessions']) > 2 for c in res)}")
-    W(f"  cars at the end (median): {sorted(c['sessions'][-1]['S']['cars'] for c in res if c['sessions'][-1]['S'])[n // 2]}; rides in all (median): {sorted(sum(s['rides'] for s in c['sessions']) for c in res)[n // 2]}")
+    W(f"  vehicles built at the end (median): {sorted(c['sessions'][-1]['S']['cars'] for c in res if c['sessions'][-1]['S'])[n // 2]}; rides in all (median): {sorted(sum(s['rides'] for s in c['sessions']) for c in res)[n // 2]}")
     W(f"  parents who turned the voice on after watching: {sum(c['auto'] for c in res)}")
     later = [s for c in res for s in c['sessions'][1:]]
     if later: W('  how later sittings ended: ' + ', '.join(f'{v} {k}' for k, v in Counter(s['quit'] for s in later).most_common()))

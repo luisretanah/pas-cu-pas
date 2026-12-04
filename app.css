@@ -733,3 +733,40 @@ body::before {
 /* the car he wins stands in the light of the pit box */
 .reward.won .card { background: radial-gradient(70% 46% at 50% 34%, rgba(190, 210, 255, .2), transparent 72%), linear-gradient(180deg, #2B3445 0%, #1D2431 48%, #12151C 100%); }
 .reward.won .card .carpic img { filter: drop-shadow(0 18px 14px rgba(0, 0, 0, .6)); }
+
+/* ---------- 7.0: the workshop is the home ---------- */
+/* a part on a light tile, as on a parts shelf: dim until it is on the vehicle, the next one ringed */
+.ptile { flex: none; width: 46px; height: 46px; border-radius: 10px; padding: 3px; background: linear-gradient(#EEF1F5, #C5CCD8); display: grid; place-items: center; }
+.ptile img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.proj-row { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; }
+.proj-row .ptile { opacity: .38; filter: grayscale(1); transition: opacity .3s, filter .3s, box-shadow .3s; }
+.proj-row .ptile.on { opacity: 1; filter: none; box-shadow: 0 0 0 2px var(--work), 0 0 12px rgba(245, 197, 66, .45); }
+.proj-row .ptile.now { opacity: 1; filter: none; box-shadow: 0 0 0 3px var(--accent), 0 0 16px rgba(255, 74, 61, .5); }
+.proj-row.on-lift { position: absolute; left: 12px; right: 12px; bottom: 8px; margin: 0; justify-content: flex-start; gap: 6px; pointer-events: none; z-index: 2; }
+.proj-row.on-lift .ptile { width: 38px; height: 38px; border-radius: 9px; }
+.proj-row.mini { justify-content: flex-start; gap: 5px; margin-top: 6px; }
+.proj-row.mini .ptile { width: 32px; height: 32px; border-radius: 8px; padding: 2px; opacity: 1; filter: none; }
+.go-btn.job { justify-content: flex-start; padding: 0 22px 0 14px; margin-top: 14px; }
+.go-btn.job .ptile.ring { width: 60px; height: 60px; border-radius: 16px; box-shadow: 0 0 0 3px rgba(255, 255, 255, .55); }
+.go-btn.job b { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; font-size: 34px; letter-spacing: .04em; line-height: .95; }
+.go-btn.job b small { font: 700 15px/1 var(--cond); letter-spacing: .22em; opacity: .9; font-style: normal; }
+.go-btn.job b span { overflow-wrap: anywhere; }
+.garage-btn { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 12px; }
+.garage-btn svg { width: 22px; height: 22px; }
+.r-title.job { display: inline-flex; align-items: center; gap: 10px; }
+.r-title.job .ptile { width: 34px; height: 34px; border-radius: 8px; padding: 2px; }
+.end .fitted { display: flex; align-items: center; gap: 14px; }
+.end .fitted .ptile.big { width: 96px; height: 96px; border-radius: 18px; padding: 6px; box-shadow: 0 0 0 3px var(--work), 0 0 22px rgba(245, 197, 66, .35); animation: pop .6s .2s both cubic-bezier(.2, .8, .3, 1.2); }
+.end .fitted p { margin: 0; font: italic 800 30px/1 var(--cond); text-transform: uppercase; }
+.btn.next-job { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.btn.next-job .ptile { width: 34px; height: 34px; border-radius: 8px; padding: 2px; }
+.choose h1 { margin: 6px 0 4px; font: italic 800 34px/1 var(--cond); text-transform: uppercase; letter-spacing: .02em; }
+.choose .card.pick { margin-top: 12px; }
+.choose .card.pick .carpic { width: 100%; }
+.muted.center { text-align: center; margin-top: 16px; }
+@media (min-width: 700px) {
+  .choose { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; } .choose h1 { grid-column: 1 / -1; }
+  .ptile { width: 56px; height: 56px; } .proj-row.on-lift .ptile { width: 50px; height: 50px; }
+  .go-btn.job b { font-size: 42px; } .go-btn.job .ptile.ring { width: 72px; height: 72px; }
+}
+.k-end .actions.stack { flex-direction: column; } .k-end .actions.stack .btn { width: 100%; justify-content: center; }

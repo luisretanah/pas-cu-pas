@@ -37,6 +37,10 @@ HARVEST = r"""
     for (let done = 0; done < 4; done++) { S.build.done = done; for (let k = 0; k < PARTS.length; k++) for (let n = 0; n < 6; n++) for (let r = 0; r < 4; r++) take(workTask(k, n)); }
   }
   S.lv = lv0; S.build.done = 0;
+  // Turbo 7: the workshop loop names each job, and every syllable of a word he reads can be tapped to hear it
+  PARTS.forEach(x => { add(`Montăm ${x.the}.`); add(`${cap1(x.w)}.`); x.s.forEach(add); });
+  WORDS.forEach(x => x.s.forEach(add));
+  ['Bine ai venit în atelier!', 'Ce construim acum?'].forEach(add);
   // fixed phrases of the screens
   [...PRAISE, ...TRY].forEach(p => add(p[0]));
   Object.values(TRACK_SAY).forEach(add);
